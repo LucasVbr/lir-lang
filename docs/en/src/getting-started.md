@@ -87,12 +87,27 @@ ok
 x = 3
 ```
 
-## Feeding a file
+## Running a file
 
-The interpreter reads standard input, so a session can come from a file:
+Given a program file, the interpreter runs it and quits, as `charge` then
+`lance` would, without the prompt:
 
 ```
-./target/release/lir < session.txt
+lir examples/factorielle.lir
 ```
 
-To load a program saved with `sauve`, use [`charge`](files.md) instead.
+What `entre` asks for is read from the input, so it can come from a pipe:
+`echo 5 | lir examples/factorielle.lir`. The exit status is 0 when the
+program ends, by its last line or `stop`, and 1 when it cannot be loaded or
+fails, with the error on standard error.
+
+`lir --help` sums up the options, and `lir --version` gives the version.
+
+## Feeding a session
+
+The interpreter reads standard input, so a whole session can come from a
+file:
+
+```
+lir < session.txt
+```

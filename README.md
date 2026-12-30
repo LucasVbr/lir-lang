@@ -51,6 +51,10 @@ or run it from the sources, with a recent Rust toolchain:
 cargo run --release
 ```
 
+`lir program.lir` runs a program and quits, reading what `entre` asks for
+from the input (`echo 5 | lir examples/factorielle.lir`); without a file,
+`lir` starts an interactive session.
+
 `examples/` holds the original's example programs:
 
 ```
