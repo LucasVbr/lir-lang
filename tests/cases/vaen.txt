@@ -1,9 +1,5 @@
 ## vaen jumps to a label; typed at the prompt, it runs the program from there.
-10 var i = 0
-20 var i = i + 1
-30 affiche i
 40 affiche " "
-50 si i < 20 vaen 20
 60 affiche
 70 vaen 100
 80 affiche "skipped"
@@ -19,4 +15,3 @@ vaen 10 20
 liste
 110 vaen 200
 lance
-affiche i

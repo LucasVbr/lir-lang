@@ -17,3 +17,15 @@ sauve s.lir
 debut
 charge s.lir
 liste
+## An integer becomes a string in a concatenation, from left to right as in Java.
+affiche "a" + 1 + 2
+affiche 1 + 2 + "a"
+affiche "a" + (1 + 2)
+affiche "n = " + -5
+## A variable holds what it is given; + still concatenates.
+var $s = 6 * 7
+affiche $s + "!"
+## Only + takes a string.
+affiche "a" - 1
+affiche "a" * 2
+affiche -"a"

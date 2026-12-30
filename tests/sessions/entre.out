@@ -1,0 +1,25 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? 42
+? ok
+? -7
+? ok
+? 12
+? ok
+? ok
+? ok
+? 
+? ok
+? [  bonjour le monde  
+? ok
+? [
+? ok
+? 1234567890123456789012345678901234567890123456789012345678901234567890
+? nok : type saisi et type demandé incompatibles
+? ok
+? "guillemets" et = signe
+? $s = ""guillemets" et = signe"
+$x = ""
+? Au revoir, à bientôt !

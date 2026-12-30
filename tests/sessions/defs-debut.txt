@@ -2,3 +2,28 @@
 ## divergence: LIR 1 kept a\"b as written; \" is now an escape, so $q is a"b
 var $q = "a\"b"
 defs
+
+## The session of tests/cases/defs-debut.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+defs
+var $x = 5
+var $nom = "LIR"
+var $a2 = -3
+var $Z = 1
+var $é = 2
+## divergence: a variable never assigned is an error
+var $vide = $inconnu
+## divergence: every name starts with $, so defs sorts them together
+defs
+defs $x
+## divergence: every name starts with $, so defs sorts them together
+defs \u{2003}
+debut $x
+10 affiche $x
+10 defs
+10 debut
+debut
+defs
+## divergence: a variable never assigned is an error
+affiche $x
+debut

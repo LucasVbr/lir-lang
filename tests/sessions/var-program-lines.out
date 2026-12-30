@@ -1,5 +1,12 @@
 Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
-? nok : opérande invalide ou type incompatible
+? ok
+? nok : ligne vide
+? ok
+? nok : la variable $x n'est pas définie
+? ok
+? nok : usage var <identificateur> = <expression>
+? nok : valeur invalide pour une étiquette
+? nok : usage var <identificateur> = <expression>
 ? Au revoir, à bientôt !

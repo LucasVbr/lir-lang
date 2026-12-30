@@ -1,23 +1,36 @@
 ## Lines moved from tests/cases/var-errors.txt, where LIR 2 differs from LIR 1 on purpose.
 ## malformed line: a new message
-var x =
-var x = = 3
-var x = "texte"
+var $x =
+var $x = = 3
+var $x = "texte"
 var $s = 3
-var x = $a
-var $s = x
+var $x = $a
+var $s = $x
 var 2x = 3
 var $2 = "a"
-var -x = 3
-var x = 2147483648
-var x = 5 +
+var -$x = 3
+var $x = 2147483648
+var $x = 5 +
 ## now accepted: full expressions, and blanks that separate tokens
-var x = 1 + 2 + 3
+var $x = 1 + 2 + 3
 ## malformed line: a new message
-var x = a b
+var $x = $a $b
 var $s = "a" + 5
 var $s = 5 + "a"
 ## divergence: LIR 1 read "a" - "b" as one string literal; a quote inside a string is now written \"
 var $s = "a" - "b"
 ## malformed line: a new message
-var x = "a=b"
+var $x = "a=b"
+
+## The session of tests/cases/var-errors.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+var
+var $x
+var = 5
+var $x"=1
+var "a=b"
+var $aaaaaaaaaaaaaaaaaaaaaaaaaa = 1
+var $s = "12345678901234567890123456789012345678901234567890123456789012345678901"
+var $x = 1
+var $x = $x / 0
+affiche $x

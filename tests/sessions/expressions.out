@@ -18,15 +18,15 @@ Entrez vos commandes et instructions après l’invite ?
 ? oui
 ? ok
 ? ok
-? 50 var y = (x + 1) * 2
-60 var z = x + y * 2
+? 50 var $y = ($x + 1) * 2
+60 var $z = $x + $y * 2
 ? ok
 ? ok
 ? ok
-? 10 si x * 2 > 5 vaen 40
+? 10 si $x * 2 > 5 vaen 40
 20 affiche "non"
 30 stop
 40 affiche "oui"
-50 var y = (x + 1) * 2
-60 var z = x + y * 2
+50 var $y = ($x + 1) * 2
+60 var $z = $x + $y * 2
 ? Au revoir, à bientôt !

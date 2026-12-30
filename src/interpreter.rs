@@ -2,7 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
-use crate::ast::{BinOp, Command, Condition, Expr, Instruction, RelOperator};
+use crate::ast::{BinOp, Command, Condition, Conversion, Expr, Instruction, RelOperator};
 use crate::context::Context;
 use crate::error::Error;
 use crate::files::{Disk, Files};
@@ -284,17 +284,19 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         }
     }
 
-    /// The value of an expression. Its types were checked when it was
-    /// parsed.
+    /// The value of an expression. A variable may hold either type, so
+    /// types are checked here.
     fn eval(&self, expr: &Expr) -> Result<Value, Error> {
         Ok(match expr {
             Expr::Literal(value) => value.clone(),
-            Expr::Variable(id) => self.context.get(id),
+            Expr::Variable(id) => self.context.get(id)?,
             Expr::Neg(operand) => Value::Int(self.eval_int(operand)?.wrapping_neg()),
-            Expr::Binary { op, left, right } => match (self.eval(left)?, self.eval(right)?) {
-                (Value::Int(a), Value::Int(b)) => Value::Int(apply(*op, a, b)?),
-                (Value::Str(a), Value::Str(b)) => Value::string(a + &b)?,
-                _ => unreachable!("types are checked when parsed"),
+            Expr::Convert(conversion, operand) => convert(*conversion, self.eval(operand)?)?,
+            Expr::Binary { op, left, right } => match (*op, self.eval(left)?, self.eval(right)?) {
+                (op, Value::Int(a), Value::Int(b)) => Value::Int(apply(op, a, b)?),
+                // A concatenation: an integer on either side becomes its text.
+                (BinOp::Add, a, b) => Value::string(format!("{a}{b}"))?,
+                _ => return Err(incompatible()),
             },
         })
     }
@@ -302,12 +304,12 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
     fn eval_int(&self, expr: &Expr) -> Result<i32, Error> {
         match self.eval(expr)? {
             Value::Int(n) => Ok(n),
-            Value::Str(_) => unreachable!("types are checked when parsed"),
+            Value::Str(_) => Err(incompatible()),
         }
     }
 
-    /// `entre`: reads the next line of input. An integer is trimmed first; a
-    /// string is kept as typed. At the end of the input, where the original
+    /// `entre`: reads the next line of input: an integer when it is one,
+    /// blanks around it aside, otherwise the line as typed. At the end of the input, where the original
     /// crashes, this reads an empty line.
     fn read_into(&mut self, id: &Identifier) -> Result<(), Error> {
         let io_error = |e: io::Error| Error::new(e.to_string());
@@ -317,12 +319,11 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             .next_line()
             .map_err(io_error)?
             .unwrap_or_default();
-        let value = if id.is_string() {
-            Value::string(line).ok()
-        } else {
-            java::parse_int(java::trim(&line)).map(Value::Int)
+        let value = match java::parse_int(java::trim(&line)) {
+            Some(n) => Value::Int(n),
+            None => Value::string(line)
+                .map_err(|_| Error::new("type saisi et type demandé incompatibles"))?,
         };
-        let value = value.ok_or_else(|| Error::new("type saisi et type demandé incompatibles"))?;
         self.context.set(id, value);
         Ok(())
     }
@@ -331,7 +332,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         let ordering = match (self.eval(&condition.left)?, self.eval(&condition.right)?) {
             (Value::Int(a), Value::Int(b)) => a.cmp(&b),
             (Value::Str(a), Value::Str(b)) => a.cmp(&b),
-            _ => unreachable!("a condition compares values of one type"),
+            _ => return Err(incompatible()),
         };
         Ok(match condition.operator {
             RelOperator::Lt => ordering.is_lt(),
@@ -390,6 +391,26 @@ fn apply(operator: BinOp, left: i32, right: i32) -> Result<i32, Error> {
     })
 }
 
+fn incompatible() -> Error {
+    Error::new("opérande invalide ou type incompatible")
+}
+
+/// `typede`, `entier` and `chaine`.
+fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
+    Ok(match (conversion, value) {
+        (Conversion::TypeOf, Value::Int(_)) => Value::Str("entier".into()),
+        (Conversion::TypeOf, Value::Str(_)) => Value::Str("chaine".into()),
+        (Conversion::Int, Value::Str(text)) => {
+            let text = java::trim(&text);
+            Value::Int(java::parse_int(text).ok_or_else(|| {
+                Error::new(format!("« {text} » ne peut pas être converti en entier"))
+            })?)
+        }
+        (Conversion::Str, Value::Int(n)) => Value::Str(n.to_string()),
+        (_, value) => value,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -418,20 +439,86 @@ mod tests {
 
     #[test]
     fn a_short_session() {
-        let (out, err) = session("affiche \"a\" + $b\naffiche 1/0\n10 affiche\nfin\n");
-        assert_eq!(out, format!("{WELCOME}\n? a\n? ? ok\n? {GOODBYE}\n"));
+        let (out, err) = session("affiche \"a\" + 1\naffiche 1/0\n10 affiche\nfin\n");
+        assert_eq!(out, format!("{WELCOME}\n? a1\n? ? ok\n? {GOODBYE}\n"));
         assert_eq!(err, "nok : division par 0\n");
+    }
+
+    /// The lines, then what went to stdout after the welcome, prompts
+    /// dropped, and what went to stderr.
+    fn run(lines: &str) -> (String, String) {
+        let (out, err) = session(&format!("{lines}fin\n"));
+        let out = out[WELCOME.len() + 1..out.len() - GOODBYE.len() - 1].replace("? ", "");
+        (out, err)
     }
 
     #[test]
     fn var_assigns_and_says_ok() {
-        let (out, err) = session("var x = 6 * 7\nvar $s = \"x=\"\naffiche $s + x\nfin\n");
-        assert_eq!(out, format!("{WELCOME}\n? ok\n? ok\n? ? {GOODBYE}\n"));
+        let (out, err) = run("var $x = 6 * 7\nvar $s = \"x=\"\naffiche $s + $x\n");
+        assert_eq!(out, "ok\nok\nx=42\n");
+        assert_eq!(err, "");
+    }
+
+    #[test]
+    fn a_variable_holds_either_type() {
+        let (out, err) = run("var $a = 5\nvar $a = \"cinq\"\naffiche $a\nvar $a = $a + 1\ndefs\n");
+        assert_eq!(out, "ok\nok\ncinq\nok\n$a = \"cinq1\"\n");
+        assert_eq!(err, "");
+    }
+
+    #[test]
+    fn types_are_checked_when_the_line_runs() {
+        let incompatible = "nok : opérande invalide ou type incompatible\n";
+        for line in [
+            "affiche $s - 1",
+            "affiche -$s",
+            "affiche $s * 2",
+            "si $s = 1 vaen 10",
+        ] {
+            let (_, err) = run(&format!("var $s = \"a\"\n{line}\n"));
+            assert_eq!(err, incompatible, "{line}");
+        }
+        // In a program, the error stops it at the line that fails.
+        let (out, err) = run("10 var $s = \"a\"\n20 affiche $s % 2\n30 affiche 1\nlance\n");
+        assert_eq!(out, "ok\nok\nok\n");
         assert_eq!(err, "nok : opérande invalide ou type incompatible\n");
-        let (out, _) = session("var x = 6 * 7\nvar $s = \"x=\"\naffiche $s\naffiche x\nfin\n");
+    }
+
+    #[test]
+    fn reading_an_unset_variable_is_an_error() {
+        let (out, err) = run("affiche $inconnu\nvar $x = $x + 1\n");
+        assert_eq!(out, "");
+        assert_eq!(
+            err,
+            "nok : la variable $inconnu n'est pas définie\n\
+             nok : la variable $x n'est pas définie\n"
+        );
+    }
+
+    #[test]
+    fn entre_reads_an_integer_or_a_string() {
+        let (out, err) = run("entre $a\n 42 \nentre $b\nAda\nentre $c\n-0\nentre $d\n 4 2\ndefs\n");
         assert_eq!(
             out,
-            format!("{WELCOME}\n? ok\n? ok\n? x=\n? 42\n? {GOODBYE}\n")
+            "ok\nok\nok\nok\n$a = 42\n$b = \"Ada\"\n$c = 0\n$d = \" 4 2\"\n"
+        );
+        assert_eq!(err, "");
+        let (_, err) = run(&format!("entre $a\n{}\n", "a".repeat(71)));
+        assert_eq!(err, "nok : type saisi et type demandé incompatibles\n");
+    }
+
+    #[test]
+    fn typede_entier_and_chaine() {
+        let (out, err) = run(
+            "var $s = \" 42 \"\naffiche typede $s\naffiche entier $s + 1\n\
+             affiche typede (chaine 7)\naffiche chaine 7 + 1\naffiche typede entier \"-3\"\n\
+             affiche entier \"abc\"\naffiche entier \"99999999999\"\n",
+        );
+        assert_eq!(out, "ok\nchaine\n43\nchaine\n71\nentier\n");
+        assert_eq!(
+            err,
+            "nok : « abc » ne peut pas être converti en entier\n\
+             nok : « 99999999999 » ne peut pas être converti en entier\n"
         );
     }
 
@@ -440,7 +527,7 @@ mod tests {
     #[test]
     fn long_loops_do_not_overflow() {
         let (out, err) =
-            session("10 var i = i + 1\n20 si i < 200000 vaen 10\n30 affiche i\nlance\nfin\n");
+            session("5 var $i = 0\n10 var $i = $i + 1\n20 si $i < 200000 vaen 10\n30 affiche $i\nlance\nfin\n");
         assert_eq!(err, "");
         assert!(
             out.ends_with("? 200000\n? Au revoir, à bientôt !\n"),

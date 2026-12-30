@@ -7,4 +7,10 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : usage entre <identificateur>
 ? nok : usage entre <identificateur>
 ? nok : usage entre <identificateur>
+? nok : ligne vide
+? nok : usage entre <identificateur>
+? nok : usage entre <identificateur>
+? ok
+? ok
+? 10 entre $nom
 ? Au revoir, à bientôt !

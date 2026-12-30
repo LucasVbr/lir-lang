@@ -1,8 +1,6 @@
 ## sauve writes the program to a file, as liste shows it.
 sauve vide.lir
 10 affiche  "a"  +  $b
-20 var x=+05
-30 si x<2 vaen 10
 99999 stop
 sauve programme.lir
 debut

@@ -1,0 +1,79 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? 10 affiche "Bienvenue dans le programme factorielle.lir !"
+20 affiche
+30 affiche "Entrez un entier : "
+40 entre $entier
+45 procedure 500
+50 procedure 1000
+60 affiche $entier
+70 affiche "! = "
+80 affiche $factorielle
+90 affiche
+200 stop
+500 si $entier >= 0 vaen 600
+510 affiche "n! est définie sur l'ensemble des entiers naturels"
+520 stop
+600 retour
+1000 var $factorielle = 1
+1010 var $entierCourant = 2
+1011 var $ancienFactorielle = $factorielle
+1012 var $test = $factorielle
+1015 si $entierCourant > $entier vaen 1100
+1016 si $ancienFactorielle <> $test vaen 1060
+1017 var $ancienFactorielle = $factorielle
+1020 var $factorielle = $factorielle * $entierCourant
+1025 var $test = $factorielle / $entierCourant
+1030 var $entierCourant = $entierCourant + 1
+1040 vaen 1015
+1050 vaen 1100
+1060 affiche "dépassement de la capacité des entiers pour "
+1070 affiche $entier
+1080 affiche "!"
+1090 affiche
+1095 stop
+1100 retour
+? Bienvenue dans le programme factorielle.lir !
+Entrez un entier : 5! = 120
+
+? Bienvenue dans le programme factorielle.lir !
+Entrez un entier : n! est définie sur l'ensemble des entiers naturels
+? Bienvenue dans le programme factorielle.lir !
+Entrez un entier : 13! = 1932053504
+
+? ok
+? Bienvenue dans le programme Median3Entiers.lir
+Entrez le premier entier : Entrez le deuxième entier : Entrez le troisième entier : Median( 55, 27, 96) = 55
+
+? ok
+? Bienvenue dans le programme
+Saisissez votre nom : Saisissez votre prénom : Saisissez votre année de naissance (entier) : Vous êtes Lucàs Vabre
+age : 20 ans
+Merci d'avoir utilisé ce programme !
+? ok
+? 10 affiche "Entre ton nom : "
+20 entre $nom
+30 affiche "Bienvenue " + $nom
+35 affiche
+40 var $an = 2021
+50 affiche "Quelle est ton année de naissance ? "
+60 entre $naissance
+? ok
+? ok
+? 10 affiche "Bonjour"
+20 affiche
+30 var $x = "3"
+40 affiche $x
+? Bonjour
+3
+? ok
+? aucune ligne à afficher
+? ok
+? 10 affiche "dix"
+? ok
+? 10 affiche "caf�"
+? ok
+? cinq
+? Au revoir, à bientôt !

@@ -1,25 +1,5 @@
 ## charge replaces the program with the lines of a file.
-charge examples/factorielle.lir
-liste
-lance
-5
-lance
--3
-lance
-13
-charge examples/Median3Entiers.lir
-lance
-55
-27
-96
-charge examples/etatCivil.lir
-lance
-Vabre
-Lucàs
-2001
-charge examples/demo.lir
-liste 1:60
-charge ./examples//demo.lir
+## The examples are LIR 1 programs, which LIR 2 no longer loads: see tests/sessions/charge.txt.
 charge crlf.lir
 liste
 lance

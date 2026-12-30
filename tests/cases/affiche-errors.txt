@@ -4,5 +4,4 @@ affiche a = 2
 affiche $a = "x"
 affiche = 2
 affiche "=" = 2
-affiche aaaaaaaaaaaaaaaaaaaaaaaaaa
 affiche $aaaaaaaaaaaaaaaaaaaaaaaaaa

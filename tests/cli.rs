@@ -47,7 +47,7 @@ fn runs_a_file_without_the_prompt() {
 fn reports_a_failing_run_and_fails() {
     let path = program(
         "fails.lir",
-        "10 affiche \"a\"\n20 var x = 1 / 0\n30 affiche \"b\"\n",
+        "10 affiche \"a\"\n20 var $x = 1 / 0\n30 affiche \"b\"\n",
     );
     let output = lir(&[path.to_str().unwrap()], "");
     assert_eq!(output.status.code(), Some(1));

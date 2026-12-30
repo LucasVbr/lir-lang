@@ -1,18 +1,33 @@
 ## Lines moved from tests/cases/si-errors.txt, where LIR 2 differs from LIR 1 on purpose.
 ## malformed line: a new message
-si x < 3 vaen
-si x == 3 vaen 10
-si x =< 3 vaen 10
-si x >< 3 vaen 10
-si x < > 3 vaen 10
-si x << 3 vaen 10
+si $x < 3 vaen
+si $x == 3 vaen 10
+si $x =< 3 vaen 10
+si $x >< 3 vaen 10
+si $x < > 3 vaen 10
+si $x << 3 vaen 10
 si < 3 vaen 10
 si = 3 vaen 10
-si x < vaen 10
-si x <vaen 10
+si $x < vaen 10
+si $x <vaen 10
 si 2x < 3 vaen 10
-si x = 2147483648 vaen 10
-si $a b = $c vaen 10
-si a = b = c vaen 10
+si $x = 2147483648 vaen 10
+si $a $b = $c vaen 10
+si $a = $b = $c vaen 10
 si "a" = "b vaen 10
-10 si x == 3 vaen 20
+10 si $x == 3 vaen 20
+
+## The session of tests/cases/si-errors.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+si
+si $x < 3
+si vaen 10
+si $x < 3 vaen 0
+si $x vaen 10
+## divergence: a variable never assigned is an error
+si $x < $s vaen 10
+## divergence: a variable never assigned is an error
+si $s = 3 vaen 10
+si $s = "12345678901234567890123456789012345678901234567890123456789012345678901" vaen 10
+si $x < 3 vaen $x
+10 si $x < 3 vaen 0

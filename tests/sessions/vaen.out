@@ -1,0 +1,35 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 
+done
+? skippeddoneok
+? nok : vaen impossible car l'étiquette 81 ne correspond à aucune instruction
+? nok : valeur invalide pour une étiquette
+? nok : usage vaen <étiquette>
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? nok : usage vaen <étiquette>
+? 10 var $i = 0
+20 var $i = $i + 1
+30 affiche $i
+40 affiche " "
+50 si $i < 20 vaen 20
+60 affiche
+70 vaen 100
+80 affiche "skipped"
+100 affiche "done"
+? ok
+? 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 
+donenok : vaen impossible car l'étiquette 200 ne correspond à aucune instruction
+? 20
+? Au revoir, à bientôt !

@@ -1,0 +1,22 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? 10 affiche "a" + $b
+20 var $x = 5
+30 si $x < 2 vaen 10
+? nok : usage sauve <chemin_et_nom_du_fichier>.lir
+? nok : usage sauve <chemin_et_nom_du_fichier>.lir
+? nok : usage sauve <chemin_et_nom_du_fichier>.lir
+? nok : impossible de sauvegarder le programme dans le fichier (le chemin est peut-être invalide)
+? ok
+? ok
+? nok : mot clé inconnu
+? Au revoir, à bientôt !

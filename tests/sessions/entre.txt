@@ -1,0 +1,38 @@
+## The session of tests/cases/entre.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+entre $x
+42
+affiche $x
+entre $x
+  -7  
+affiche $x
+entre $x
+\u{661}\u{662}
+affiche $x
+entre $x
+## divergence: entre takes a line that is not an integer as a string
+abc
+entre $x
+## divergence: entre takes a line that is not an integer as a string
+2147483648
+entre $x
+## divergence: entre takes a line that is not an integer as a string
+
+## divergence: entre takes a line that is not an integer as a string
+affiche $x
+entre $s
+  bonjour le monde  
+affiche "[" + $s
+entre $s
+
+affiche "[" + $s
+entre $s
+1234567890123456789012345678901234567890123456789012345678901234567890
+affiche $s
+entre $s
+12345678901234567890123456789012345678901234567890123456789012345678901
+entre $s
+"guillemets" et = signe
+affiche $s
+## divergence: every name starts with $, so defs sorts them together
+defs

@@ -1,4 +1,4 @@
 10 affiche  "a"  +  $b 
-20 var  x = 1
-30 si x<2 vaen 10
+20 var  $x = "1"
+30 si $x<"2" vaen 10
 0 stop

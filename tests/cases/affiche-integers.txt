@@ -20,4 +20,3 @@ affiche 5	+	3
 affiche \u{661}\u{662} + 1
 affiche 1 / 0
 affiche 0 % 0
-affiche 5 / x

@@ -1,3 +1,29 @@
 ## Lines moved from tests/cases/affiche-integers.txt, where LIR 2 differs from LIR 1 on purpose.
 ## now accepted: full expressions, and blanks that separate tokens
 affiche 3 -- 2
+
+## The session of tests/cases/affiche-integers.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+affiche 5
+affiche -5
+affiche +5
+affiche 00012
+affiche 2147483647
+affiche -2147483648
+affiche 2147483647 + 1
+affiche -2147483648 - 1
+affiche 65536 * 65536
+affiche 7 / 2
+affiche -7 / 2
+affiche 7 % -2
+affiche -7 % 2
+affiche -2147483648 / -1
+affiche -2147483648 % -1
+affiche 5--3
+affiche 1 * -2
+affiche 5	+	3
+affiche \u{661}\u{662} + 1
+affiche 1 / 0
+affiche 0 % 0
+## divergence: a variable never assigned is an error
+affiche 5 / $x

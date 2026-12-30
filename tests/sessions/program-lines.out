@@ -3,5 +3,5 @@ Entrez vos commandes et instructions après l’invite ?
 
 ? nok : « 2x » n'est pas un opérande valide dans « 2x »
 ? ok
-? nok : opérande invalide ou type incompatible
+? ok
 ? Au revoir, à bientôt !

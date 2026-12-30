@@ -5,4 +5,22 @@ Entrez vos commandes et instructions après l’invite ?
 ? ok
 ? ok
 ? ok
+? nok : ligne vide
+? ok
+? nok : 	 n'est pas un chemin valide
+? nok : 	fichier.txt n'est pas un chemin valide
+? nok : /.lir est introuvable
+? aucune ligne à afficher
+? nok : /absent.lir est introuvable
+? aucune ligne à afficher
+? ok
+? nok : /dossier.lir est introuvable
+? aucune ligne à afficher
+? ok
+? nok : 30 afiche 3 => ligne 3
+? aucune ligne à afficher
+? nok : 20 n'est pas une ligne valide
+? nok : 0 stop => ligne 4
+? nok : /nulle/part.lir est introuvable
+? nok : mot clé inconnu
 ? Au revoir, à bientôt !

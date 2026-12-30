@@ -1,0 +1,44 @@
+## Every variable starts with $; a plain name gets a hint.
+var x = 5
+affiche x + 1
+entre x
+si x < 2 vaen 10
+10 var total = 0
+## A variable holds an integer or a string, and may change type.
+var $a = 5
+var $a = "cinq"
+var $a = 6 * 7
+affiche typede $a
+var $a = "a" + $a
+affiche typede $a
+defs
+## A variable never assigned is an error, also inside a program.
+affiche $inconnu
+debut
+10 affiche "avant "
+20 affiche $inconnu
+30 affiche "après"
+lance
+## entre: an integer when the line is one, blanks around it aside.
+entre $n
+ -12 
+affiche $n * 2
+entre $n
+12 ans
+affiche $n + "!"
+## typede, entier and chaine bind like a unary minus.
+var $s = "41"
+affiche entier $s + 1
+affiche chaine 4 + 1
+affiche typede entier $s
+affiche entier "4 1"
+affiche entier $s * entier $s
+50 affiche "chaine"
+si typede $s = "chaine" vaen 50
+liste 50:50
+## A type error stops the program at the line that fails.
+debut
+10 var $s = "a"
+20 affiche $s % 2
+30 affiche "jamais"
+lance

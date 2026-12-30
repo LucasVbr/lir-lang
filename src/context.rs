@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::error::Error;
 use crate::value::{Identifier, Value};
 
 /// The variables, sorted by name in code point order. The original sorts in
@@ -12,13 +13,12 @@ pub struct Context {
 }
 
 impl Context {
-    /// The value of a variable; 0 or "" when it is not defined.
-    pub fn get(&self, id: &Identifier) -> Value {
-        match self.variables.get(id.name()) {
-            Some(value) => value.clone(),
-            None if id.is_string() => Value::Str(String::new()),
-            None => Value::Int(0),
-        }
+    /// The value of a variable, which must have been set.
+    pub fn get(&self, id: &Identifier) -> Result<Value, Error> {
+        self.variables
+            .get(id.name())
+            .cloned()
+            .ok_or_else(|| Error::new(format!("la variable {id} n'est pas définie")))
     }
 
     pub fn set(&mut self, id: &Identifier, value: Value) {
@@ -61,10 +61,19 @@ mod tests {
     fn listing_shows_strings_as_they_are() {
         let mut context = Context::default();
         context.set(
-            &Identifier::string("$s").unwrap(),
+            &Identifier::new("$s").unwrap(),
             Value::Str("\"a\" \\ b\nc".into()),
         );
-        context.set(&Identifier::int("x").unwrap(), Value::Int(-3));
-        assert_eq!(context.listing(), "$s = \"\"a\" \\ b\\nc\"\nx = -3\n");
+        context.set(&Identifier::new("$x").unwrap(), Value::Int(-3));
+        assert_eq!(context.listing(), "$s = \"\"a\" \\ b\\nc\"\n$x = -3\n");
+    }
+
+    #[test]
+    fn reading_an_unset_variable_is_an_error() {
+        let context = Context::default();
+        assert_eq!(
+            context.get(&Identifier::new("$inconnu").unwrap()),
+            Err(Error::new("la variable $inconnu n'est pas définie"))
+        );
     }
 }

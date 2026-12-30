@@ -17,4 +17,13 @@ b
 ? ok
 ? ok
 ? 10 affiche "x\ny\"z\\"
+? a12
+? 3a
+? a3
+? n = -5
+? ok
+? 42!
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
 ? Au revoir, à bientôt !

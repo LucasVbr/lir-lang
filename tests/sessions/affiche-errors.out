@@ -9,16 +9,23 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : opérande attendu après « - » dans « - »
 ? -5
 ? 6
-? nok : « 2x » n'est pas un opérande valide dans « x + 2x »
+? nok : « 2x » n'est pas un opérande valide dans « $x + 2x »
 ? nok : « 2x » n'est pas un opérande valide dans « 2x + 3y »
 ? nok : opérande attendu après « + » dans « "a" + »
-? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
+? a5
+? nok : la variable $x n'est pas définie
 ? nok : guillemet fermant attendu dans « "abc » (un guillemet dans une chaîne s'écrit \")
 ? nok : guillemet fermant attendu dans « " » (un guillemet dans une chaîne s'écrit \")
 ? nok : « $ » n'est pas un opérande valide dans « $ »
 ? nok : « $1 » n'est pas un opérande valide dans « $1 »
-? x
-? nok : « a😀 » n'est pas un opérande valide dans « a😀 »
-? nok : « a_b » n'est pas un opérande valide dans « a_b »
+? nok : la variable $a n'est pas définie
+? nok : « $a😀 » n'est pas un opérande valide dans « $a😀 »
+? nok : « $a_b » n'est pas un opérande valide dans « $a_b »
+? nok : ligne vide
+? nok : affectation impossible avec la commande affiche
+? nok : affectation impossible avec la commande affiche
+? nok : affectation impossible avec la commande affiche
+? nok : affectation impossible avec la commande affiche
+? nok : $aaaaaaaaaaaaaaaaaaaaaaaaaa produit un résultat inattendu
+? nok : $aaaaaaaaaaaaaaaaaaaaaaaaaa produit un résultat inattendu
 ? Au revoir, à bientôt !

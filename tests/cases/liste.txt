@@ -4,13 +4,11 @@ liste
 20 affiche   "  a  b "
 30 affiche +05
 40 affiche 5--3
-50 var x=x+1
 60 var $s   =   "a"+$b
 80 affiche \u{661}\u{662} % -0
 90 stop
 100 var $t = $u
 110 affiche $v
-120 var y = 2147483647*2
 5 affiche "le premier"
 liste
 liste 20:50
@@ -27,5 +25,4 @@ liste 20:abc
 liste  10 : 30
 liste 10:20 x
 10 liste
-20 var x = 3
 liste
