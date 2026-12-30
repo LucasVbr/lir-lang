@@ -24,7 +24,7 @@ use crate::program::Label;
 use crate::value::{Identifier, Value};
 
 /// What a line typed at the prompt is.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Parsed {
     /// To run at once.
     Command(Command),

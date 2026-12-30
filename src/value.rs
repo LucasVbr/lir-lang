@@ -11,13 +11,43 @@ pub const MAX_STRING_LENGTH: usize = 70;
 /// Longest identifier, in characters, `$` not counted.
 pub const MAX_IDENTIFIER_LENGTH: usize = 25;
 
-/// A value: a 32-bit integer, a string of at most 70 characters, or a
-/// boolean.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A value: a 32-bit integer, a 64-bit decimal, a string of at most 70
+/// characters, or a boolean.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Int(i32),
+    Float(f64),
     Str(String),
     Bool(bool),
+}
+
+/// A decimal as LIR writes it: the shortest digits that read back as the
+/// same value, in plain notation, and always with a point.
+pub fn float_text(x: f64) -> String {
+    let text = x.to_string();
+    if text.contains('.') {
+        text
+    } else {
+        text + ".0"
+    }
+}
+
+/// A decimal literal: an optional sign, ASCII digits, a point, then ASCII
+/// digits; `None` for anything else, or for a value too large to be finite.
+pub fn parse_decimal(text: &str) -> Option<f64> {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if !is_decimal(unsigned) {
+        return None;
+    }
+    text.parse::<f64>().ok().filter(|x| x.is_finite())
+}
+
+/// ASCII digits, a point, then ASCII digits: a decimal literal without its
+/// sign, whatever its size.
+pub fn is_decimal(text: &str) -> bool {
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    text.split_once('.')
+        .is_some_and(|(whole, fraction)| digits(whole) && digits(fraction))
 }
 
 /// A boolean as LIR writes it.
@@ -47,6 +77,7 @@ impl Value {
     pub fn literal(&self) -> String {
         match self {
             Value::Int(n) => n.to_string(),
+            Value::Float(x) => float_text(*x),
             Value::Bool(b) => bool_word(*b).to_string(),
             Value::Str(s) => {
                 let mut text = String::from("\"");
@@ -73,6 +104,7 @@ impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Value::Int(n) => write!(f, "{n}"),
+            Value::Float(x) => f.write_str(&float_text(*x)),
             Value::Str(s) => f.write_str(s),
             Value::Bool(b) => f.write_str(bool_word(*b)),
         }
@@ -124,6 +156,26 @@ impl fmt::Display for Identifier {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn decimals_print_with_their_point() {
+        assert_eq!(float_text(3.0), "3.0");
+        assert_eq!(float_text(0.1 + 0.2), "0.30000000000000004");
+        assert_eq!(float_text(-0.5), "-0.5");
+        assert_eq!(float_text(1e21), "1000000000000000000000.0");
+        assert_eq!(Value::Float(2.5).literal(), "2.5");
+        assert_eq!(Value::Float(2.5).to_string(), "2.5");
+    }
+
+    #[test]
+    fn decimal_text() {
+        assert_eq!(parse_decimal("3.5"), Some(3.5));
+        assert_eq!(parse_decimal("-0.25"), Some(-0.25));
+        assert_eq!(parse_decimal("+2.0"), Some(2.0));
+        for text in [".5", "5.", "1e3", "3,5", " 3.5", "3", "-.5", "٣.٥", ""] {
+            assert_eq!(parse_decimal(text), None, "{text}");
+        }
+        assert_eq!(parse_decimal(&format!("{}.0", "9".repeat(400))), None);
+    }
     #[test]
     fn booleans_print_as_words() {
         assert_eq!(Value::Bool(true).literal(), "vrai");

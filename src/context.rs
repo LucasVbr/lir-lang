@@ -46,7 +46,7 @@ impl Context {
 fn shown(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
-        Value::Bool(_) => value.literal(),
+        Value::Bool(_) | Value::Float(_) => value.literal(),
         Value::Str(s) => format!("\"{}\"", s.replace('\n', "\\n")),
     }
 }
@@ -54,6 +54,13 @@ fn shown(value: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listing_shows_decimals() {
+        let mut context = Context::default();
+        context.set(&Identifier::new("$x").unwrap(), Value::Float(2.5));
+        assert_eq!(context.listing(), "$x = 2.5\n");
+    }
 
     #[test]
     fn listing_shows_booleans() {

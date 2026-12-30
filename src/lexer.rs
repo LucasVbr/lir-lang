@@ -11,6 +11,7 @@ use std::ops::Range;
 use logos::Logos;
 
 use crate::java;
+use crate::value;
 
 /// The keywords of the language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +62,8 @@ impl Keyword {
 pub enum Token<'a> {
     /// A run of decimal digits, without a sign.
     Int(&'a str),
+    /// ASCII digits, a point, then ASCII digits, without a sign.
+    Float(&'a str),
     /// A string literal, without its quotes.
     Str(String),
     /// A letter, then letters or digits. Keywords are identifiers too.
@@ -188,6 +191,8 @@ fn word(text: &str) -> Token<'_> {
     };
     if text.chars().all(java::is_digit) {
         Token::Int(text)
+    } else if value::is_decimal(text) {
+        Token::Float(text)
     } else if text.strip_prefix('$').is_some_and(letters) {
         Token::StrIdent(text)
     } else if letters(text) {
@@ -226,6 +231,16 @@ mod tests {
 
     fn kinds(line: &str) -> Vec<Token<'_>> {
         lex(line).into_iter().map(|(token, _)| token).collect()
+    }
+
+    #[test]
+    fn lexes_decimals() {
+        use Token::*;
+        assert_eq!(kinds("3.5 -0.25"), [Float("3.5"), Minus, Float("0.25")]);
+        assert_eq!(kinds("1.5.3"), [Error("1.5.3")]);
+        assert_eq!(kinds("3.5x"), [Error("3.5x")]);
+        assert_eq!(kinds("3,5"), [Error("3,5")]);
+        assert_eq!(kinds(".5"), [Error(".5")]);
     }
 
     #[test]
