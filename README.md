@@ -37,7 +37,7 @@ docker run -p 8080:80 lir-docs     # http://localhost:8080/lir-lang/
 
 Download the executable for your system from the
 [latest release](https://github.com/LucasVbr/lir-lang/releases/latest)
-(Linux, macOS, Windows), or install it with Cargo:
+(Linux, Windows), or install it with Cargo, on macOS too:
 
 ```
 cargo install --git https://github.com/LucasVbr/lir-lang

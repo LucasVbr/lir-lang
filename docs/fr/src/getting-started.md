@@ -9,18 +9,10 @@ Des exécutables prêts à l’emploi sont sur la
 |---|---|
 | Linux, x86-64 | `lir-<version>-x86_64-unknown-linux-musl.tar.gz` |
 | Linux, ARM64 | `lir-<version>-aarch64-unknown-linux-musl.tar.gz` |
-| macOS, Apple Silicon | `lir-<version>-aarch64-apple-darwin.tar.gz` |
-| macOS, Intel | `lir-<version>-x86_64-apple-darwin.tar.gz` |
 | Windows | `lir-<version>-x86_64-pc-windows-msvc.zip` |
 
 Décompressez l’archive et lancez `lir` (`lir.exe` sous Windows) depuis un
-terminal. Les exécutables ne sont pas signés : sous macOS, lancez une fois
-cette commande dans le dossier décompressé, sinon le système refuse de
-l’ouvrir :
-
-```
-xattr -d com.apple.quarantine lir
-```
+terminal. Sous macOS, installez-le avec Cargo, ci-dessous.
 
 ## Installer avec Cargo
 
