@@ -2,7 +2,7 @@
   "name": "lir",
   "displayName": "LIR",
   "description": "Syntax highlighting for LIR (Langage IUT de Rodez) programs",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "publisher": "lucasvbr",
   "license": "MIT",
   "repository": {
