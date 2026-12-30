@@ -18,6 +18,7 @@ other differences are fixes and rare inputs.
 | A variable never assigned | `0` or `""` | an error |
 | `entre $x` | the line, as a string | an integer when the line is one, the line otherwise |
 | Conversions | none | `typede`, `entier`, `chaine` |
+| Compound assignment | none | `var $x += 1`, and `-=`, `*=`, `/=`, `%=` |
 
 LIR 1 programs with integer variables no longer load: write their variables
 with `$`. Strings and the rest of the language read as before.

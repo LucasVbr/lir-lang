@@ -111,6 +111,7 @@ LIR 2 changes the language on purpose:
 - **`entre`:** stores an integer when the typed line is one, and the text
   otherwise.
 - **Conversions:** `typede`, `entier` and `chaine` inspect or convert a value.
+- **Compound assignment:** `var $x += 1`, and `-=`, `*=`, `/=`, `%=`.
 
 LIR 1 programs with integer variables no longer load, until their variables
 are written with `$`.

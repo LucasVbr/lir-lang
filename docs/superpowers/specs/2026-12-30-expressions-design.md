@@ -269,3 +269,19 @@ variables, since variables start with `$`.
 - They print back as written, with parentheses around a binary operand:
   `entier ($a + "1")`.
 - Example: `si typede $x = "entier" vaen 50`.
+
+## Amendment, 2026-12-30: compound assignment
+
+The owner decided this during the implementation: the `var` form, in its own
+PR before v2.0.0.
+
+- **Forms:** `var $x += <expression>`, and `-=`, `*=`, `/=`, `%=`. The two
+  characters are written together; `var $x + = 1` is a usage error.
+- **Meaning:** `var $x op= e` is `var $x = $x op (e)`, with the rules of the
+  binary operators:
+  - `+=` concatenates when either side is a string;
+  - a variable never assigned is an error;
+  - `/=` and `%=` by 0 give `division par 0`.
+- **Printing:** the line prints back as written (`var $x += 1`), so `liste`
+  and `sauve` keep it.
+- **Usage message:** `usage var <identificateur> = <expression>` stays.

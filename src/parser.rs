@@ -193,9 +193,15 @@ fn parse_instruction(
 /// `var <identifier> = <expression>`.
 fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
     let usage = || Error::new("usage var <identificateur> = <expression>");
-    let (target, rest) = match arguments {
+    let (target, op, rest) = match arguments {
         [(Token::Ident(name) | Token::StrIdent(name), _), (Token::Eq, _), rest @ ..] => {
-            (Identifier::new(name)?, rest)
+            (Identifier::new(name)?, None, rest)
+        }
+        // `+=` and the like, written together.
+        [(Token::Ident(name) | Token::StrIdent(name), _), (op, op_span), (Token::Eq, eq_span), rest @ ..]
+            if op_span.end == eq_span.start && compound(op).is_some() =>
+        {
+            (Identifier::new(name)?, compound(op), rest)
         }
         _ => return Err(usage()),
     };
@@ -203,7 +209,22 @@ fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
         return Err(Error::new(EMPTY_EXPRESSION));
     }
     let expr = expression(line, rest)?;
-    Ok(Instruction::Var(target, expr))
+    Ok(match op {
+        None => Instruction::Var(target, expr),
+        Some(op) => Instruction::Update(target, op, expr),
+    })
+}
+
+/// The operator of a compound assignment, before its `=`.
+fn compound(token: &Token) -> Option<BinOp> {
+    Some(match token {
+        Token::Plus => BinOp::Add,
+        Token::Minus => BinOp::Sub,
+        Token::Star => BinOp::Mul,
+        Token::Slash => BinOp::Div,
+        Token::Percent => BinOp::Rem,
+        _ => return None,
+    })
 }
 
 /// `si <expression> <oprel> <expression> vaen <label>`, cut at the last
@@ -599,6 +620,27 @@ mod tests {
         assert_eq!(
             error("affiche typede"),
             "opérande attendu après « typede » dans « typede »"
+        );
+    }
+
+    #[test]
+    fn compound_assignment() {
+        same("var $x += 1");
+        same("var $x -= $y * 2");
+        same("10 var $s += \"!\"");
+        assert_eq!(parse("var $x*=2+1"), Ok("var $x *= 2 + 1".into()));
+        assert_eq!(parse("var $x /= -1"), Ok("var $x /= -1".into()));
+        assert_eq!(parse("var $x %=(3)"), Ok("var $x %= 3".into()));
+        let usage = "usage var <identificateur> = <expression>";
+        assert_eq!(error("var $x + = 1"), usage);
+        assert_eq!(error("var $x += "), "une expression ne peut être vide");
+        assert_eq!(
+            error("var $x =+ "),
+            "opérande attendu après « + » dans « + »"
+        );
+        assert_eq!(
+            error("var x += 1"),
+            "x n'est pas une variable : une variable commence par $ (écrire $x)"
         );
     }
 

@@ -6,6 +6,7 @@ Instructions run inside a program, or at once when typed without a label.
 
 ```
 var <variable> = <expression>
+var <variable> += <expression>
 ```
 
 Assigns the value of the expression to the variable, integer or string.
@@ -15,6 +16,16 @@ var $x = 5
 var $x = $x * 2 + 1
 var $nom = "Ada"
 var $salut = "Bonjour " + $nom + ", tu as " + $x + " ans"
+```
+
+`var $x += <expression>` is short for `var $x = $x + (<expression>)`, and
+`-=`, `*=`, `/=`, `%=` work the same way. `+=` concatenates on a string. The
+variable must already have a value.
+
+```
+var $total = 0
+var $total += 5 * 2
+var $salut += " !"
 ```
 
 ## affiche

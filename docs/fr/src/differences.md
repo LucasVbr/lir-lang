@@ -18,6 +18,7 @@ autres différences sont des corrections et des entrées rares.
 | Une variable jamais affectée | `0` ou `""` | une erreur |
 | `entre $x` | la ligne, en chaîne | un entier quand la ligne en est un, la ligne sinon |
 | Conversions | aucune | `typede`, `entier`, `chaine` |
+| Affectation composée | aucune | `var $x += 1`, et `-=`, `*=`, `/=`, `%=` |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
 écrivez leurs variables avec `$`. Les chaînes et le reste du langage se
