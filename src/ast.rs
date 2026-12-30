@@ -115,6 +115,10 @@ pub enum Command {
     Liste(Label, Label),
     /// Deletes the program lines between two labels, included.
     Efface(Label, Label),
+    /// Replaces the program with the one in a file.
+    Charge(String),
+    /// Writes the program to a file.
+    Sauve(String),
 }
 
 impl fmt::Display for Operand {

@@ -15,9 +15,6 @@ ok
 Bonjour LIR
 ```
 
-> **Work in progress.** The port is done one keyword at a time. Still to
-> come: `charge` and `sauve`, which are reported as unknown.
-
 ## Getting started
 
 Requires a recent Rust toolchain.
@@ -26,7 +23,42 @@ Requires a recent Rust toolchain.
 cargo run --release
 ```
 
-The language is described in the original's
+`examples/` holds the original's example programs:
+
+```
+? charge examples/factorielle.lir
+ok
+? lance
+Bienvenue dans le programme factorielle.lir !
+Entrez un entier : 5
+5! = 120
+```
+
+## Language
+
+| Commands         | Role                                              |
+|------------------|---------------------------------------------------|
+| `lance [label]`  | Run the program, from its start or from a label   |
+| `liste [a:b]`    | List the program lines, or those from a to b      |
+| `efface a:b`     | Delete the program lines from a to b              |
+| `charge f.lir`   | Load a program from a file                        |
+| `sauve f.lir`    | Save the program to a file                        |
+| `defs`           | List the variables                                |
+| `debut`          | Forget the variables and the program              |
+| `fin`            | Quit                                              |
+
+| Instructions                    | Role                                     |
+|---------------------------------|------------------------------------------|
+| `var x = <expr>`                | Assign a variable: `x` integer, `$x` string |
+| `affiche [<expr>]`              | Print a value, or a line break           |
+| `entre x`                       | Read a value typed by the user           |
+| `vaen <label>`                  | Go to a label                            |
+| `si <a> <op> <b> vaen <label>`  | Go to a label if the condition holds     |
+| `procedure <label>`, `retour`   | Call a procedure, and return from it     |
+| `stop`                          | End the program                          |
+
+A line that starts with a label (1 to 99999) is added to the program; any
+other line runs at once. The full reference is the original's
 [user manual](https://github.com/LucasVbr/lir-interpreter/blob/main/docs/manuel-utilisateur.pdf)
 (in French).
 
@@ -84,7 +116,8 @@ cargo test
 
 `tests/reference.rs` runs each session of `tests/cases` through both the
 original jar (it needs Java 15 or later) and this port, and compares their
-standard output, standard error and exit status. It sends the input through
+standard output, standard error, exit status, and the files they leave in
+their working directory, which starts with `examples/` and `tests/fixtures`. It sends the input through
 a pseudo-terminal one line at a time, the way a user types: the original reads
 `entre` with a second `Scanner`, which misses lines the first one has already
 buffered, from a pipe or from a terminal when lines come too fast. Set

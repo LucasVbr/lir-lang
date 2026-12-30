@@ -1,0 +1,17 @@
+## sauve writes the program to a file, as liste shows it.
+sauve vide.lir
+10 affiche  "a"  +  $b
+20 var x=+05
+30 si x<2 vaen 10
+99999 stop
+sauve programme.lir
+debut
+charge programme.lir
+liste 1:99998
+sauve
+sauve programme.txt
+sauve \u{2003}
+sauve dossier.lir
+sauve absent/programme.lir
+sauve  copie.lir  
+10 sauve x.lir

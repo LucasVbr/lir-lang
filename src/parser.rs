@@ -37,6 +37,22 @@ pub fn parse_command(keyword: Keyword, arguments: &str) -> Result<Command, Error
         Keyword::Lance => Label::parse(arguments).map(|label| Command::Lance(Some(label))),
         Keyword::Liste => parse_liste(arguments),
         Keyword::Efface => parse_efface(arguments),
+        Keyword::Charge => {
+            let path = java::trim(arguments);
+            if java::is_blank(arguments) || !path.ends_with(".lir") {
+                return Err(Error::new(format!(
+                    "\t{arguments} n'est pas un chemin valide"
+                )));
+            }
+            Ok(Command::Charge(path.to_owned()))
+        }
+        Keyword::Sauve => {
+            let path = java::trim(arguments);
+            if java::is_blank(path) || !path.ends_with(".lir") {
+                return Err(Error::new("usage sauve <chemin_et_nom_du_fichier>.lir"));
+            }
+            Ok(Command::Sauve(path.to_owned()))
+        }
         _ => parse_instruction(keyword, arguments).map(Command::Instruction),
     }
 }
@@ -62,12 +78,14 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
             no_arguments(arguments, "l'instruction retour n'a pas d'arguments")?;
             Ok(Instruction::Retour)
         }
-        Keyword::Debut
+        Keyword::Charge
+        | Keyword::Debut
         | Keyword::Defs
         | Keyword::Efface
         | Keyword::Fin
         | Keyword::Lance
-        | Keyword::Liste => {
+        | Keyword::Liste
+        | Keyword::Sauve => {
             unreachable!("{keyword:?} is not an instruction")
         }
     }
