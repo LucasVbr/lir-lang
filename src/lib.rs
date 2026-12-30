@@ -13,6 +13,7 @@ pub mod input;
 pub mod interpreter;
 pub mod java;
 pub mod lexer;
+pub mod next;
 pub mod parser;
 pub mod program;
 #[rustfmt::skip]

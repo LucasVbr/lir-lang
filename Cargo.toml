@@ -9,6 +9,8 @@ homepage = "https://projects.lucasvbr.dev/lir/"
 publish = false
 
 [dependencies]
+chumsky = { version = "0.14", default-features = false, features = ["std", "pratt"] }
+logos = "0.16"
 
 [dev-dependencies]
 libc = "0.2"
