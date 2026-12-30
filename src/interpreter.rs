@@ -109,6 +109,16 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.print(&format!("{GOODBYE}\n"))?;
                 Ok(Outcome::Quit)
             }
+            Command::Debut => {
+                self.context.clear();
+                self.program.clear();
+                Ok(Outcome::Ok)
+            }
+            Command::Defs => {
+                let listing = self.context.listing();
+                self.print(&listing)?;
+                Ok(Outcome::Continue)
+            }
             Command::Instruction(instruction) => self.execute(instruction),
         }
     }

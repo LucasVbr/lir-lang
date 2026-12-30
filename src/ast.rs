@@ -50,6 +50,10 @@ pub enum Instruction {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Instruction(Instruction),
+    /// Forgets every variable and every program line.
+    Debut,
+    /// Lists the variables.
+    Defs,
     /// Quits the interpreter.
     Fin,
 }

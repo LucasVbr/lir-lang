@@ -28,6 +28,16 @@ impl Value {
     }
 }
 
+impl Value {
+    /// The value written as a constant: strings between quotes.
+    pub fn literal(&self) -> String {
+        match self {
+            Value::Int(n) => n.to_string(),
+            Value::Str(s) => format!("\"{s}\""),
+        }
+    }
+}
+
 /// Prints the value as `affiche` does: strings without their quotes.
 impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

@@ -20,6 +20,14 @@ use crate::value::{self, Identifier, Value};
 /// Parses what is typed at the prompt after a keyword.
 pub fn parse_command(keyword: Keyword, arguments: &str) -> Result<Command, Error> {
     match keyword {
+        Keyword::Debut => {
+            no_arguments(arguments, "la commande debut n'a pas d'arguments")?;
+            Ok(Command::Debut)
+        }
+        Keyword::Defs => {
+            no_arguments(arguments, "la commande defs n'a pas d'arguments")?;
+            Ok(Command::Defs)
+        }
         Keyword::Fin => {
             no_arguments(arguments, "la commande fin n'a pas d'arguments")?;
             Ok(Command::Fin)
@@ -33,7 +41,9 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
     match keyword {
         Keyword::Affiche => parse_affiche(arguments),
         Keyword::Var => parse_var(arguments),
-        Keyword::Fin => unreachable!("fin is not an instruction"),
+        Keyword::Debut | Keyword::Defs | Keyword::Fin => {
+            unreachable!("{keyword:?} is not an instruction")
+        }
     }
 }
 
