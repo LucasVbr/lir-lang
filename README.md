@@ -164,3 +164,7 @@ subject proposed by F. Barrios:
 - Lucàs Vabre
 
 This Rust version is coded with [Claude](https://claude.com/claude-code).
+
+## License
+
+[MIT](LICENSE).
