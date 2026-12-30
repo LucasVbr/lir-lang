@@ -8,9 +8,11 @@
 //! output, standard error, interleaving of the two, and exit status.
 //!
 //! The input goes through a pseudo-terminal, one line at a time: the next line
-//! is written only once the interpreter has read the previous one. The
-//! original reads `entre` with a `Scanner` of its own, which would miss lines
-//! that the main `Scanner` had already buffered from a pipe.
+//! is written only once the interpreter has read the previous one, and a
+//! moment later. The original reads `entre` with a `Scanner` of its own, which
+//! misses lines that the main `Scanner` has already buffered: from a pipe, but
+//! also from the terminal when a line arrives right after the previous one,
+//! since Java's decoder reads on while `available()` says there is more.
 
 use std::fs;
 use std::io::{Read, Write};
@@ -21,6 +23,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const TIMEOUT: Duration = Duration::from_secs(30);
+
+/// How long to wait, once a line has been read, before writing the next one.
+const SETTLE: Duration = Duration::from_millis(30);
 
 #[test]
 fn same_output_as_the_original() {
@@ -310,6 +315,8 @@ fn feed_and_wait(child: &mut Child, pty: &Pty, lines: &[String], case: &str) -> 
         if child.try_wait().unwrap().is_some() {
             break;
         }
+        // Let the reader finish its read before the next line shows up.
+        thread::sleep(SETTLE);
         master.write_all(format!("{line}\n").as_bytes()).unwrap();
     }
     loop {
