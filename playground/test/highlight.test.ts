@@ -32,6 +32,19 @@ test('splits a line into labels, keywords, strings, variables, numbers and opera
   assert.deepEqual(kinds('liste 10:20'), ['keyword:liste', 'number:10', 'operator::', 'number:20']);
 });
 
+test('decimals and reel', () => {
+  assert.deepEqual(kinds('var $m = reel $s / -2.5'), [
+    'keyword:var',
+    'variable:$m',
+    'operator:=',
+    'keyword:reel',
+    'variable:$s',
+    'operator:/',
+    'number:-2.5',
+  ]);
+  assert.deepEqual(kinds('affiche 3.5 + 0.25'), ['keyword:affiche', 'number:3.5', 'operator:+', 'number:0.25']);
+});
+
 test('booleans and logic words', () => {
   assert.deepEqual(kinds('si $a > 0 et non $b ou vrai vaen 5'), [
     'keyword:si',

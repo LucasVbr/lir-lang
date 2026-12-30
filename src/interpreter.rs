@@ -501,7 +501,8 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
                 })?;
             Value::Float(x)
         }
-        (Conversion::Str, Value::Float(x)) => Value::Str(float_text(x)),
+        // A large decimal can print longer than a string may be.
+        (Conversion::Str, Value::Float(x)) => Value::string(float_text(x))?,
         (Conversion::Str, Value::Bool(b)) => Value::Str(bool_word(b).into()),
         (Conversion::Int, Value::Str(text)) => {
             let text = java::trim(&text);
@@ -761,6 +762,13 @@ mod tests {
             err,
             "nok : division par 0\nnok : division par 0\nnok : résultat trop grand pour un réel\n"
         );
+    }
+
+    #[test]
+    fn chaine_keeps_the_length_limit() {
+        let (out, err) = run(&format!("affiche chaine {}.0\n", "9".repeat(80)));
+        assert_eq!(out, "");
+        assert_eq!(err, "nok : longueur maximale d'une chaîne dépassée\n");
     }
 
     #[test]

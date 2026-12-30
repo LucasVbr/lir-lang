@@ -28,12 +28,16 @@ adds.
 | `« <t> » inattendu dans « <e> »` | something out of place, such as two operands in a row |
 | `une expression ne peut être vide` | `var $x =` with nothing after the `=` |
 | `« <n> » dépasse les limites d'un entier` | an integer literal out of range |
+| `« <n> » dépasse les limites d'un réel` | a decimal literal too large |
+| `« 3,5 » n'est pas un opérande valide dans « <e> » (un réel s'écrit avec un point : 3.5)` | a decimal written with a comma |
 | `expression trop imbriquée` / `expression trop longue` | over 200 nested levels, or over 500 operators |
 | `comparaisons enchaînées dans « <e> » : reliez-les avec et` | two comparisons in a row, such as `1 < $x < 5` |
 | `opérande invalide ou type incompatible` | an operator on the wrong type, such as `-` on a string, `et` on an integer, or a comparison between a string and an integer |
-| `« <s> » ne peut pas être converti en entier` | `entier` on a text that is not an integer |
+| `« <s> » ne peut pas être converti en entier` | `entier` on a text that is not an integer, or on a decimal outside the range of integers |
+| `« <s> » ne peut pas être converti en réel` | `reel` on a text that is not a number |
+| `résultat trop grand pour un réel` | a decimal result too large |
 | `longueur maximale d'une chaîne dépassée` | a string over 70 characters |
-| `division par 0` | `/` or `%` by zero |
+| `division par 0` | `/` or `%` by zero, integer or decimal |
 
 ## Instructions
 

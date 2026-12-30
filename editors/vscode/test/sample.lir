@@ -67,3 +67,7 @@ liste 10:20
 
 60 var $f = faux
 #           ^^^^ constant.language.boolean.lir
+
+70 var $m = reel $s / -2.5
+#           ^^^^ keyword.operator.word.lir
+#                     ^^^^ constant.numeric.decimal.lir

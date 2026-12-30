@@ -2,16 +2,21 @@
 
 ## Types
 
-LIR a trois types :
+LIR a quatre types :
 
 - les **entiers**, signés sur 32 bits : de -2147483648 à 2147483647. Un
   dépassement fait le tour (`2147483647 + 1` vaut `-2147483648`).
+- les **réels** (`reel`), sur 64 bits comme en Java ou en Python : environ
+  15 chiffres significatifs.
 - les **chaînes** d’au plus 70 caractères.
 - les **booléens** : `vrai` et `faux`.
 
 ## Constantes
 
 - Un entier : des chiffres, avec un signe facultatif, `42`, `-7`, `+05`.
+- Un réel : des chiffres, un point, puis des chiffres, avec un signe
+  facultatif : `3.5`, `-0.25`. `.5`, `5.` et `1e3` ne sont pas des réels, et
+  `3,5` donne un message qui propose `3.5`.
 - Une chaîne : du texte entre guillemets droits, `"Bonjour"`, `""`. La
   limite de 70 caractères ne compte pas les guillemets, et compte un
   échappement pour un caractère.
@@ -38,8 +43,8 @@ latines sont des lettres (`$été`, `$数`).
 Un nom sans `$` n’est pas une variable : `var x = 5` donne `x n'est pas une
 variable : une variable commence par $ (écrire $x)`.
 
-Les variables ne se déclarent pas. Une variable contient un entier, une
-chaîne ou un booléen, et peut contenir l’un, puis un autre :
+Les variables ne se déclarent pas. Une variable contient une valeur de
+n’importe quel type, et peut contenir l’une, puis une autre :
 
 ```
 var $a = 5
@@ -92,10 +97,31 @@ reliez-les avec et` ; écrivez `1 < $x et $x < 5`.
 
 Diviser par zéro, avec `/` ou `%`, est une erreur : `division par 0`.
 
+### Sur les réels
+
+Comme en C ou en Java, une opération entre deux entiers donne un entier, et
+une opération avec un réel d’un côté ou de l’autre donne un réel :
+
+| Expression | Résultat |
+|---|---|
+| `7 / 2` | `3` |
+| `7.0 / 2` | `3.5` |
+| `2 * 1.5` | `3.0` |
+| `7.5 % 2` | `1.5` |
+
+Une moyenne s’écrit donc `($a + $b + $c) / 3.0`, pas `/ 3`.
+
+Un réel s’affiche toujours avec son point, `3.0` et non `3`. Il montre la
+valeur réellement calculée par la machine : `0.1 + 0.2` affiche
+`0.30000000000000004`, car `0.1` n’a pas d’écriture binaire exacte.
+
+Diviser un réel par zéro donne `division par 0`, et un résultat trop grand
+donne `résultat trop grand pour un réel` : LIR n’affiche jamais d’infini.
+
 ### Sur les chaînes
 
-`+` concatène. Quand un côté est une chaîne, l’autre devient son texte,
-`vrai` ou `faux` pour un booléen, si bien qu’une ligne entière s’affiche
+`+` concatène. Quand un côté est une chaîne, l’autre devient son texte
+(`3.5`, ou `vrai` pour un booléen), si bien qu’une ligne entière s’affiche
 d’un coup :
 
 ```
@@ -113,14 +139,18 @@ variable peut contenir n’importe quel type.
 
 ### Types et conversions
 
-Trois mots, écrits devant un opérande comme un signe moins, examinent ou
+Quatre mots, écrits devant un opérande comme un signe moins, examinent ou
 convertissent une valeur :
 
-| Mot | Sur un entier | Sur une chaîne | Sur un booléen |
-|---|---|---|---|
-| `typede` | `"entier"` | `"chaine"` | `"booleen"` |
-| `entier` | le même entier | le texte lu comme un entier, sans les espaces autour | une erreur |
-| `chaine` | son texte | la même chaîne | `"vrai"` ou `"faux"` |
+| Mot | Sur un entier | Sur un réel | Sur une chaîne | Sur un booléen |
+|---|---|---|---|---|
+| `typede` | `"entier"` | `"reel"` | `"chaine"` | `"booleen"` |
+| `entier` | le même entier | coupé vers zéro : `entier 3.7` vaut `3`, `entier -3.7` vaut `-3` | le texte lu comme un entier, sans les espaces autour | une erreur |
+| `reel` | le même, en réel : `reel 7` vaut `7.0` | le même réel | le texte lu comme un réel ou un entier | une erreur |
+| `chaine` | son texte | son texte | la même chaîne | `"vrai"` ou `"faux"` |
+
+Pour arrondir un réel positif à l’entier le plus proche, écrivez
+`entier ($x + 0.5)`.
 
 ```
 var $s = "41"
@@ -128,7 +158,9 @@ affiche entier $s + 1
 ```
 
 affiche `42`. Quand le texte n’est pas un entier, `entier` donne `« abc » ne
-peut pas être converti en entier`.
+peut pas être converti en entier`, et `reel` donne `« abc » ne peut pas être
+converti en réel`. Un réel hors des bornes des entiers ne se convertit pas
+non plus avec `entier`.
 
 ### Comparaisons
 
@@ -146,7 +178,7 @@ affiche "majeur : " + $majeur
 ```
 
 affiche `majeur : faux` quand `$age` vaut 17. Les deux côtés doivent être de
-même type. Les chaînes se comparent caractère par caractère, dans l’ordre
+même type, entiers et réels comptant pour un seul : `2 = 2.0` vaut `vrai`. Les chaînes se comparent caractère par caractère, dans l’ordre
 Unicode : `"B" < "a"`, et `"é" > "z"`. Deux booléens ne se comparent qu’avec
 `=` et `<>`. Tout le reste, comme une chaîne face à un entier, est une
 erreur.
