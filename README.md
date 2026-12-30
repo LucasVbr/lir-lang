@@ -109,6 +109,10 @@ promise the same: for instance, at the end of its input it ends quietly.
 
 ## Tests
 
+GitHub Actions runs formatting, Clippy and the Rust tests for each push to
+`main` and each pull request (`.github/workflows/ci.yml`). The comparison with
+the jar is skipped there: run it locally.
+
 ```
 scripts/fetch-reference.sh   # downloads the original jar to reference/
 cargo test
