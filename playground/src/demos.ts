@@ -24,6 +24,7 @@ const demos: [string, Record<Language, string>][] = [
   ['compte-a-rebours', {en: 'Countdown', fr: 'Compte à rebours'}],
   ['plus-grand', {en: 'Largest of two numbers', fr: 'Le plus grand de deux nombres'}],
   ['etoiles', {en: 'Growing a string', fr: 'Faire grandir une chaîne'}],
+  ['calculs', {en: 'Calculations and types', fr: 'Calculs et types'}],
 ];
 
 /** The examples are in the repository's examples/, next to the playground, or in /examples in the image */

@@ -1,5 +1,3 @@
 10 affiche "Comment t'appelles-tu ? "
 20 entre $nom
-30 affiche "Bonjour " + $nom
-40 affiche " !"
-50 affiche
+30 affiche "Bonjour " + $nom + " !\n"

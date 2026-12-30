@@ -1,0 +1,9 @@
+10 affiche "Entrez un entier : "
+20 entre $n
+30 si typede $n = "entier" vaen 60
+40 affiche "« " + $n + " » n'est pas un entier\n"
+50 vaen 10
+60 affiche $n + " au carré : " + $n * $n + "\n"
+70 affiche "(" + $n + " + 1) * 2 = " + ($n + 1) * 2 + "\n"
+80 var $texte = "" + $n
+90 affiche "en chaîne : " + typede $texte + ", et de retour : " + typede entier $texte + "\n"
