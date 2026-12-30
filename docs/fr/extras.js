@@ -22,6 +22,32 @@
     buttons.insertBefore(link, buttons.firstChild);
   }
 
+  // LIR code: every line that is not blank is an instruction or a command,
+  // with or without a label, and no line holds a placeholder like <label>.
+  // It is highlighted with highlight.js's classes, so that it follows the
+  // guide's themes.
+  var lir = window.lirHighlight;
+  var hljsClasses = {
+    label: "hljs-symbol",
+    keyword: "hljs-keyword",
+    string: "hljs-string",
+    variable: "hljs-variable",
+    number: "hljs-number",
+    operator: "hljs-operator",
+  };
+  if (lir) {
+    document.querySelectorAll("pre > code").forEach(function (code) {
+      var source = code.textContent.replace(/\n$/, "");
+      var lines = source.split("\n").filter(function (l) { return l.trim(); });
+      var isLir = lines.length > 0 && lines.every(function (l) {
+        return lir.isLirLine(l) && !/<[\p{L}_]+>/u.test(l);
+      });
+      if (!isLir) return;
+      code.innerHTML = lir.toHtml(source, hljsClasses);
+      code.classList.add("hljs", "language-lir");
+    });
+  }
+
   // A program: every line that is not blank starts with a label.
   var label = /^\s*\d+ \S/;
   var title = lang === "fr" ? "Essayer dans le terrain de jeu" : "Try it in the playground";

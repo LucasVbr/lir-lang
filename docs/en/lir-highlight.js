@@ -1,0 +1,85 @@
+// Syntax highlighting for LIR, shared by the playground's editor and the
+// user guide (docs/*/lir-highlight.js are copies of this file).
+//
+// A plain script, with no import or export, so a page can load it with a
+// script element: it defines globalThis.lirHighlight.
+(function () {
+  var KEYWORDS = [
+    'affiche', 'var', 'entre', 'si', 'vaen', 'procedure', 'retour', 'stop',
+    'lance', 'liste', 'efface', 'charge', 'sauve', 'defs', 'debut', 'fin',
+  ];
+  var label = /^(\s*)(\d+)(?=\s)/;
+  var word = /^[\p{L}\p{N}_]+/u;
+  var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
+  var number = /^[+-]?\d+(?![\p{L}\p{N}])/u;
+  var operator = /^(<=|>=|<>|[=<>+\-*\/%:])/;
+
+  /** The tokens of one line: {type, text}, where type is label, keyword,
+   * string, variable, number, operator or text. */
+  function tokenizeLine(line) {
+    var tokens = [];
+    var push = function (type, text) {
+      var last = tokens[tokens.length - 1];
+      if (type === 'text' && last && last.type === 'text') last.text += text;
+      else tokens.push({type: type, text: text});
+    };
+    var rest = line;
+    var m = rest.match(label);
+    if (m) {
+      if (m[1]) push('text', m[1]);
+      push('label', m[2]);
+      rest = rest.slice(m[0].length);
+    }
+    var first = true;
+    while (rest) {
+      var c = rest[0];
+      if (/\s/.test(c)) {
+        m = rest.match(/^\s+/);
+        push('text', m[0]);
+      } else if (c === '"') {
+        var end = rest.indexOf('"', 1);
+        m = [end < 0 ? rest : rest.slice(0, end + 1)];
+        push('string', m[0]);
+      } else if ((m = rest.match(variable))) {
+        push('variable', m[0]);
+      } else if ((first || /[\s=<>+\-*\/%:]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
+        push('number', m[0]);
+      } else if ((m = rest.match(word))) {
+        var isKeyword = first ? KEYWORDS.indexOf(m[0]) >= 0 : m[0] === 'vaen';
+        push(isKeyword ? 'keyword' : /^\d+$/.test(m[0]) ? 'number' : 'variable', m[0]);
+      } else if ((m = rest.match(operator))) {
+        push('operator', m[0]);
+      } else {
+        m = [c];
+        push('text', c);
+      }
+      if (!/^\s/.test(m[0])) first = false;
+      rest = rest.slice(m[0].length);
+    }
+    return tokens;
+  }
+
+  function escape(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /** The source as HTML, each token in a span of class prefix + its type. */
+  function toHtml(source, classes) {
+    return source.split('\n').map(function (line) {
+      return tokenizeLine(line).map(function (token) {
+        var name = classes[token.type];
+        return name ? '<span class="' + name + '">' + escape(token.text) + '</span>' : escape(token.text);
+      }).join('');
+    }).join('\n');
+  }
+
+  /** Whether a line reads as LIR: an instruction or a command, with or
+   * without a label. */
+  function isLirLine(line) {
+    var tokens = tokenizeLine(line).filter(function (t) { return t.type !== 'text' || t.text.trim(); });
+    var i = tokens[0] && tokens[0].type === 'label' ? 1 : 0;
+    return Boolean(tokens[i] && tokens[i].type === 'keyword');
+  }
+
+  globalThis.lirHighlight = {KEYWORDS: KEYWORDS, tokenizeLine: tokenizeLine, toHtml: toHtml, isLirLine: isLirLine};
+})();
