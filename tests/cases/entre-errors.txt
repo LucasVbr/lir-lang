@@ -1,6 +1,5 @@
 ## Errors of entre, before anything is read.
 entre
 10 entre
-10 entre x
 10 entre $nom
 liste

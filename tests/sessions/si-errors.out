@@ -2,19 +2,30 @@ Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
 ? nok : usage si <expression_booléenne> vaen <étiquette>
-? nok : opérande attendu après « = » dans « x == 3 »
-? nok : opérande attendu après « = » dans « x =< 3 »
-? nok : opérande attendu après « > » dans « x >< 3 »
-? nok : opérande attendu après « < » dans « x < > 3 »
-? nok : opérande attendu après « < » dans « x << 3 »
+? nok : opérande attendu après « = » dans « $x == 3 »
+? nok : opérande attendu après « = » dans « $x =< 3 »
+? nok : opérande attendu après « > » dans « $x >< 3 »
+? nok : opérande attendu après « < » dans « $x < > 3 »
+? nok : opérande attendu après « < » dans « $x << 3 »
 ? nok : « < » inattendu dans « < 3 »
 ? nok : « = » inattendu dans « = 3 »
-? nok : opérande attendu après « < » dans « x < »
-? nok : opérande attendu après « < » dans « x < »
+? nok : opérande attendu après « < » dans « $x < »
+? nok : opérande attendu après « < » dans « $x < »
 ? nok : « 2x » n'est pas un opérande valide dans « 2x < 3 »
 ? nok : « 2147483648 » dépasse les limites d'un entier
-? nok : « b » inattendu dans « $a b = $c »
-? nok : « = » inattendu dans « a = b = c »
+? nok : « $b » inattendu dans « $a $b = $c »
+? nok : « = » inattendu dans « $a = $b = $c »
 ? nok : usage si <expression_booléenne> vaen <étiquette>
-? nok : opérande attendu après « = » dans « x == 3 »
+? nok : opérande attendu après « = » dans « $x == 3 »
+? nok : ligne vide
+? nok : usage si <expression_booléenne> vaen <étiquette>
+? nok : usage si <expression_booléenne> vaen <étiquette>
+? nok : usage si <expression_booléenne> vaen <étiquette>
+? nok : valeur invalide pour une étiquette
+? nok : opérateur inconnu
+? nok : la variable $x n'est pas définie
+? nok : la variable $s n'est pas définie
+? nok : longueur maximale d'une chaîne dépassée
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
 ? Au revoir, à bientôt !

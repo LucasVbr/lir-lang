@@ -2,4 +2,4 @@
 
    
 20 affiche
-30 var x = 340 affiche x
+30 var $x = "3"40 affiche $x

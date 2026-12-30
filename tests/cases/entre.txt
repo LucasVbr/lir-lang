@@ -1,20 +1,5 @@
-## entre reads the next line into a variable.
-entre x
-42
-affiche x
-entre x
-  -7  
-affiche x
-entre x
-\u{661}\u{662}
-affiche x
-entre x
-abc
-entre x
-2147483648
-entre x
-
-affiche x
+## entre reads the next line into a variable. Integer variables, which LIR 2 writes
+## with $, are in tests/sessions/entre.txt.
 entre $s
   bonjour le monde  
 affiche "[" + $s

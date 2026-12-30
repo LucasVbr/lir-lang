@@ -1,0 +1,31 @@
+## Escapes in string literals: \n is a line break, \" a quote, \\ a backslash.
+affiche "a\nb"
+affiche "il dit \"oui\""
+## Any other backslash stays as it is.
+affiche "C:\dossier"
+affiche "a\\b"
+## The 70-character limit counts characters after unescaping.
+var $s = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+var $s = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+## liste, defs, sauve and charge write the escapes back.
+debut
+var $t = "a\nb"
+defs
+10 affiche "x\ny\"z\\"
+liste
+sauve s.lir
+debut
+charge s.lir
+liste
+## An integer becomes a string in a concatenation, from left to right as in Java.
+affiche "a" + 1 + 2
+affiche 1 + 2 + "a"
+affiche "a" + (1 + 2)
+affiche "n = " + -5
+## A variable holds what it is given; + still concatenates.
+var $s = 6 * 7
+affiche $s + "!"
+## Only + takes a string.
+affiche "a" - 1
+affiche "a" * 2
+affiche -"a"

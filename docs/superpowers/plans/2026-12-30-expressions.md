@@ -563,10 +563,47 @@ token or place.
   open PR B, `feat: escapes and integer-to-string conversion in strings`,
   wait for green CI, and merge.
 
+### Task 7b: One kind of variable, dynamic typing (spec amendment)
+
+This is part of PR B, with Tasks 6 and 7.
+
+**Files:**
+- `src/value.rs`: one `Identifier::new`, `$` required. Remove `is_string`.
+- `src/context.rs`: `get` returns `Result<Value, Error>`. An unset variable
+  gives `la variable $x n'est pas définie`.
+- `src/parser.rs`:
+  - a plain `Ident` where a variable is expected (an expression, `var`'s
+    target, `entre`) gives
+    `x n'est pas une variable : une variable commence par $ (écrire $x)`;
+  - drop `check` and `Type`.
+- `src/ast.rs`: drop `Type` and `Expr::ty`.
+- `src/interpreter.rs`:
+  - `eval` checks types at run time: `+` concatenates when either side is a
+    string; the other operators, unary minus, and a mixed `si` give
+    `opérande invalide ou type incompatible`;
+  - `entre` gives an integer when the trimmed line parses, the line as typed
+    otherwise.
+- Tests:
+  - unit tests for each rule above;
+  - `tests/sessions/variables.txt` for the session-level behaviour;
+  - rewrite `tests/sessions/*` and `tests/cases/*`, keeping in `tests/cases`
+    only what still matches the jar;
+  - `tests/fixtures/examples-lir1/` holds the LIR 1 examples for
+    `tests/reference.rs`;
+  - rewrite `examples/` and `playground/demos/` in LIR 2.
+
+Also in 7b (second amendment):
+- `typede`, `entier` and `chaine`, as prefix operators in `expr_parser`, at
+  unary level;
+- the AST gets `Expr::Convert(Conversion, Box<Expr>)`, with
+  `Conversion::{TypeOf, Int, Str}`;
+- tests in `parser` (printing, binding, a missing operand) and in
+  `tests/sessions/variables.txt` (values and the conversion error).
+
 ### Task 8: Guide
 
 **Files:**
-- Modify: `docs/en/src/*.md` and `docs/fr/src/*.md`.
+- Modify: `docs/en/src/*.md` and `docs/fr/src/*.md`, every example rewritten with `$` variables (spec amendment), and the playground's demo list if a demo was renamed.
 - Find the expressions page with `grep -l "expression" docs/en/src/*.md`.
   Edit the pages that describe expressions, `var`, `affiche` and `si`, then
   `differences.md`.

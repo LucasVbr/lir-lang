@@ -213,3 +213,59 @@ These are guidance for the builder, not fixed.
   2. strings: conversion and escapes;
   3. guide and highlighting;
   4. release.
+
+## Amendment, 2026-12-30: one kind of variable
+
+The owner decided this during the implementation, after PR #25. It replaces
+goals 4 to 6 and goal 8, and the « Static typing » goal, where they
+disagree.
+
+- **Every variable is written with `$`** (`$x`, `$nom`).
+  - A name without `$` (`var x = 5`, `affiche x`, `entre x`) is an error that
+    suggests the right spelling: `x n'est pas une variable : une variable
+    commence par $ (écrire $x)`.
+  - LIR 1 programs with integer variables no longer run as they are. That is
+    accepted.
+- **Typing is dynamic.** A variable holds an integer or a string, and can
+  change from one to the other. Type errors are found when the line runs:
+  - `-`, `*`, `/`, `%` or a unary minus applied to a string;
+  - a `si` that compares a string with an integer.
+
+  Both give `opérande invalide ou type incompatible`.
+- **`+` with a string on either side** concatenates, and the integer side
+  becomes its decimal text, left to right as in Java.
+- **`var $x = <expression>`** stores the value as it is, integer or string.
+- **`entre $x`:**
+  - when the line, trimmed, is an integer (`java::parse_int`), `$x` is that
+    integer;
+  - otherwise it is the line as typed, a string, with the 70-character
+    limit.
+- **A variable never assigned** gives `la variable $x n'est pas définie` when
+  it is read.
+- **What stays:** identifiers keep their rules (a letter after `$`, then
+  letters or digits, at most 25 without the `$`), and `defs` keeps its format.
+- **Tests:**
+  - `tests/cases` keeps only what still matches the jar, which is mostly
+    commands, labels, strings and errors without integer variables;
+  - the rest moves to `tests/sessions`, rewritten with `$` names where that
+    keeps what the line tested;
+  - `examples/` and the playground's demos are rewritten in LIR 2;
+  - the reference test gets the LIR 1 examples from
+    `tests/fixtures/examples-lir1/`, since the jar can only run LIR 1.
+
+## Amendment, 2026-12-30: `typede`, `entier` and `chaine`
+
+The owner decided this during the implementation. These are three prefix
+operators in expressions, which bind as tightly as unary minus, so that
+`entier $s + 1` is `(entier $s) + 1`. They are words that cannot be
+variables, since variables start with `$`.
+
+| Operator | On an integer | On a string |
+|---|---|---|
+| `typede x` | `"entier"` | `"chaine"` |
+| `entier x` | the same integer | the trimmed text read by `java::parse_int`, or `« abc » ne peut pas être converti en entier` |
+| `chaine x` | its decimal text | the same string |
+
+- They print back as written, with parentheses around a binary operand:
+  `entier ($a + "1")`.
+- Example: `si typede $x = "entier" vaen 50`.

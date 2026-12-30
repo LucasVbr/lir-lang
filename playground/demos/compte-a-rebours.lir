@@ -1,9 +1,7 @@
 10 affiche "Partir de : "
-20 entre n
-30 si n <= 0 vaen 90
-40 affiche n
-50 affiche " "
-60 var n = n - 1
-70 vaen 30
-90 affiche "partez !"
-100 affiche
+20 entre $n
+30 si $n <= 0 vaen 90
+40 affiche $n + " "
+50 var $n = $n - 1
+60 vaen 30
+90 affiche "partez !\n"

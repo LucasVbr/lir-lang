@@ -5,3 +5,23 @@ charge \u{2003}
 charge double-espace.lir
 charge espace-devant.lir
 charge tabulation.lir
+
+## The session of tests/cases/charge-errors.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+10 affiche "avant"
+charge
+charge fichier.txt
+charge .lir
+liste
+charge absent.lir
+liste
+10 affiche "avant"
+charge dossier.lir
+liste
+10 affiche "avant"
+charge mauvais-mot-cle.lir
+liste
+charge sans-espace.lir
+charge etiquette-invalide.lir
+charge /nulle/part.lir
+10 charge crlf.lir

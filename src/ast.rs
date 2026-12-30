@@ -9,11 +9,34 @@ use std::fmt;
 use crate::program::Label;
 use crate::value::{Identifier, Value};
 
-/// The type of a value or an expression.
+/// A prefix word that converts or inspects a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Type {
+pub enum Conversion {
+    /// `typede`: "entier" or "chaine".
+    TypeOf,
+    /// `entier`: a string read as an integer.
     Int,
+    /// `chaine`: an integer written as a string.
     Str,
+}
+
+impl Conversion {
+    pub fn word(self) -> &'static str {
+        match self {
+            Conversion::TypeOf => "typede",
+            Conversion::Int => "entier",
+            Conversion::Str => "chaine",
+        }
+    }
+
+    pub fn from_word(word: &str) -> Option<Conversion> {
+        Some(match word {
+            "typede" => Conversion::TypeOf,
+            "entier" => Conversion::Int,
+            "chaine" => Conversion::Str,
+            _ => return None,
+        })
+    }
 }
 
 /// A binary operator.
@@ -53,6 +76,8 @@ pub enum Expr {
     Variable(Identifier),
     /// A unary minus.
     Neg(Box<Expr>),
+    /// `typede`, `entier` or `chaine`, which bind like a unary minus.
+    Convert(Conversion, Box<Expr>),
     Binary {
         op: BinOp,
         left: Box<Expr>,
@@ -61,28 +86,11 @@ pub enum Expr {
 }
 
 impl Expr {
-    /// The type of its value: a `+` with a string on either side is a
-    /// concatenation, any other operation gives an integer.
-    pub fn ty(&self) -> Type {
-        match self {
-            Expr::Literal(Value::Int(_)) => Type::Int,
-            Expr::Literal(Value::Str(_)) => Type::Str,
-            Expr::Variable(id) if id.is_string() => Type::Str,
-            Expr::Variable(_) | Expr::Neg(_) => Type::Int,
-            Expr::Binary {
-                op: BinOp::Add,
-                left,
-                right,
-            } if left.ty() == Type::Str || right.ty() == Type::Str => Type::Str,
-            Expr::Binary { .. } => Type::Int,
-        }
-    }
-
     /// The precedence of its outer operator; operands bind tightest.
     fn precedence(&self) -> u8 {
         match self {
             Expr::Binary { op, .. } => op.precedence(),
-            Expr::Neg(_) => 3,
+            Expr::Neg(_) | Expr::Convert(..) => 3,
             Expr::Literal(_) | Expr::Variable(_) => 4,
         }
     }
@@ -104,6 +112,10 @@ impl fmt::Display for Expr {
             Expr::Variable(id) => write!(f, "{id}"),
             Expr::Neg(operand) => {
                 f.write_str("-")?;
+                write_operand(f, operand, 3)
+            }
+            Expr::Convert(conversion, operand) => {
+                write!(f, "{} ", conversion.word())?;
                 write_operand(f, operand, 3)
             }
             Expr::Binary { op, left, right } => {
@@ -239,7 +251,7 @@ mod tests {
     }
 
     fn var(name: &str) -> Expr {
-        Expr::Variable(Identifier::int(name).unwrap())
+        Expr::Variable(Identifier::new(&format!("${name}")).unwrap())
     }
 
     fn bin(op: BinOp, left: Expr, right: Expr) -> Expr {
@@ -260,45 +272,37 @@ mod tests {
         let (a, b, c) = (var("a"), var("b"), var("c"));
         assert_eq!(
             bin(Mul, bin(Add, a.clone(), b.clone()), int(2)).to_string(),
-            "(a + b) * 2"
+            "($a + $b) * 2"
         );
         assert_eq!(
             bin(Add, a.clone(), bin(Mul, b.clone(), int(2))).to_string(),
-            "a + b * 2"
+            "$a + $b * 2"
         );
         assert_eq!(
             bin(Sub, a.clone(), bin(Sub, b.clone(), c.clone())).to_string(),
-            "a - (b - c)"
+            "$a - ($b - $c)"
         );
         assert_eq!(
             bin(Sub, bin(Sub, a.clone(), b.clone()), c.clone()).to_string(),
-            "a - b - c"
+            "$a - $b - $c"
         );
-        assert_eq!(neg(bin(Add, a.clone(), b.clone())).to_string(), "-(a + b)");
-        assert_eq!(bin(Mul, neg(a.clone()), b.clone()).to_string(), "-a * b");
+        assert_eq!(
+            neg(bin(Add, a.clone(), b.clone())).to_string(),
+            "-($a + $b)"
+        );
+        assert_eq!(bin(Mul, neg(a.clone()), b.clone()).to_string(), "-$a * $b");
         assert_eq!(
             bin(Div, a.clone(), bin(Mul, b, c)).to_string(),
-            "a / (b * c)"
+            "$a / ($b * $c)"
         );
         assert_eq!(bin(Add, int(1), int(-5)).to_string(), "1 + -5");
     }
 
     #[test]
-    fn types() {
-        let s = Expr::Literal(Value::Str("a".into()));
-        assert_eq!(bin(BinOp::Add, s, int(1)).ty(), Type::Str);
-        assert_eq!(bin(BinOp::Mul, int(2), int(3)).ty(), Type::Int);
-        assert_eq!(
-            Expr::Variable(Identifier::string("$s").unwrap()).ty(),
-            Type::Str
-        );
-    }
-
-    #[test]
     fn prints_instructions() {
-        let x = Identifier::int("x").unwrap();
+        let x = Identifier::new("$x").unwrap();
         let var_x = Instruction::Var(x, bin(BinOp::Add, var("a"), int(1)));
-        assert_eq!(var_x.to_string(), "var x = a + 1");
+        assert_eq!(var_x.to_string(), "var $x = $a + 1");
         let si = Instruction::Si(
             Condition {
                 left: bin(BinOp::Add, var("a"), int(1)),
@@ -307,7 +311,7 @@ mod tests {
             },
             Label::parse("100").unwrap(),
         );
-        assert_eq!(si.to_string(), "si a + 1 < b * 2 vaen 100");
+        assert_eq!(si.to_string(), "si $a + 1 < $b * 2 vaen 100");
         assert_eq!(Instruction::Affiche(None).to_string(), "affiche");
         let s = Instruction::Affiche(Some(Expr::Literal(Value::Str("a b".into()))));
         assert_eq!(s.to_string(), "affiche \"a b\"");

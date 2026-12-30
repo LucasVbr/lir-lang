@@ -283,8 +283,8 @@ fn readable(files: &BTreeMap<String, Vec<u8>>) -> BTreeMap<&str, String> {
         .collect()
 }
 
-/// A fresh working directory for one run, with `examples/` and the files of
-/// `tests/fixtures`.
+/// A fresh working directory for one run, with the LIR 1 examples under
+/// `examples/` and the files of `tests/fixtures`.
 fn work_dir(case: &str, implementation: &str, run: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("reference")
@@ -293,7 +293,11 @@ fn work_dir(case: &str, implementation: &str, run: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    copy_dir(&root.join("examples"), &dir.join("examples"));
+    // The jar only runs LIR 1, so both get the LIR 1 examples.
+    copy_dir(
+        &root.join("tests/fixtures/examples-lir1"),
+        &dir.join("examples"),
+    );
     copy_dir(&root.join("tests/fixtures"), &dir);
     dir
 }

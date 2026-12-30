@@ -1,0 +1,38 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? jumped
+ok
+? ok
+? jumped
+ok
+? ok
+? jumped
+ok
+? jumped
+ok
+? ok
+? jumped
+ok
+? jumped
+ok
+? jumped
+ok
+? jumped
+ok
+? jumped
+ok
+? jumped
+ok
+? nok : la variable $inconnu n'est pas définie
+? nok : la variable $inconnu n'est pas définie
+? nok : vaen impossible car l'étiquette 99 ne correspond à aucune instruction
+? nok : vaen impossible car l'étiquette 10 ne correspond à aucune instruction
+? ok
+? Au revoir, à bientôt !

@@ -1,0 +1,20 @@
+## The session of tests/cases/affiche-variables.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+## divergence: a variable never assigned is an error
+affiche $x
+## divergence: a variable never assigned is an error
+affiche $x
+## divergence: a variable never assigned is an error
+affiche $x + 1
+## divergence: a variable never assigned is an error
+affiche $a + $b
+## divergence: a variable never assigned is an error
+affiche $a+"b"
+## divergence: a variable never assigned is an error
+affiche $é
+## divergence: a variable never assigned is an error
+affiche $中文
+## divergence: a variable never assigned is an error
+affiche $aaaaaaaaaaaaaaaaaaaaaaaaa
+## divergence: a variable never assigned is an error
+affiche $aaaaaaaaaaaaaaaaaaaaaaaaa

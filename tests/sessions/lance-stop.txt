@@ -1,0 +1,31 @@
+## The session of tests/cases/lance-stop.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+lance
+lance 10
+10 var $x = 1
+20 affiche "x vaut "
+30 affiche $x
+40 affiche
+50 var $x = $x + 1
+60 affiche "fin"
+lance
+affiche $x
+lance 30
+lance 31
+lance 61
+lance 99999
+45 stop
+lance
+lance 46
+lance 0
+lance 100000
+lance $abc
+lance 10 20
+lance \u{661}\u{660}
+stop
+stop $x
+10 stop $x
+55 var $y = 1 / 0
+lance
+affiche $x
+lance 55

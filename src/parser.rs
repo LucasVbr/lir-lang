@@ -6,8 +6,8 @@
 //! where `* / %` bind tighter than `+ -`, all left-associative, and a sign
 //! right before an integer belongs to it (`-2147483648`, `+05`).
 //!
-//! Type errors are found here, from the type of each variable (`$` or not),
-//! so that a wrong line is refused when it is typed or loaded.
+//! A variable may hold an integer or a string, so type errors are found when
+//! the line runs.
 
 use std::ops::Range;
 
@@ -15,7 +15,7 @@ use chumsky::error::RichReason;
 use chumsky::pratt::{infix, left};
 use chumsky::prelude::*;
 
-use crate::ast::{BinOp, Command, Condition, Expr, Instruction, RelOperator, Type};
+use crate::ast::{BinOp, Command, Condition, Conversion, Expr, Instruction, RelOperator};
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
@@ -34,7 +34,6 @@ pub enum Parsed {
 type Spanned<'s> = (Token<'s>, Range<usize>);
 
 const EMPTY_EXPRESSION: &str = "une expression ne peut être vide";
-const INCOMPATIBLE: &str = "opérande invalide ou type incompatible";
 const TOO_DEEP: &str = "expression trop imbriquée";
 const TOO_LONG: &str = "expression trop longue";
 
@@ -158,9 +157,7 @@ fn parse_instruction(
             if arguments.is_empty() {
                 return Ok(Instruction::Affiche(None));
             }
-            let expr = expression(line, arguments)?;
-            check(&expr)?;
-            Ok(Instruction::Affiche(Some(expr)))
+            expression(line, arguments).map(|expr| Instruction::Affiche(Some(expr)))
         }
         Keyword::Var => parse_var(line, arguments),
         Keyword::Stop => {
@@ -176,8 +173,9 @@ fn parse_instruction(
         Keyword::Procedure if text.is_empty() => Err(Error::new("usage procedure <étiquette>")),
         Keyword::Procedure => Label::parse(text).map(Instruction::Procedure),
         Keyword::Entre => match arguments {
-            [(Token::Ident(name), _)] => Identifier::int(name).map(Instruction::Entre),
-            [(Token::StrIdent(name), _)] => Identifier::string(name).map(Instruction::Entre),
+            [(Token::Ident(name) | Token::StrIdent(name), _)] => {
+                Identifier::new(name).map(Instruction::Entre)
+            }
             _ => Err(Error::new("usage entre <identificateur>")),
         },
         Keyword::Si => parse_si(line, arguments),
@@ -196,9 +194,8 @@ fn parse_instruction(
 fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
     let usage = || Error::new("usage var <identificateur> = <expression>");
     let (target, rest) = match arguments {
-        [(Token::Ident(name), _), (Token::Eq, _), rest @ ..] => (Identifier::int(name)?, rest),
-        [(Token::StrIdent(name), _), (Token::Eq, _), rest @ ..] => {
-            (Identifier::string(name)?, rest)
+        [(Token::Ident(name) | Token::StrIdent(name), _), (Token::Eq, _), rest @ ..] => {
+            (Identifier::new(name)?, rest)
         }
         _ => return Err(usage()),
     };
@@ -206,15 +203,6 @@ fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
         return Err(Error::new(EMPTY_EXPRESSION));
     }
     let expr = expression(line, rest)?;
-    let ty = check(&expr)?;
-    let target_ty = if target.is_string() {
-        Type::Str
-    } else {
-        Type::Int
-    };
-    if ty != target_ty {
-        return Err(Error::new(INCOMPATIBLE));
-    }
     Ok(Instruction::Var(target, expr))
 }
 
@@ -315,9 +303,10 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                 .map(Expr::Literal)
                 .map_err(|e| Rich::custom(span, e.message()))
         });
+        // A plain word is not a variable: its error suggests the `$`.
         let variable = select! {
-            Token::Ident(name) => Identifier::int(name),
-            Token::StrIdent(name) => Identifier::string(name),
+            Token::Ident(name) if Conversion::from_word(name).is_none() => Identifier::new(name),
+            Token::StrIdent(name) => Identifier::new(name),
         }
         .try_map(|id, span| {
             id.map(Expr::Variable)
@@ -331,7 +320,13 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                 just(Token::Minus)
                     .ignore_then(unary.clone())
                     .map(|e| Expr::Neg(Box::new(e))),
-                just(Token::Plus).ignore_then(unary),
+                just(Token::Plus).ignore_then(unary.clone()),
+                select! { Token::Ident(word) if Conversion::from_word(word).is_some() => word }
+                    .then(unary)
+                    .map(|(word, e)| {
+                        let conversion = Conversion::from_word(word).expect("selected");
+                        Expr::Convert(conversion, Box::new(e))
+                    }),
             ))
         });
         unary.pratt((
@@ -405,9 +400,6 @@ fn condition(line: &str, tokens: &[Spanned]) -> Result<Condition, Error> {
         .parse(&kinds[..])
         .into_result()
         .map_err(|errors| syntax_error(line, tokens, &errors))?;
-    if check(&left)? != check(&right)? {
-        return Err(Error::new(INCOMPATIBLE));
-    }
     Ok(Condition {
         left,
         operator,
@@ -424,7 +416,8 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
         match token {
             Token::Error(word) if word.starts_with('"') => {
                 return Err(Error::new(format!(
-                    "guillemet fermant attendu dans « {text} »"
+                    "guillemet fermant attendu dans « {text} » \
+                     (un guillemet dans une chaîne s'écrit \\\")"
                 )));
             }
             Token::Error(word) => {
@@ -436,11 +429,7 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
             Token::RParen => depth = depth.saturating_sub(1),
             _ => {}
         }
-        signs = if matches!(token, Token::Plus | Token::Minus) {
-            signs + 1
-        } else {
-            0
-        };
+        signs = if is_prefix(token) { signs + 1 } else { 0 };
         if depth > MAX_DEPTH || signs > MAX_DEPTH {
             return Err(Error::new(TOO_DEEP));
         }
@@ -489,37 +478,30 @@ fn syntax_error(line: &str, tokens: &[Spanned], errors: &[Rich<Token>]) -> Error
 }
 
 fn is_operator(token: &Token) -> bool {
-    matches!(
-        token,
-        Token::Plus
-            | Token::Minus
-            | Token::Star
-            | Token::Slash
-            | Token::Percent
-            | Token::Eq
-            | Token::Ne
-            | Token::Lt
-            | Token::Le
-            | Token::Gt
-            | Token::Ge
-            | Token::LParen
-    )
+    is_prefix(token)
+        || matches!(
+            token,
+            Token::Plus
+                | Token::Minus
+                | Token::Star
+                | Token::Slash
+                | Token::Percent
+                | Token::Eq
+                | Token::Ne
+                | Token::Lt
+                | Token::Le
+                | Token::Gt
+                | Token::Ge
+                | Token::LParen
+        )
 }
 
-/// The type of an expression, or the error of an operation on a string.
-pub fn check(expr: &Expr) -> Result<Type, Error> {
-    let incompatible = || Error::new(INCOMPATIBLE);
-    match expr {
-        Expr::Literal(_) | Expr::Variable(_) => Ok(expr.ty()),
-        Expr::Neg(operand) => match check(operand)? {
-            Type::Int => Ok(Type::Int),
-            Type::Str => Err(incompatible()),
-        },
-        Expr::Binary { op, left, right } => match (op, check(left)?, check(right)?) {
-            (_, Type::Int, Type::Int) => Ok(Type::Int),
-            (BinOp::Add, Type::Str, Type::Str) => Ok(Type::Str),
-            _ => Err(incompatible()),
-        },
+/// A token that may start a unary operation, which recurses.
+fn is_prefix(token: &Token) -> bool {
+    match token {
+        Token::Plus | Token::Minus => true,
+        Token::Ident(word) => Conversion::from_word(word).is_some(),
+        _ => false,
     }
 }
 
@@ -542,63 +524,97 @@ mod tests {
         parse(line).expect_err(line)
     }
 
+    /// Prints back as written.
+    fn same(line: &str) {
+        assert_eq!(parse(line), Ok(line.to_owned()));
+    }
+
     #[test]
     fn precedence_and_associativity() {
-        assert_eq!(parse("affiche 1 + 2 * 3"), Ok("affiche 1 + 2 * 3".into()));
-        assert_eq!(
-            parse("affiche (1 + 2) * 3"),
-            Ok("affiche (1 + 2) * 3".into())
-        );
-        assert_eq!(parse("affiche 10 - 4 - 3"), Ok("affiche 10 - 4 - 3".into()));
-        assert_eq!(
-            parse("affiche 10 - (4 - 3)"),
-            Ok("affiche 10 - (4 - 3)".into())
-        );
+        same("affiche 1 + 2 * 3");
+        same("affiche (1 + 2) * 3");
+        same("affiche 10 - 4 - 3");
+        same("affiche 10 - (4 - 3)");
         assert_eq!(
             parse("affiche 1+2*3%4/5"),
             Ok("affiche 1 + 2 * 3 % 4 / 5".into())
         );
-        assert_eq!(parse("affiche ((a))"), Ok("affiche a".into()));
+        assert_eq!(parse("affiche (($a))"), Ok("affiche $a".into()));
+        same("affiche \"a\" + (1 + 2)");
+        same("affiche 1 + 2 + \"a\"");
     }
 
     #[test]
     fn signs_on_literals() {
         let Ok(Parsed::Command(Command::Instruction(Instruction::Var(_, expr)))) =
-            parse_line("var x = -2147483648")
+            parse_line("var $x = -2147483648")
         else {
             panic!("not a var");
         };
         assert_eq!(expr, Expr::Literal(Value::Int(i32::MIN)));
         assert_eq!(parse("affiche +05"), Ok("affiche 5".into()));
         assert_eq!(parse("affiche 5--3"), Ok("affiche 5 - -3".into()));
-        assert_eq!(parse("affiche -(a)"), Ok("affiche -a".into()));
-        assert_eq!(parse("affiche -(a + 1)"), Ok("affiche -(a + 1)".into()));
-        assert_eq!(parse("affiche 2 * -a"), Ok("affiche 2 * -a".into()));
+        assert_eq!(parse("affiche -($a)"), Ok("affiche -$a".into()));
+        same("affiche -($a + 1)");
+        same("affiche 2 * -$a");
     }
 
     #[test]
-    fn keywords_as_names() {
-        assert_eq!(parse("var affiche = 3"), Ok("var affiche = 3".into()));
-        assert_eq!(parse("si fin < 2 vaen 10"), Ok("si fin < 2 vaen 10".into()));
-        assert_eq!(parse("10 affiche si"), Ok("10 affiche si".into()));
+    fn variables_start_with_a_dollar() {
+        same("var $affiche = 3");
+        same("si $fin < 2 vaen 10");
+        same("entre $nom");
+        let suggestion = "x n'est pas une variable : une variable commence par $ (écrire $x)";
+        assert_eq!(error("var x = 5"), suggestion);
+        assert_eq!(error("affiche x + 1"), suggestion);
+        assert_eq!(error("entre x"), suggestion);
+        assert_eq!(error("si x < 2 vaen 10"), suggestion);
         assert_eq!(
-            parse("si vaen < 2 vaen 10"),
-            Ok("si vaen < 2 vaen 10".into())
+            error("affiche $2"),
+            "« $2 » n'est pas un opérande valide dans « $2 »"
         );
-        // LIR 1 cuts at the last `vaen`, so a label may follow it unspaced.
-        assert_eq!(parse("si a < b vaen10"), Ok("si a < b vaen 10".into()));
+    }
+
+    #[test]
+    fn types_are_checked_when_the_line_runs() {
+        // Variables may hold either type, so these parse.
+        same("affiche \"a\" - 1");
+        same("affiche -$s");
+        same("var $x = \"a\" + 1");
+        same("si $s = 3 vaen 10");
+    }
+
+    #[test]
+    fn typede_entier_and_chaine_are_prefix_operators() {
+        same("affiche typede $x");
+        same("var $n = entier $s + 1");
+        same("affiche chaine ($a + 1)");
+        same("si typede $x = \"entier\" vaen 50");
+        same("affiche -entier $s");
+        assert_eq!(parse("affiche entier($s)"), Ok("affiche entier $s".into()));
         assert_eq!(
-            parse("10 si a < b vaen20"),
-            Ok("10 si a < b vaen 20".into())
+            parse("affiche (entier $s) * 2"),
+            Ok("affiche entier $s * 2".into())
+        );
+        assert_eq!(
+            error("affiche typede"),
+            "opérande attendu après « typede » dans « typede »"
+        );
+    }
+
+    #[test]
+    fn vaen_may_be_glued_to_its_label() {
+        // LIR 1 cuts at the last `vaen`, so a label may follow it unspaced.
+        assert_eq!(parse("si $a < $b vaen10"), Ok("si $a < $b vaen 10".into()));
+        assert_eq!(
+            parse("10 si $a < $b vaen20"),
+            Ok("10 si $a < $b vaen 20".into())
         );
     }
 
     #[test]
     fn program_lines() {
-        assert_eq!(
-            parse("10 var x = a * (b + 1)"),
-            Ok("10 var x = a * (b + 1)".into())
-        );
+        same("10 var $x = $a * ($b + 1)");
         assert_eq!(error("10 fin"), "mot clé inconnu");
         assert_eq!(error("0 affiche"), "valeur invalide pour une étiquette");
         assert_eq!(error("10 afiche 1"), "mot clé inconnu");
@@ -606,7 +622,7 @@ mod tests {
         assert_eq!(error("10"), "ligne vide");
         // The keyword, then the arguments, then the label.
         assert_eq!(
-            error("0 var x"),
+            error("0 var $x"),
             "usage var <identificateur> = <expression>"
         );
     }
@@ -622,10 +638,9 @@ mod tests {
             parse("charge  examples/a b.lir "),
             Ok("Charge(\"examples/a b.lir\")".into())
         );
-        assert_eq!(parse("entre $nom"), Ok("entre $nom".into()));
-        assert_eq!(parse("affiche"), Ok("affiche".into()));
+        same("affiche");
         assert_eq!(
-            error("affiche a = 1"),
+            error("affiche $a = 1"),
             "affectation impossible avec la commande affiche"
         );
         assert_eq!(error("Affiche 1"), "mot clé inconnu");
@@ -634,14 +649,14 @@ mod tests {
 
     #[test]
     fn usage_messages() {
-        assert_eq!(error("var x"), "usage var <identificateur> = <expression>");
-        assert_eq!(
-            error("var = 1"),
-            "usage var <identificateur> = <expression>"
-        );
+        let var = "usage var <identificateur> = <expression>";
+        assert_eq!(error("var $x"), var);
+        assert_eq!(error("var = 1"), var);
+        assert_eq!(error("var \"a\" = \"b\""), var);
         assert_eq!(error("entre"), "usage entre <identificateur>");
+        assert_eq!(error("entre $x $y"), "usage entre <identificateur>");
         assert_eq!(
-            error("si a < b"),
+            error("si $a < $b"),
             "usage si <expression_booléenne> vaen <étiquette>"
         );
         assert_eq!(error("vaen"), "usage vaen <étiquette>");
@@ -659,51 +674,37 @@ mod tests {
         assert_eq!(error("stop 1"), "l'instruction stop n'a pas d'arguments");
         assert_eq!(error("defs 1"), "la commande defs n'a pas d'arguments");
         assert_eq!(error("vaen 0"), "valeur invalide pour une étiquette");
-        assert_eq!(error("var x ="), "une expression ne peut être vide");
-    }
-
-    #[test]
-    fn type_errors() {
-        let incompatible = "opérande invalide ou type incompatible";
-        assert_eq!(error("affiche \"a\" - 1"), incompatible);
-        assert_eq!(error("affiche -$s"), incompatible);
-        assert_eq!(error("var x = \"a\""), incompatible);
-        assert_eq!(error("si $s = 3 vaen 10"), incompatible);
-        assert_eq!(error("affiche \"a\" + 1"), incompatible);
-        assert_eq!(
-            parse("var $s = $a + \"b\" + $c"),
-            Ok("var $s = $a + \"b\" + $c".into())
-        );
+        assert_eq!(error("var $x ="), "une expression ne peut être vide");
     }
 
     #[test]
     fn syntax_errors() {
-        assert!(
-            error("affiche a *").contains('*'),
-            "{}",
-            error("affiche a *")
-        );
-        assert!(
-            error("affiche (a + 1").contains("parenthèse"),
-            "{}",
-            error("affiche (a + 1")
-        );
-        assert!(
-            error("affiche 2x").contains("2x"),
-            "{}",
-            error("affiche 2x")
-        );
-        assert!(error("affiche 2x").contains("2x"));
         assert_eq!(
-            error("si a == b vaen 10"),
-            "opérande attendu après « = » dans « a == b »"
+            error("affiche $a *"),
+            "opérande attendu après « * » dans « $a * »"
         );
-        assert_eq!(error("si a vaen 10"), "opérateur inconnu");
+        assert_eq!(
+            error("affiche ($a + 1"),
+            "parenthèse fermante attendue dans « ($a + 1 »"
+        );
+        assert_eq!(
+            error("affiche 2x"),
+            "« 2x » n'est pas un opérande valide dans « 2x »"
+        );
+        assert_eq!(
+            error("si $a == $b vaen 10"),
+            "opérande attendu après « = » dans « $a == $b »"
+        );
+        assert_eq!(error("si $a vaen 10"), "opérateur inconnu");
+        assert_eq!(
+            error(r#"affiche "a"b""#),
+            r#"guillemet fermant attendu dans « "a"b" » (un guillemet dans une chaîne s'écrit \")"#
+        );
         assert_eq!(error(""), "ligne vide");
         assert_eq!(error("   "), "ligne vide");
         assert_eq!(
-            error(&format!("var x = {}", "a".repeat(26))),
-            format!("{} produit un résultat inattendu", "a".repeat(26))
+            error(&format!("var ${} = 1", "a".repeat(26))),
+            format!("${} produit un résultat inattendu", "a".repeat(26))
         );
         assert_eq!(
             error(&format!("affiche \"{}\"", "a".repeat(71))),

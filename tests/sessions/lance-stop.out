@@ -1,0 +1,39 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? 
+? 
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? x vaut 1
+fin
+? 2
+? 2
+fin
+? 
+fin
+? 
+? 
+? ok
+? x vaut 1
+
+? fin
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? x vaut 1
+
+? ok
+? nok : l'instruction stop n'a pas d'arguments
+? nok : l'instruction stop n'a pas d'arguments
+? ok
+? x vaut 1
+
+? 1
+? nok : division par 0
+? Au revoir, à bientôt !

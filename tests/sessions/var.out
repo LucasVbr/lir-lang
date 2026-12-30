@@ -4,4 +4,40 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : « = » inattendu dans « "x" = "y" »
 ? nok : « = » inattendu dans « 1 = 2 »
 ? nok : usage var <identificateur> = <expression>
+? nok : ligne vide
+? ok
+? 5
+? ok
+? 6
+? ok
+? 36
+? ok
+? ok
+? -2147483648
+? ok
+? LIR
+? ok
+? Bonjour LIR
+? ok
+? Bonjour LIR!
+? nok : la variable $inconnu n'est pas définie
+? nok : la variable $vide n'est pas définie
+? nok : la variable $inconnu n'est pas définie
+? nok : la variable $z n'est pas définie
+? ok
+? 3
+? nok : la variable $a n'est pas définie
+? -2147483648
+? nok : division par 0
+? -2147483648
+? ok
+? nok : longueur maximale d'une chaîne dépassée
+? 1234567890123456789012345678901234567890
+? ok
+? a+bc=d
+? ok
+? ok
+? 0
+? ok
+? -2
 ? Au revoir, à bientôt !

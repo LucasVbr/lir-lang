@@ -1,0 +1,40 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? nok : x n'est pas une variable : une variable commence par $ (écrire $x)
+? nok : x n'est pas une variable : une variable commence par $ (écrire $x)
+? nok : x n'est pas une variable : une variable commence par $ (écrire $x)
+? nok : x n'est pas une variable : une variable commence par $ (écrire $x)
+? nok : total n'est pas une variable : une variable commence par $ (écrire $total)
+? ok
+? ok
+? ok
+? entier
+? ok
+? chaine
+? $a = "a42"
+? nok : la variable $inconnu n'est pas définie
+? ok
+? ok
+? ok
+? ok
+? avant nok : la variable $inconnu n'est pas définie
+? ok
+? -24
+? ok
+? 12 ans!
+? ok
+? 42
+? 41
+? entier
+? nok : « 4 1 » ne peut pas être converti en entier
+? 1681
+? ok
+? chaineok
+? 50 affiche "chaine"
+? ok
+? ok
+? ok
+? ok
+? nok : opérande invalide ou type incompatible
+? Au revoir, à bientôt !

@@ -1,0 +1,29 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? a
+b
+? il dit "oui"
+? C:\dossier
+? a\b
+? ok
+? nok : longueur maximale d'une chaîne dépassée
+? ok
+? ok
+? $t = "a\nb"
+? ok
+? 10 affiche "x\ny\"z\\"
+? ok
+? ok
+? ok
+? 10 affiche "x\ny\"z\\"
+? a12
+? 3a
+? a3
+? n = -5
+? ok
+? 42!
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? Au revoir, à bientôt !

@@ -10,11 +10,11 @@ affiche -
 affiche +-5
 affiche 1+2+3
 ## malformed line: a new message
-affiche x + 2x
+affiche $x + 2x
 affiche 2x + 3y
 affiche "a" +
 affiche "a" + 5
-affiche "a" + x
+affiche "a" + $x
 affiche "abc
 affiche "
 affiche $
@@ -22,5 +22,14 @@ affiche $1
 ## now accepted: full expressions, and blanks that separate tokens
 affiche $a + "x" + $b
 ## malformed line: a new message
-affiche a😀
-affiche a_b
+affiche $a😀
+affiche $a_b
+
+## The session of tests/cases/affiche-errors.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+affiche $a = 2
+affiche $a = "x"
+affiche = 2
+affiche "=" = 2
+affiche $aaaaaaaaaaaaaaaaaaaaaaaaaa
+affiche $aaaaaaaaaaaaaaaaaaaaaaaaaa

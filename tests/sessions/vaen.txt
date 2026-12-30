@@ -1,0 +1,23 @@
+## The session of tests/cases/vaen.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+10 var $i = 0
+20 var $i = $i + 1
+30 affiche $i
+40 affiche " "
+50 si $i < 20 vaen 20
+60 affiche
+70 vaen 100
+80 affiche "skipped"
+100 affiche "done"
+lance
+vaen 80
+vaen 81
+vaen 0
+vaen
+vaen $x
+vaen 10 20
+10 vaen
+liste
+110 vaen 200
+lance
+affiche $i

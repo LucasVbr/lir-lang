@@ -1,36 +1,12 @@
 ## var assigns the value of an expression, then says ok.
-var x = 5
-affiche x
-var x=x+1
-affiche x
-var y = x * x
-affiche y
-var x = 2147483647
-var x = x + 1
-affiche x
 var $nom = "LIR"
 affiche $nom
 var $s = "Bonjour " + $nom
 affiche $s
 var $s=$s+"!"
 affiche $s
-var $vide = $inconnu
-affiche $vide
-var z = inconnu
-affiche z
-var Accentué = 3
-affiche Accentué
-affiche $a
-affiche x
-var x = 10 / 0
-affiche x
 var $long = "1234567890123456789012345678901234567890"
 var $long = $long + $long
 affiche $long
 var $a="a+b"+"c=d"
 affiche $a
-var a = -5
-var b = a - -5
-affiche b
-var c = a%3
-affiche c

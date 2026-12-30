@@ -1,5 +1,35 @@
 Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
-? nok : guillemet fermant attendu dans « "a\"b" »
+? ok
+? $q = "a"b"
+? nok : ligne vide
+? $q = "a"b"
+? ok
+? ok
+? ok
+? ok
+? ok
+? nok : la variable $inconnu n'est pas définie
+? $Z = 1
+$a2 = -3
+$nom = "LIR"
+$q = "a"b"
+$x = 5
+$é = 2
+? nok : la commande defs n'a pas d'arguments
+? $Z = 1
+$a2 = -3
+$nom = "LIR"
+$q = "a"b"
+$x = 5
+$é = 2
+? nok : la commande debut n'a pas d'arguments
+? ok
+? nok : mot clé inconnu
+? nok : mot clé inconnu
+? ok
+? aucune variable n'est définie
+? nok : la variable $x n'est pas définie
+? ok
 ? Au revoir, à bientôt !

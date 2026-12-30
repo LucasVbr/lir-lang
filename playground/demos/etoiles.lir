@@ -1,7 +1,6 @@
 10 var $ligne = ""
-20 var i = 0
+20 var $i = 0
 30 var $ligne = $ligne + "*"
-40 var i = i + 1
-50 affiche $ligne
-60 affiche
-70 si i < 10 vaen 30
+40 var $i = $i + 1
+50 affiche $ligne + "\n"
+60 si $i < 10 vaen 30

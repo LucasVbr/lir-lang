@@ -1,0 +1,16 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? 10 si $a < $b vaen 20
+20 si $x <> "a b" vaen 30
+30 si 5 >= -5 vaen 40
+40 si $x = $y vaen 10
+50 si $a = $b vaen 60
+60 si "vaen" = $v vaen 70
+? Au revoir, à bientôt !

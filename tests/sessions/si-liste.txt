@@ -1,0 +1,9 @@
+## The session of tests/cases/si-liste.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+10 si $a<$b vaen 20
+20 si $x   <>  "a b" vaen 30
+30 si +5 >= -05 vaen 40
+40 si $x=$y vaen 10
+50 si $a =$b vaen   +60
+60 si "vaen" = $v vaen 70
+liste

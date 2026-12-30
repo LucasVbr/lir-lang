@@ -1,3 +1,13 @@
 ## Lines moved from tests/cases/var-program-lines.txt, where LIR 2 differs from LIR 1 on purpose.
 ## malformed line: a new message
 40 var $s = 3
+
+## The session of tests/cases/var-program-lines.txt in LIR 2, every variable written with $.
+## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+10 var $x = 5
+## divergence: a variable never assigned is an error
+affiche $x
+20 var $x = 1 / 0
+30 var
+0 var $x = 5
+0 var

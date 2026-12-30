@@ -3,19 +3,30 @@ Entrez vos commandes et instructions après l’invite ?
 
 ? nok : une expression ne peut être vide
 ? nok : « = » inattendu dans « = 3 »
-? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
+? ok
+? ok
+? nok : la variable $a n'est pas définie
+? ok
 ? nok : usage var <identificateur> = <expression>
 ? nok : usage var <identificateur> = <expression>
 ? nok : usage var <identificateur> = <expression>
 ? nok : « 2147483648 » dépasse les limites d'un entier
 ? nok : opérande attendu après « + » dans « 5 + »
 ? ok
-? nok : « b » inattendu dans « a b »
+? nok : « $b » inattendu dans « $a $b »
+? ok
+? ok
 ? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
-? nok : opérande invalide ou type incompatible
+? ok
+? nok : ligne vide
+? nok : usage var <identificateur> = <expression>
+? nok : usage var <identificateur> = <expression>
+? nok : usage var <identificateur> = <expression>
+? nok : usage var <identificateur> = <expression>
+? nok : usage var <identificateur> = <expression>
+? nok : $aaaaaaaaaaaaaaaaaaaaaaaaaa produit un résultat inattendu
+? nok : longueur maximale d'une chaîne dépassée
+? ok
+? nok : division par 0
+? 1
 ? Au revoir, à bientôt !
