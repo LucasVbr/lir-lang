@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           bin=target/${{ matrix.target }}/release/lir
-          out=$(printf 'var x = 6 * 7\naffiche x\nfin\n' | "$bin")
+          out=$(printf 'var $x = 6 * 7\naffiche $x\nfin\n' | "$bin")
           echo "$out"
           grep -q '^? 42$' <<< "$(tr -d '\r' <<< "$out")"
 
