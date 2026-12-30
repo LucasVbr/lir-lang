@@ -29,11 +29,29 @@ impl Value {
 }
 
 impl Value {
-    /// The value written as a constant: strings between quotes.
+    /// The value written as a constant: strings between quotes, with the
+    /// escapes that make them read back the same. A backslash is doubled only
+    /// where it would otherwise start an escape: before `n`, `"` or `\\`, or
+    /// last.
     pub fn literal(&self) -> String {
         match self {
             Value::Int(n) => n.to_string(),
-            Value::Str(s) => format!("\"{s}\""),
+            Value::Str(s) => {
+                let mut text = String::from("\"");
+                let mut chars = s.chars().peekable();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '\n' => text.push_str("\\n"),
+                        '"' => text.push_str("\\\""),
+                        '\\' if matches!(chars.peek(), None | Some('n' | '"' | '\\')) => {
+                            text.push_str("\\\\")
+                        }
+                        _ => text.push(c),
+                    }
+                }
+                text.push('"');
+                text
+            }
         }
     }
 }
@@ -165,6 +183,18 @@ mod tests {
             message(string_literal(&too_long)),
             "longueur maximale d'une chaîne dépassée"
         );
+    }
+
+    #[test]
+    fn literals_escape_what_must_be() {
+        assert_eq!(Value::Str("a\n\"b\\".into()).literal(), r#""a\n\"b\\""#);
+        assert_eq!(
+            Value::Str("C:\\dossier".into()).literal(),
+            r#""C:\dossier""#
+        );
+        assert_eq!(Value::Str("a\\nb".into()).literal(), r#""a\\nb""#);
+        assert_eq!(Value::Str("fin\\".into()).literal(), r#""fin\\""#);
+        assert_eq!(Value::Int(-5).literal(), "-5");
     }
 
     #[test]

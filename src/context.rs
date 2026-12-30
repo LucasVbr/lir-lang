@@ -36,7 +36,35 @@ impl Context {
         }
         self.variables
             .iter()
-            .map(|(name, value)| format!("{name} = {}\n", value.literal()))
+            .map(|(name, value)| format!("{name} = {}\n", shown(value)))
             .collect()
+    }
+}
+
+/// A value as `defs` shows it: strings between quotes, as they are, but a
+/// line break written `\n`.
+fn shown(value: &Value) -> String {
+    match value {
+        Value::Int(n) => n.to_string(),
+        Value::Str(s) => format!("\"{}\"", s.replace('\n', "\\n")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As in LIR 1, `defs` shows strings as they are, quotes and backslashes
+    /// included; only a line break, which no LIR 1 value can hold, is
+    /// written `\n`, to keep one variable per line.
+    #[test]
+    fn listing_shows_strings_as_they_are() {
+        let mut context = Context::default();
+        context.set(
+            &Identifier::string("$s").unwrap(),
+            Value::Str("\"a\" \\ b\nc".into()),
+        );
+        context.set(&Identifier::int("x").unwrap(), Value::Int(-3));
+        assert_eq!(context.listing(), "$s = \"\"a\" \\ b\\nc\"\nx = -3\n");
     }
 }

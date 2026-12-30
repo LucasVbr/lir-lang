@@ -14,8 +14,8 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : opérande attendu après « + » dans « "a" + »
 ? nok : opérande invalide ou type incompatible
 ? nok : opérande invalide ou type incompatible
-? nok : guillemet fermant attendu dans « "abc »
-? nok : guillemet fermant attendu dans « " »
+? nok : guillemet fermant attendu dans « "abc » (un guillemet dans une chaîne s'écrit \")
+? nok : guillemet fermant attendu dans « " » (un guillemet dans une chaîne s'écrit \")
 ? nok : « $ » n'est pas un opérande valide dans « $ »
 ? nok : « $1 » n'est pas un opérande valide dans « $1 »
 ? x

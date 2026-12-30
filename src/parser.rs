@@ -424,7 +424,8 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
         match token {
             Token::Error(word) if word.starts_with('"') => {
                 return Err(Error::new(format!(
-                    "guillemet fermant attendu dans « {text} »"
+                    "guillemet fermant attendu dans « {text} » \
+                     (un guillemet dans une chaîne s'écrit \\\")"
                 )));
             }
             Token::Error(word) => {
@@ -699,6 +700,10 @@ mod tests {
             "opérande attendu après « = » dans « a == b »"
         );
         assert_eq!(error("si a vaen 10"), "opérateur inconnu");
+        assert_eq!(
+            error(r#"affiche "a"b""#),
+            r#"guillemet fermant attendu dans « "a"b" » (un guillemet dans une chaîne s'écrit \")"#
+        );
         assert_eq!(error(""), "ligne vide");
         assert_eq!(error("   "), "ligne vide");
         assert_eq!(

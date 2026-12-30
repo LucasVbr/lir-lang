@@ -1,5 +1,6 @@
 Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
-? nok : guillemet fermant attendu dans « "a\"b" »
+? ok
+? $q = "a"b"
 ? Au revoir, à bientôt !

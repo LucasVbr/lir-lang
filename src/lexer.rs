@@ -90,10 +90,11 @@ pub enum Token<'a> {
 #[derive(Logos, Debug, Clone, Copy, PartialEq, Eq)]
 #[logos(skip r"[\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}]+")]
 enum Raw {
-    #[regex(r#""[^"]*""#)]
+    /// A backslash takes the character after it, so `\"` does not close.
+    #[regex(r#""([^"\\]|\\.)*""#)]
     Str,
     /// A quote that is never closed takes the rest of the line.
-    #[regex(r#""[^"]*"#)]
+    #[regex(r#""([^"\\]|\\.)*\\?"#)]
     Unclosed,
     #[token("+")]
     Plus,
@@ -134,7 +135,7 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
     while let Some(raw) = lexer.next() {
         let text = lexer.slice();
         let token = match raw {
-            Ok(Raw::Str) => Token::Str(text[1..text.len() - 1].to_owned()),
+            Ok(Raw::Str) => Token::Str(unescape(&text[1..text.len() - 1])),
             Ok(Raw::Unclosed) | Err(()) => Token::Error(text),
             Ok(Raw::Plus) => Token::Plus,
             Ok(Raw::Minus) => Token::Minus,
@@ -155,6 +156,28 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
         tokens.push((token, lexer.span()));
     }
     tokens
+}
+
+/// The text of a string literal: `\n` is a line break, `\"` a quote and
+/// `\\` a backslash. Any other backslash is kept as it is, so that
+/// `"C:\dossier"` still reads as written.
+fn unescape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match (c, chars.peek()) {
+            ('\\', Some('n')) => {
+                out.push('\n');
+                chars.next();
+            }
+            ('\\', Some(&next @ ('"' | '\\'))) => {
+                out.push(next);
+                chars.next();
+            }
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 /// Classifies a word with Java's character tables.
@@ -230,6 +253,27 @@ mod tests {
             kinds(r#" "a + b = c" + $é2"#),
             [Str("a + b = c".into()), Plus, StrIdent("$é2")]
         );
+    }
+
+    #[test]
+    fn unescapes_strings() {
+        use Token::*;
+        assert_eq!(kinds(r#""a\nb""#), [Str("a\nb".into())]);
+        assert_eq!(kinds(r#""il dit \"oui\"""#), [Str("il dit \"oui\"".into())]);
+        assert_eq!(kinds(r#""C:\dossier""#), [Str("C:\\dossier".into())]);
+        assert_eq!(kinds(r#""a\\b""#), [Str("a\\b".into())]);
+        assert_eq!(kinds(r#""a\"#), [Error(r#""a\"#)]);
+    }
+
+    #[test]
+    fn printed_strings_read_back_the_same() {
+        use crate::value::Value;
+        for text in [
+            "", "a\nb", "\\", "\\n", "\\\"", "C:\\x", "a\"b\"", "\\\\", "fin\\",
+        ] {
+            let literal = Value::Str(text.into()).literal();
+            assert_eq!(kinds(&literal), [Token::Str(text.into())], "{literal}");
+        }
     }
 
     #[test]
