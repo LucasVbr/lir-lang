@@ -1,0 +1,33 @@
+## charge replaces the program with the lines of a file.
+charge examples/factorielle.lir
+liste
+lance
+5
+lance
+-3
+lance
+13
+charge examples/Median3Entiers.lir
+lance
+55
+27
+96
+charge examples/etatCivil.lir
+lance
+Vabre
+Lucàs
+2001
+charge examples/demo.lir
+liste 1:60
+charge ./examples//demo.lir
+charge crlf.lir
+liste
+lance
+charge vide.lir
+liste
+charge etiquette-arabe.lir
+liste
+charge latin1.lir
+liste
+charge ligne-99999.lir
+lance

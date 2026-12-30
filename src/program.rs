@@ -96,6 +96,15 @@ impl Program {
         Ok(())
     }
 
+    /// The whole program, as `sauve` writes it: one `label instruction` line
+    /// each, the line at 99999 included.
+    pub fn source(&self) -> String {
+        self.lines
+            .iter()
+            .map(|(label, instruction)| format!("{label} {instruction}\n"))
+            .collect()
+    }
+
     /// Forgets the lines and the state of the run.
     pub fn clear(&mut self) {
         self.lines.clear();

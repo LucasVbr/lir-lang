@@ -133,12 +133,60 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.print(&listing)?;
                 Ok(Outcome::Continue)
             }
+            Command::Charge(path) => {
+                self.load(path)?;
+                Ok(Outcome::Ok)
+            }
+            Command::Sauve(path) => {
+                std::fs::write(path, self.program.source()).map_err(|_| {
+                    Error::new(
+                        "impossible de sauvegarder le programme dans le fichier \
+                         (le chemin est peut-être invalide)",
+                    )
+                })?;
+                Ok(Outcome::Ok)
+            }
             Command::Efface(start, end) => {
                 self.program.erase(*start, *end)?;
                 Ok(Outcome::Ok)
             }
             Command::Instruction(instruction) => self.execute(instruction),
         }
+    }
+
+    /// `charge`: replaces the program with the lines of a file. The program
+    /// is cleared first, and again if a line is wrong, so a wrong file leaves
+    /// none. Blank lines are skipped and not counted.
+    fn load(&mut self, path: &str) -> Result<(), Error> {
+        self.program.clear();
+        let absolute = absolute_path(path);
+        let bytes =
+            std::fs::read(path).map_err(|_| Error::new(format!("{absolute} est introuvable")))?;
+        let text = String::from_utf8_lossy(&bytes);
+        let mut count = 0;
+        for line in file_lines(&text) {
+            if java::is_blank(line) {
+                continue;
+            }
+            count += 1;
+            let mut parts = line.splitn(3, ' ');
+            let (Some(label), Some(keyword)) = (parts.next(), parts.next()) else {
+                self.program.clear();
+                return Err(Error::new(format!("{line} n'est pas une ligne valide")));
+            };
+            let arguments = parts.next().unwrap_or("");
+            let parsed = lexer::instruction_keyword(keyword)
+                .and_then(|keyword| parser::parse_instruction(keyword, arguments))
+                .and_then(|instruction| Ok((Label::parse(label)?, instruction)));
+            match parsed {
+                Ok((label, instruction)) => self.program.insert(label, instruction),
+                Err(_) => {
+                    self.program.clear();
+                    return Err(Error::new(format!("{line} => ligne {count}")));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Runs the program until it ends, stops or fails.
@@ -312,6 +360,48 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             .write_all(text.as_bytes())
             .map_err(|e| Error::new(e.to_string()))
     }
+}
+
+/// The path as Java's `File.getAbsolutePath` shows it: joined to the working
+/// directory unless absolute, with repeated slashes collapsed, and not
+/// otherwise resolved (`./` stays).
+fn absolute_path(path: &str) -> String {
+    let mut normal = String::new();
+    for c in path.chars() {
+        if !(c == '/' && normal.ends_with('/')) {
+            normal.push(c);
+        }
+    }
+    if normal.starts_with('/') {
+        return normal;
+    }
+    let cwd = std::env::current_dir().unwrap_or_default();
+    format!("{}/{normal}", cwd.to_string_lossy())
+}
+
+/// The lines of a file, as `BufferedReader.readLine` cuts them: at `\n`,
+/// `\r` or `\r\n`.
+fn file_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        match rest.find(['\n', '\r']) {
+            Some(end) => {
+                lines.push(&rest[..end]);
+                let skip = if rest[end..].starts_with("\r\n") {
+                    2
+                } else {
+                    1
+                };
+                rest = &rest[end + skip..];
+            }
+            None => {
+                lines.push(rest);
+                rest = "";
+            }
+        }
+    }
+    lines
 }
 
 /// Integer arithmetic as in Java: wrapping on overflow, division truncated

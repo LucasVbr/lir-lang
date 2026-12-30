@@ -5,7 +5,10 @@
 //! Each file of `tests/cases` is a session: one line of input per line, with
 //! `\u{...}` escapes, and `##` starting a comment line. A last `fin` is added.
 //! Both interpreters get the same lines, and must give the same standard
-//! output, standard error, interleaving of the two, and exit status.
+//! output, standard error, interleaving of the two, and exit status, and
+//! leave the same files behind. Each run has a working directory of its own,
+//! holding a copy of `examples/` and of the files in `tests/fixtures`; its
+//! path is shown as `<dir>` in the outputs.
 //!
 //! The input goes through a pseudo-terminal, one line at a time: the next line
 //! is written only once the interpreter has read the previous one, and a
@@ -14,6 +17,7 @@
 //! also from the terminal when a line arrives right after the previous one,
 //! since Java's decoder reads on while `available()` says there is more.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -135,6 +139,8 @@ struct Outputs {
     stderr: Vec<u8>,
     merged: Vec<u8>,
     status: Option<i32>,
+    /// The files in the working directory after the run, by path.
+    files: BTreeMap<String, Vec<u8>>,
 }
 
 fn compare(jar: &Path, case: &Case) -> Option<String> {
@@ -178,6 +184,13 @@ fn compare(jar: &Path, case: &Case) -> Option<String> {
             &actual.merged,
         );
     }
+    if expected.files != actual.files {
+        report += &format!(
+            "files:\n  original: {:?}\n  port:     {:?}\n",
+            readable(&expected.files),
+            readable(&actual.files)
+        );
+    }
     if expected.status != actual.status {
         report += &format!(
             "exit status: original {:?}, port {:?}\n",
@@ -201,7 +214,11 @@ fn outputs(
     let stdout = read_all(child.stdout.take().unwrap());
     let stderr = read_all(child.stderr.take().unwrap());
     let status = feed_and_wait(&mut child, &pty, lines, case);
-    let (stdout, stderr) = (stdout.join().unwrap(), stderr.join().unwrap());
+    let (stdout, stderr) = (
+        hide_dir(stdout.join().unwrap(), &dir),
+        hide_dir(stderr.join().unwrap(), &dir),
+    );
+    let files = files_in(&dir);
 
     let dir = work_dir(case, implementation, "together");
     let (reader, writer) = pipe();
@@ -212,7 +229,7 @@ fn outputs(
     let (mut child, pty) = spawn(together);
     let merged = read_all(fs::File::from(reader));
     let merged_status = feed_and_wait(&mut child, &pty, lines, case);
-    let merged = merged.join().unwrap();
+    let merged = hide_dir(merged.join().unwrap(), &dir);
     assert_eq!(
         status.code(),
         merged_status.code(),
@@ -223,10 +240,47 @@ fn outputs(
         stderr,
         merged,
         status: status.code(),
+        files,
     }
 }
 
-/// A fresh, empty working directory for one run.
+/// Replaces the path of the working directory with `<dir>`.
+fn hide_dir(output: Vec<u8>, dir: &Path) -> Vec<u8> {
+    let text = String::from_utf8_lossy(&output);
+    text.replace(&*dir.to_string_lossy(), "<dir>").into_bytes()
+}
+
+/// The files under `dir`, by relative path.
+fn files_in(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(current) = pending.pop() {
+        for entry in fs::read_dir(&current).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                let name = path
+                    .strip_prefix(dir)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned();
+                files.insert(name, fs::read(&path).unwrap());
+            }
+        }
+    }
+    files
+}
+
+fn readable(files: &BTreeMap<String, Vec<u8>>) -> BTreeMap<&str, String> {
+    files
+        .iter()
+        .map(|(name, bytes)| (name.as_str(), String::from_utf8_lossy(bytes).into_owned()))
+        .collect()
+}
+
+/// A fresh working directory for one run, with `examples/` and the files of
+/// `tests/fixtures`.
 fn work_dir(case: &str, implementation: &str, run: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("reference")
@@ -234,7 +288,26 @@ fn work_dir(case: &str, implementation: &str, run: &str) -> PathBuf {
         .join(format!("{implementation}-{run}"));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    copy_dir(&root.join("examples"), &dir.join("examples"));
+    copy_dir(&root.join("tests/fixtures"), &dir);
     dir
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    if !from.is_dir() {
+        return;
+    }
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let target = to.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_dir(&path, &target);
+        } else {
+            fs::copy(&path, &target).unwrap();
+        }
+    }
 }
 
 struct Pty {

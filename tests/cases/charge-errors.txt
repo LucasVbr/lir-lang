@@ -1,0 +1,22 @@
+## Errors of charge. A wrong file leaves no program.
+10 affiche "avant"
+charge
+charge \u{2003}
+charge fichier.txt
+charge .lir
+liste
+charge absent.lir
+liste
+10 affiche "avant"
+charge dossier.lir
+liste
+10 affiche "avant"
+charge mauvais-mot-cle.lir
+liste
+charge sans-espace.lir
+charge double-espace.lir
+charge espace-devant.lir
+charge tabulation.lir
+charge etiquette-invalide.lir
+charge /nulle/part.lir
+10 charge crlf.lir
