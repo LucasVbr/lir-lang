@@ -53,6 +53,14 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
         Keyword::Vaen if java::is_blank(arguments) => Err(Error::new("usage vaen <étiquette>")),
         Keyword::Vaen => Label::parse(arguments).map(Instruction::Vaen),
         Keyword::Si => parse_si(arguments),
+        Keyword::Procedure if java::is_blank(arguments) => {
+            Err(Error::new("usage procedure <étiquette>"))
+        }
+        Keyword::Procedure => Label::parse(arguments).map(Instruction::Procedure),
+        Keyword::Retour => {
+            no_arguments(arguments, "l'instruction retour n'a pas d'arguments")?;
+            Ok(Instruction::Retour)
+        }
         Keyword::Debut
         | Keyword::Defs
         | Keyword::Efface

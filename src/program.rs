@@ -123,6 +123,26 @@ impl Program {
         Ok(())
     }
 
+    /// `procedure`: pushes `target` above the label after the current line,
+    /// so the run goes on at `target`, and comes back at `retour`. The
+    /// target needs no line: the run goes on at the next one. Typed at the
+    /// prompt, it only pushes.
+    pub fn call(&mut self, target: Label) {
+        self.stack.push(target);
+    }
+
+    /// `retour`: pops the top of the stack, so the run goes on below it. It
+    /// fails, as in the original, when that leaves the stack empty.
+    pub fn return_from_call(&mut self) -> Result<(), Error> {
+        self.stack.pop();
+        if self.stack.is_empty() {
+            return Err(Error::new(
+                "retour nécessite un appel de procédure au préalable",
+            ));
+        }
+        Ok(())
+    }
+
     /// Ends the run after the current instruction.
     pub fn stop(&mut self) {
         self.running = false;

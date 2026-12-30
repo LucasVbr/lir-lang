@@ -91,6 +91,10 @@ pub enum Instruction {
     Vaen(Label),
     /// Goes on at a label if the condition holds.
     Si(Condition, Label),
+    /// Goes on at a label, and comes back after this line at `retour`.
+    Procedure(Label),
+    /// Comes back after the last `procedure`.
+    Retour,
 }
 
 /// What can be typed at the prompt without a label.
@@ -178,6 +182,8 @@ impl fmt::Display for Instruction {
             Instruction::Var(expr) => write!(f, "var {expr}"),
             Instruction::Stop => f.write_str("stop"),
             Instruction::Vaen(label) => write!(f, "vaen {label}"),
+            Instruction::Procedure(label) => write!(f, "procedure {label}"),
+            Instruction::Retour => f.write_str("retour"),
             Instruction::Si(condition, label) => write!(f, "si {condition} vaen {label}"),
         }
     }

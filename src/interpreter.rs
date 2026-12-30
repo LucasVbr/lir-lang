@@ -189,6 +189,14 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.program.stop();
                 Ok(Outcome::Ok)
             }
+            Instruction::Procedure(target) => {
+                self.program.call(*target);
+                Ok(Outcome::Ok)
+            }
+            Instruction::Retour => {
+                self.program.return_from_call()?;
+                Ok(Outcome::Ok)
+            }
             Instruction::Vaen(target) => {
                 self.jump(*target)?;
                 Ok(Outcome::Ok)
