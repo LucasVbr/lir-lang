@@ -155,6 +155,13 @@ npm run dev     # http://localhost:3000/
 `playground/Dockerfile` builds both, to serve the playground under
 `/lir/playground/`.
 
+## VS Code
+
+`editors/vscode` is an extension that highlights `.lir` files. Each
+[release](https://github.com/LucasVbr/lir-lang/releases/latest) carries it as
+`lir-<version>.vsix`. Install it with **Extensions: Install from VSIX…** or
+`code --install-extension lir-1.1.0.vsix`.
+
 ## Tests
 
 GitHub Actions runs formatting, Clippy and the Rust tests for each push to

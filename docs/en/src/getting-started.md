@@ -103,6 +103,13 @@ fails, with the error on standard error.
 
 `lir --help` sums up the options, and `lir --version` gives the version.
 
+## Editor
+
+For Visual Studio Code, an extension highlights `.lir` files. Download
+`lir-<version>.vsix` from the
+[latest release](https://github.com/LucasVbr/lir-lang/releases/latest), then
+run **Extensions: Install from VSIX…** in VS Code.
+
 ## Feeding a session
 
 The interpreter reads standard input, so a whole session can come from a

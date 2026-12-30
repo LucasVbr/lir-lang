@@ -103,6 +103,13 @@ pas être chargé ou qu’il échoue, avec l’erreur sur la sortie d’erreur.
 
 `lir --help` résume les options, et `lir --version` donne la version.
 
+## Éditeur
+
+Pour Visual Studio Code, une extension colore les fichiers `.lir`.
+Téléchargez `lir-<version>.vsix` depuis la
+[dernière version](https://github.com/LucasVbr/lir-lang/releases/latest),
+puis lancez **Extensions: Install from VSIX…** dans VS Code.
+
 ## Une session depuis un fichier
 
 L’interpréteur lit l’entrée standard, une session entière peut donc venir
