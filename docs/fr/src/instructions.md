@@ -7,6 +7,7 @@ les tape sans étiquette.
 
 ```
 var <variable> = <expression>
+var <variable> += <expression>
 ```
 
 Affecte la valeur de l’expression à la variable, entier ou chaîne.
@@ -16,6 +17,16 @@ var $x = 5
 var $x = $x * 2 + 1
 var $nom = "Ada"
 var $salut = "Bonjour " + $nom + ", tu as " + $x + " ans"
+```
+
+`var $x += <expression>` est un raccourci pour `var $x = $x + (<expression>)`,
+et `-=`, `*=`, `/=`, `%=` fonctionnent de même. `+=` concatène sur une
+chaîne. La variable doit déjà avoir une valeur.
+
+```
+var $total = 0
+var $total += 5 * 2
+var $salut += " !"
 ```
 
 ## affiche
