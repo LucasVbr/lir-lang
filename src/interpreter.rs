@@ -19,6 +19,8 @@ const GOODBYE: &str = "Au revoir, à bientôt !";
 
 /// What running a command asks of the loop.
 enum Outcome {
+    /// Print `ok`, since the command printed nothing, and go on reading.
+    Ok,
     /// Go on reading.
     Continue,
     /// Quit.
@@ -63,7 +65,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             };
             match result {
                 Ok(Outcome::Quit) => return self.out.flush(),
-                Ok(Outcome::Continue) => {}
+                Ok(Outcome::Ok | Outcome::Continue) => {}
                 Err(error) => self.report(&error)?,
             }
         }
@@ -90,6 +92,9 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         let keyword = lexer::command_keyword(line.keyword)?;
         let command = parser::parse_command(keyword, line.arguments)?;
         let outcome = self.execute_command(&command)?;
+        if let Outcome::Ok = outcome {
+            self.print("ok\n")?;
+        }
         // The original ends the line after `lance` and after an `affiche`
         // with arguments, which print without a line break.
         if line.keyword == "affiche" && !java::is_blank(line.arguments) {
@@ -119,6 +124,10 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 let value = self.evaluate(expr)?;
                 self.print(&value.to_string())?;
                 Ok(Outcome::Continue)
+            }
+            Instruction::Var(expr) => {
+                self.evaluate(expr)?;
+                Ok(Outcome::Ok)
             }
         }
     }
@@ -232,5 +241,17 @@ mod tests {
         let (out, err) = session("affiche \"a\" + $b\naffiche 1/0\n10 affiche\nfin\n");
         assert_eq!(out, format!("{WELCOME}\n? a\n? ? ok\n? {GOODBYE}\n"));
         assert_eq!(err, "nok : division par 0\n");
+    }
+
+    #[test]
+    fn var_assigns_and_says_ok() {
+        let (out, err) = session("var x = 6 * 7\nvar $s = \"x=\"\naffiche $s + x\nfin\n");
+        assert_eq!(out, format!("{WELCOME}\n? ok\n? ok\n? ? {GOODBYE}\n"));
+        assert_eq!(err, "nok : x n'est pas un identificateur de chaine\n");
+        let (out, _) = session("var x = 6 * 7\nvar $s = \"x=\"\naffiche $s\naffiche x\nfin\n");
+        assert_eq!(
+            out,
+            format!("{WELCOME}\n? ok\n? ok\n? x=\n? 42\n? {GOODBYE}\n")
+        );
     }
 }

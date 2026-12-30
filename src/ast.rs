@@ -42,6 +42,8 @@ pub enum Expr {
 pub enum Instruction {
     /// Prints the value of the expression, or a line break without one.
     Affiche(Option<Expr>),
+    /// Evaluates an expression, which assigns its value to a variable.
+    Var(Expr),
 }
 
 /// What can be typed at the prompt without a label.

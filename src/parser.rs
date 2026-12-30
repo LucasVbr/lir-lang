@@ -32,6 +32,7 @@ pub fn parse_command(keyword: Keyword, arguments: &str) -> Result<Command, Error
 pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instruction, Error> {
     match keyword {
         Keyword::Affiche => parse_affiche(arguments),
+        Keyword::Var => parse_var(arguments),
         Keyword::Fin => unreachable!("fin is not an instruction"),
     }
 }
@@ -55,6 +56,19 @@ fn parse_affiche(arguments: &str) -> Result<Instruction, Error> {
         return Ok(Instruction::Affiche(None));
     }
     parse_expression(arguments).map(|expr| Instruction::Affiche(Some(expr)))
+}
+
+/// `var <identifier> = <expression>`. Like the original, this only checks that
+/// there is an `=` outside quotes and not first; the expression parser does
+/// the rest. So `var "a" = "b"` is accepted, and assigns nothing.
+fn parse_var(arguments: &str) -> Result<Instruction, Error> {
+    let assigns = Parser::new(arguments)
+        .find(|token| token == Token::Eq)
+        .is_some_and(|equals| equals.span.start > 0);
+    if java::is_blank(arguments) || !assigns {
+        return Err(Error::new("usage var <identificateur> = <expression>"));
+    }
+    parse_expression(arguments).map(Instruction::Var)
 }
 
 const EMPTY_EXPRESSION: &str = "une expression ne peut être vide";
