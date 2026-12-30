@@ -16,8 +16,8 @@ Bonjour LIR
 ```
 
 > **Work in progress.** The port is done one keyword at a time. So far:
-> `affiche`, `var`, `lance`, `stop`, `liste`, `efface`, `defs`, `debut` and
-> `fin`. The other keywords are still reported as unknown.
+> `affiche`, `var`, `si`, `vaen`, `lance`, `stop`, `liste`, `efface`, `defs`,
+> `debut` and `fin`. The other keywords are still reported as unknown.
 
 ## Getting started
 
@@ -56,7 +56,8 @@ where the original cuts strings by hand. This shows only in a few cases:
 - **Characters outside the BMP**, such as emojis, count for one, not two. A
   string of 36 to 70 emojis is accepted here and refused by the original. Such
   letters (`𝐀`) and digits (`𝟏`) are letters and digits here, and never were
-  in the original.
+  in the original. When `si` compares strings, they sort after U+E000-U+FFFF
+  here and before in the original.
 - **An `=` between quotes is text.** The original sometimes takes it for an
   assignment: `affiche $a + "="` prints `=` here, where the original says
   `nok : $a + " produit un résultat inattendu`.

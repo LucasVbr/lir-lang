@@ -2,7 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
-use crate::ast::{Command, Expr, Instruction, IntOperator, Operand};
+use crate::ast::{Command, Condition, Expr, Instruction, IntOperator, Operand, RelOperator};
 use crate::context::Context;
 use crate::error::Error;
 use crate::input::LineReader;
@@ -35,6 +35,9 @@ pub struct Interpreter<R, W, E> {
     err: E,
     context: Context,
     program: Program,
+    /// Whether instructions come from a run of the program, rather than
+    /// from the prompt.
+    in_run: bool,
 }
 
 impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
@@ -45,6 +48,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             err,
             context: Context::default(),
             program: Program::default(),
+            in_run: false,
         }
     }
 
@@ -138,11 +142,30 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
     }
 
     /// Runs the program until it ends, stops or fails.
+    ///
+    /// This is a loop where the original recurses at each jump, which
+    /// overflows its stack after a few thousand jumps.
     fn run_program(&mut self) -> Result<(), Error> {
-        while let Some(instruction) = self.program.next_instruction() {
-            self.execute(&instruction)?;
+        self.in_run = true;
+        let result = (|| {
+            while let Some(instruction) = self.program.next_instruction() {
+                self.execute(&instruction)?;
+            }
+            Ok(())
+        })();
+        self.in_run = false;
+        result
+    }
+
+    /// `vaen`: inside a run, the loop goes on at the target; typed at the
+    /// prompt, it runs the program from there.
+    fn jump(&mut self, target: Label) -> Result<(), Error> {
+        self.program.jump(target)?;
+        if self.in_run {
+            Ok(())
+        } else {
+            self.run_program()
         }
-        Ok(())
     }
 
     /// Runs an instruction. The outcome matters only when it is typed at the
@@ -164,6 +187,16 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             }
             Instruction::Stop => {
                 self.program.stop();
+                Ok(Outcome::Ok)
+            }
+            Instruction::Vaen(target) => {
+                self.jump(*target)?;
+                Ok(Outcome::Ok)
+            }
+            Instruction::Si(condition, target) => {
+                if self.holds(condition) {
+                    self.jump(*target)?;
+                }
                 Ok(Outcome::Ok)
             }
         }
@@ -199,6 +232,25 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             self.context.set(target, value.clone());
         }
         Ok(value)
+    }
+
+    fn holds(&self, condition: &Condition) -> bool {
+        let ordering = match (
+            self.operand(&condition.left),
+            self.operand(&condition.right),
+        ) {
+            (Value::Int(a), Value::Int(b)) => a.cmp(&b),
+            (Value::Str(a), Value::Str(b)) => a.cmp(&b),
+            _ => unreachable!("a condition compares values of one type"),
+        };
+        match condition.operator {
+            RelOperator::Lt => ordering.is_lt(),
+            RelOperator::Le => ordering.is_le(),
+            RelOperator::Gt => ordering.is_gt(),
+            RelOperator::Ge => ordering.is_ge(),
+            RelOperator::Eq => ordering.is_eq(),
+            RelOperator::Ne => ordering.is_ne(),
+        }
     }
 
     fn operand(&self, operand: &Operand) -> Value {
@@ -289,6 +341,19 @@ mod tests {
         assert_eq!(
             out,
             format!("{WELCOME}\n? ok\n? ok\n? x=\n? 42\n? {GOODBYE}\n")
+        );
+    }
+
+    /// The original recurses at each jump and overflows its stack in long
+    /// loops. Here a jump is a jump.
+    #[test]
+    fn long_loops_do_not_overflow() {
+        let (out, err) =
+            session("10 var i = i + 1\n20 si i < 200000 vaen 10\n30 affiche i\nlance\nfin\n");
+        assert_eq!(err, "");
+        assert!(
+            out.ends_with("? 200000\n? Au revoir, à bientôt !\n"),
+            "{out}"
         );
     }
 }
