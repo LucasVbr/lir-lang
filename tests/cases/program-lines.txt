@@ -1,0 +1,18 @@
+## Lines with a label are checked and stored, not run.
+10 affiche 5
+20 affiche "x" + $y
+30 affiche
+99999 affiche
+1 affiche 1 / 0
+0 affiche 5
+100000 affiche 5
+1x affiche 5
+0 affiche a = 1
+0 affiche 2x
+\u{661}\u{660} affiche 5
+10 fin
+10 Affiche 5
+10 afficher 5
+10
+10  affiche 5
+10 affiche "a" + 5
