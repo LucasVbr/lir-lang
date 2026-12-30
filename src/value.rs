@@ -5,13 +5,13 @@ use std::fmt;
 use crate::error::Error;
 use crate::java;
 
-/// Longest string, in UTF-16 code units.
+/// Longest string, in characters.
 pub const MAX_STRING_LENGTH: usize = 70;
 
-/// Longest identifier, in UTF-16 code units, `$` not counted.
+/// Longest identifier, in characters, `$` not counted.
 pub const MAX_IDENTIFIER_LENGTH: usize = 25;
 
-/// A value: a 32-bit integer or a string of at most 70 UTF-16 code units.
+/// A value: a 32-bit integer or a string of at most 70 characters.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
     Int(i32),
@@ -149,7 +149,8 @@ mod tests {
         );
         let seventy = format!("\"{}\"", "é".repeat(70));
         assert!(string_literal(&seventy).is_ok());
-        let too_long = format!("\"{}\"", "😀".repeat(36)); // 72 code units
+        assert!(string_literal(&format!("\"{}\"", "😀".repeat(70))).is_ok());
+        let too_long = format!("\"{}\"", "😀".repeat(71));
         assert_eq!(
             message(string_literal(&too_long)),
             "longueur maximale d'une chaîne dépassée"

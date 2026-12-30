@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use crate::value::{Identifier, Value};
 
-/// The variables, sorted by name. Names hold only `$`, letters and digits of
-/// the BMP, for which byte order is the UTF-16 order the original sorts by.
+/// The variables, sorted by name in code point order. The original sorts in
+/// UTF-16 order, which differs only for letters outside the BMP.
 #[derive(Debug, Default)]
 pub struct Context {
     variables: BTreeMap<String, Value>,
