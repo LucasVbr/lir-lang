@@ -229,20 +229,6 @@ impl fmt::Display for RelOperator {
     }
 }
 
-/// A condition of `si`: two expressions of the same type and an operator.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Condition {
-    pub left: Expr,
-    pub operator: RelOperator,
-    pub right: Expr,
-}
-
-impl fmt::Display for Condition {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} {} {}", self.left, self.operator, self.right)
-    }
-}
-
 /// An instruction: what a program line holds. It can also be run at once.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Instruction {
@@ -256,8 +242,8 @@ pub enum Instruction {
     Stop,
     /// Goes on at a label.
     Vaen(Label),
-    /// Goes on at a label if the condition holds.
-    Si(Condition, Label),
+    /// Goes on at a label if the condition, a boolean, is `vrai`.
+    Si(Expr, Label),
     /// Goes on at a label, and comes back after this line at `retour`.
     Procedure(Label),
     /// Comes back after the last `procedure`.
@@ -444,11 +430,11 @@ mod tests {
         let var_x = Instruction::Var(x, bin(BinOp::Add, var("a"), int(1)));
         assert_eq!(var_x.to_string(), "var $x = $a + 1");
         let si = Instruction::Si(
-            Condition {
-                left: bin(BinOp::Add, var("a"), int(1)),
-                operator: RelOperator::Lt,
-                right: bin(BinOp::Mul, var("b"), int(2)),
-            },
+            cmp(
+                RelOperator::Lt,
+                bin(BinOp::Add, var("a"), int(1)),
+                bin(BinOp::Mul, var("b"), int(2)),
+            ),
             Label::parse("100").unwrap(),
         );
         assert_eq!(si.to_string(), "si $a + 1 < $b * 2 vaen 100");
