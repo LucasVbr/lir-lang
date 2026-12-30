@@ -53,6 +53,7 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
         Keyword::Vaen if java::is_blank(arguments) => Err(Error::new("usage vaen <étiquette>")),
         Keyword::Vaen => Label::parse(arguments).map(Instruction::Vaen),
         Keyword::Si => parse_si(arguments),
+        Keyword::Entre => parse_entre(arguments),
         Keyword::Procedure if java::is_blank(arguments) => {
             Err(Error::new("usage procedure <étiquette>"))
         }
@@ -148,6 +149,20 @@ fn parse_var(arguments: &str) -> Result<Instruction, Error> {
         return Err(Error::new("usage var <identificateur> = <expression>"));
     }
     parse_expression(arguments).map(Instruction::Var)
+}
+
+/// `entre <identifier>`: a string identifier if there is a `$` anywhere.
+fn parse_entre(arguments: &str) -> Result<Instruction, Error> {
+    if java::is_blank(arguments) {
+        return Err(Error::new("usage entre <identificateur>"));
+    }
+    let name = java::trim(arguments);
+    let id = if arguments.contains('$') {
+        Identifier::string(name)?
+    } else {
+        Identifier::int(name)?
+    };
+    Ok(Instruction::Entre(id))
 }
 
 /// `si <condition> vaen <label>`, cut at the last `vaen`, as in the

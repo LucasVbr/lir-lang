@@ -10,7 +10,7 @@ use crate::java;
 use crate::lexer::{self, Line};
 use crate::parser;
 use crate::program::{Label, Program};
-use crate::value::Value;
+use crate::value::{Identifier, Value};
 
 const PROMPT: &str = "? ";
 const WELCOME: &str = "Interpréteur Langage IUT de Rodez, bienvenue !\n\
@@ -189,6 +189,10 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.program.stop();
                 Ok(Outcome::Ok)
             }
+            Instruction::Entre(id) => {
+                self.read_into(id)?;
+                Ok(Outcome::Ok)
+            }
             Instruction::Procedure(target) => {
                 self.program.call(*target);
                 Ok(Outcome::Ok)
@@ -240,6 +244,27 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             self.context.set(target, value.clone());
         }
         Ok(value)
+    }
+
+    /// `entre`: reads the next line of input. An integer is trimmed first; a
+    /// string is kept as typed. At the end of the input, where the original
+    /// crashes, this reads an empty line.
+    fn read_into(&mut self, id: &Identifier) -> Result<(), Error> {
+        let io_error = |e: io::Error| Error::new(e.to_string());
+        self.out.flush().map_err(io_error)?;
+        let line = self
+            .input
+            .next_line()
+            .map_err(io_error)?
+            .unwrap_or_default();
+        let value = if id.is_string() {
+            Value::string(line).ok()
+        } else {
+            java::parse_int(java::trim(&line)).map(Value::Int)
+        };
+        let value = value.ok_or_else(|| Error::new("type saisi et type demandé incompatibles"))?;
+        self.context.set(id, value);
+        Ok(())
     }
 
     fn holds(&self, condition: &Condition) -> bool {

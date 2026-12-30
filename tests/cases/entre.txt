@@ -1,0 +1,32 @@
+## entre reads the next line into a variable.
+entre x
+42
+affiche x
+entre x
+  -7  
+affiche x
+entre x
+\u{661}\u{662}
+affiche x
+entre x
+abc
+entre x
+2147483648
+entre x
+
+affiche x
+entre $s
+  bonjour le monde  
+affiche "[" + $s
+entre $s
+
+affiche "[" + $s
+entre $s
+1234567890123456789012345678901234567890123456789012345678901234567890
+affiche $s
+entre $s
+12345678901234567890123456789012345678901234567890123456789012345678901
+entre $s
+"guillemets" et = signe
+affiche $s
+defs
