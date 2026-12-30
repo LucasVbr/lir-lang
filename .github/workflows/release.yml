@@ -1,13 +1,13 @@
 name: Release
 
-# A tag v* builds the interpreter for each platform and publishes a GitHub
-# release with the archives. On a pull request that changes this file, the
+# A tag v* builds the interpreter for each platform and the VS Code extension,
+# and publishes a GitHub release with them. On a pull request that changes this file, the
 # builds run without publishing anything.
 on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [".github/workflows/release.yml"]
+    paths: [".github/workflows/release.yml", "editors/vscode/package.json"]
   workflow_dispatch:
 
 permissions:
@@ -76,9 +76,35 @@ jobs:
           path: ${{ steps.package.outputs.archive }}
           if-no-files-found: error
 
+  vscode:
+    name: Build the VS Code extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME#v}"
+
+      - name: Package
+        run: npm ci && npm test && npm run package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vscode
+          path: editors/vscode/*.vsix
+          if-no-files-found: error
+
   release:
     name: Publish the release
-    needs: build
+    needs: [build, vscode]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

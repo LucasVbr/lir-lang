@@ -1,0 +1,56 @@
+{
+  "name": "lir",
+  "displayName": "LIR",
+  "description": "Syntax highlighting for LIR (Langage IUT de Rodez) programs",
+  "version": "1.1.0",
+  "publisher": "lucasvbr",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LucasVbr/lir-lang",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://projects.lucasvbr.dev/lir/",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "lir",
+    "iut",
+    "rodez",
+    "education"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "lir",
+        "aliases": [
+          "LIR",
+          "lir"
+        ],
+        "extensions": [
+          ".lir"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lir",
+        "scopeName": "source.lir",
+        "path": "./syntaxes/lir.tmLanguage.json"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "vscode-tmgrammar-test -g syntaxes/lir.tmLanguage.json 'test/*.lir'",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.1",
+    "vscode-tmgrammar-test": "^0.1.3"
+  }
+}

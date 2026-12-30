@@ -1,0 +1,36 @@
+# SYNTAX TEST "source.lir" "LIR"
+
+10 affiche "Bonjour " + $nom
+# <- entity.name.label.lir
+#  ^^^^^^^ keyword.control.lir
+#          ^^^^^^^^^^ string.quoted.double.lir
+#                     ^ keyword.operator.arithmetic.lir
+#                       ^^^^ variable.other.string.lir
+
+20 si n <= -5 vaen 100
+#  ^^ keyword.control.lir
+#     ^ variable.other.lir
+#       ^^ keyword.operator.comparison.lir
+#          ^^ constant.numeric.integer.lir
+#             ^^^^ keyword.control.lir
+#                  ^^^ constant.numeric.integer.lir
+
+30 var affiche = n2 % 3
+#  ^^^ keyword.control.lir
+#      ^^^^^^^ variable.other.lir
+#              ^ keyword.operator.comparison.lir
+#                ^^ variable.other.lir
+#                   ^ keyword.operator.arithmetic.lir
+
+40 affiche "si vaen 10
+#          ^^^^^^^^^^^ string.quoted.double.lir
+
+liste 10:20
+# <- keyword.control.lir
+#     ^^ constant.numeric.integer.lir
+#       ^ punctuation.separator.range.lir
+
+  50 entre étoiles
+#  ^ entity.name.label.lir
+#    ^^^^^ keyword.control.lir
+#          ^^^^^^^ variable.other.lir
