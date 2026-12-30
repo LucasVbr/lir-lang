@@ -22,9 +22,10 @@ pub enum Value {
 }
 
 /// A decimal as LIR writes it: the shortest digits that read back as the
-/// same value, in plain notation, and always with a point.
+/// same value, in plain notation, and always with a point. A negative zero
+/// is written as zero.
 pub fn float_text(x: f64) -> String {
-    let text = x.to_string();
+    let text = if x == 0.0 { 0.0f64 } else { x }.to_string();
     if text.contains('.') {
         text
     } else {
@@ -161,6 +162,7 @@ mod tests {
         assert_eq!(float_text(3.0), "3.0");
         assert_eq!(float_text(0.1 + 0.2), "0.30000000000000004");
         assert_eq!(float_text(-0.5), "-0.5");
+        assert_eq!(float_text(-0.0), "0.0");
         assert_eq!(float_text(1e21), "1000000000000000000000.0");
         assert_eq!(Value::Float(2.5).literal(), "2.5");
         assert_eq!(Value::Float(2.5).to_string(), "2.5");

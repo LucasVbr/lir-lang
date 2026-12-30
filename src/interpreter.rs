@@ -10,7 +10,7 @@ use crate::input::LineReader;
 use crate::java;
 use crate::parser::{self, Parsed};
 use crate::program::{Label, Program};
-use crate::value::{bool_word, Identifier, Value};
+use crate::value::{bool_word, float_text, parse_decimal, Identifier, Value};
 
 const PROMPT: &str = "? ";
 const WELCOME: &str = "Interpréteur Langage IUT de Rodez, bienvenue !\n\
@@ -298,7 +298,11 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         Ok(match expr {
             Expr::Literal(value) => value.clone(),
             Expr::Variable(id) => self.context.get(id)?,
-            Expr::Neg(operand) => Value::Int(self.eval_int(operand)?.wrapping_neg()),
+            Expr::Neg(operand) => match self.eval(operand)? {
+                Value::Int(n) => Value::Int(n.wrapping_neg()),
+                Value::Float(x) => Value::Float(-x),
+                _ => return Err(incompatible()),
+            },
             Expr::Convert(conversion, operand) => convert(*conversion, self.eval(operand)?)?,
             Expr::Binary { op, left, right } => combine(*op, self.eval(left)?, self.eval(right)?)?,
             Expr::Not(operand) => Value::Bool(!self.eval_bool(operand)?),
@@ -324,15 +328,9 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         }
     }
 
-    fn eval_int(&self, expr: &Expr) -> Result<i32, Error> {
-        match self.eval(expr)? {
-            Value::Int(n) => Ok(n),
-            _ => Err(incompatible()),
-        }
-    }
-
     /// `entre`: reads the next line of input: an integer when it is one,
-    /// blanks around it aside, otherwise the line as typed. At the end of the input, where the original
+    /// blanks around it aside, else a decimal when it is one, otherwise the
+    /// line as typed. At the end of the input, where the original
     /// crashes, this reads an empty line.
     fn read_into(&mut self, id: &Identifier) -> Result<(), Error> {
         let io_error = |e: io::Error| Error::new(e.to_string());
@@ -342,9 +340,11 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             .next_line()
             .map_err(io_error)?
             .unwrap_or_default();
-        let value = match java::parse_int(java::trim(&line)) {
-            Some(n) => Value::Int(n),
-            None => Value::string(line)
+        let text = java::trim(&line);
+        let value = match (java::parse_int(text), parse_decimal(text)) {
+            (Some(n), _) => Value::Int(n),
+            (None, Some(x)) => Value::Float(x),
+            (None, None) => Value::string(line)
                 .map_err(|_| Error::new("type saisi et type demandé incompatibles"))?,
         };
         self.context.set(id, value);
@@ -406,7 +406,40 @@ fn combine(op: BinOp, left: Value, right: Value) -> Result<Value, Error> {
         (BinOp::Add, a, b) if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) => {
             Value::string(format!("{a}{b}"))
         }
-        _ => Err(incompatible()),
+        // One side at least is a decimal.
+        (op, a, b) => match (number(&a), number(&b)) {
+            (Some(a), Some(b)) => apply_decimal(op, a, b).map(Value::Float),
+            _ => Err(incompatible()),
+        },
+    }
+}
+
+/// An integer or a decimal, as a decimal.
+fn number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Int(n) => Some(f64::from(*n)),
+        Value::Float(x) => Some(*x),
+        _ => None,
+    }
+}
+
+/// Decimal arithmetic. `%` keeps the sign of the left side; dividing by
+/// zero and a result that is not finite are errors, never special values.
+fn apply_decimal(operator: BinOp, left: f64, right: f64) -> Result<f64, Error> {
+    if matches!(operator, BinOp::Div | BinOp::Rem) && right == 0.0 {
+        return Err(Error::new("division par 0"));
+    }
+    let result = match operator {
+        BinOp::Add => left + right,
+        BinOp::Sub => left - right,
+        BinOp::Mul => left * right,
+        BinOp::Div => left / right,
+        BinOp::Rem => left % right,
+    };
+    if result.is_finite() {
+        Ok(result)
+    } else {
+        Err(Error::new("résultat trop grand pour un réel"))
     }
 }
 
@@ -415,6 +448,10 @@ fn combine(op: BinOp, left: Value, right: Value) -> Result<Value, Error> {
 fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
     let ordering = match (left, right) {
         (Value::Int(a), Value::Int(b)) => a.cmp(&b),
+        (a @ (Value::Int(_) | Value::Float(_)), b @ (Value::Int(_) | Value::Float(_))) => {
+            let (a, b) = (number(&a).expect("a number"), number(&b).expect("a number"));
+            a.partial_cmp(&b).expect("decimals are never NaN")
+        }
         (Value::Str(a), Value::Str(b)) => a.cmp(&b),
         (Value::Bool(a), Value::Bool(b)) if matches!(op, RelOperator::Eq | RelOperator::Ne) => {
             a.cmp(&b)
@@ -441,7 +478,30 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
         (Conversion::TypeOf, Value::Int(_)) => Value::Str("entier".into()),
         (Conversion::TypeOf, Value::Str(_)) => Value::Str("chaine".into()),
         (Conversion::TypeOf, Value::Bool(_)) => Value::Str("booleen".into()),
-        (Conversion::Int, Value::Bool(_)) => return Err(incompatible()),
+        (Conversion::TypeOf, Value::Float(_)) => Value::Str("reel".into()),
+        (Conversion::Int | Conversion::Real, Value::Bool(_)) => return Err(incompatible()),
+        (Conversion::Int, Value::Float(x)) => {
+            let whole = x.trunc();
+            if whole < f64::from(i32::MIN) || whole > f64::from(i32::MAX) {
+                return Err(Error::new(format!(
+                    "« {} » ne peut pas être converti en entier",
+                    float_text(x)
+                )));
+            }
+            Value::Int(whole as i32)
+        }
+        (Conversion::Real, Value::Int(n)) => Value::Float(f64::from(n)),
+        (Conversion::Real, Value::Str(text)) => {
+            let text = java::trim(&text);
+            let x = java::parse_int(text)
+                .map(f64::from)
+                .or_else(|| parse_decimal(text))
+                .ok_or_else(|| {
+                    Error::new(format!("« {text} » ne peut pas être converti en réel"))
+                })?;
+            Value::Float(x)
+        }
+        (Conversion::Str, Value::Float(x)) => Value::Str(float_text(x)),
         (Conversion::Str, Value::Bool(b)) => Value::Str(bool_word(b).into()),
         (Conversion::Int, Value::Str(text)) => {
             let text = java::trim(&text);
@@ -643,6 +703,82 @@ mod tests {
         );
         assert_eq!(err, "");
         assert!(out.ends_with("oui\n") && !out.contains("non\n"), "{out}");
+    }
+
+    #[test]
+    fn decimals_compute() {
+        let (out, err) = run(
+            "affiche 7 / 2\naffiche 7.0 / 2\naffiche 2 * 1.5\naffiche 0.1 + 0.2\n\
+             affiche 7.5 % 2\naffiche -7.5 % 2\naffiche -(1.5)\naffiche \"x = \" + 1.5\n\
+             var $x = 1\nvar $x += 0.5\naffiche $x\naffiche typede 2.0\ndefs\n",
+        );
+        assert_eq!(
+            out,
+            "3\n3.5\n3.0\n0.30000000000000004\n1.5\n-1.5\n-1.5\nx = 1.5\nok\nok\n1.5\nreel\n\
+             $x = 1.5\n"
+        );
+        assert_eq!(err, "");
+    }
+
+    #[test]
+    fn decimals_compare() {
+        let (out, err) = run(
+            "affiche 2 = 2.0\naffiche 1 < 1.5\naffiche 2147483647 = 2147483647.0\n\
+             affiche 1.5 = \"1.5\"\n",
+        );
+        assert_eq!(out, "vrai\nvrai\nvrai\n");
+        assert_eq!(err, "nok : opérande invalide ou type incompatible\n");
+    }
+
+    #[test]
+    fn decimals_convert() {
+        let (out, err) = run(
+            "affiche entier 3.7\naffiche entier -3.7\naffiche entier 2147483647.9\n\
+             affiche entier -2147483648.5\naffiche entier 2147483648.0\naffiche reel 7\n\
+             affiche reel \" 3.5 \"\naffiche reel \"4\"\naffiche reel \"abc\"\n\
+             affiche chaine 2.5 + \"!\"\naffiche entier \"3.5\"\naffiche reel vrai\n\
+             affiche entier vrai\n",
+        );
+        assert_eq!(out, "3\n-3\n2147483647\n-2147483648\n7.0\n3.5\n4.0\n2.5!\n");
+        assert_eq!(
+            err,
+            "nok : « 2147483648.0 » ne peut pas être converti en entier\n\
+             nok : « abc » ne peut pas être converti en réel\n\
+             nok : « 3.5 » ne peut pas être converti en entier\n\
+             nok : opérande invalide ou type incompatible\n\
+             nok : opérande invalide ou type incompatible\n"
+        );
+    }
+
+    #[test]
+    fn decimals_have_no_special_values() {
+        let big = format!("1{}.0", "0".repeat(300));
+        let (out, err) = run(&format!(
+            "affiche 0.0 / 0\naffiche 1.5 % 0\nvar $b = {big}\naffiche $b * $b\n"
+        ));
+        assert_eq!(out, "ok\n");
+        assert_eq!(
+            err,
+            "nok : division par 0\nnok : division par 0\nnok : résultat trop grand pour un réel\n"
+        );
+    }
+
+    #[test]
+    fn entre_reads_decimals() {
+        for (input, shown) in [
+            (" 3.5 ", "reel 3.5"),
+            ("-0.5", "reel -0.5"),
+            ("7", "entier 7"),
+            ("3,5", "chaine 3,5"),
+            ("1e3", "chaine 1e3"),
+            ("3.", "chaine 3."),
+        ] {
+            let (out, err) = run(&format!(
+                "entre $x\n{input}\naffiche typede $x + \" \" + $x\n"
+            ));
+            assert_eq!(out, format!("ok\n{shown}\n"), "{input}");
+            assert_eq!(err, "", "{input}");
+        }
     }
 
     /// The original recurses at each jump and overflows its stack in long

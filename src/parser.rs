@@ -21,7 +21,7 @@ use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
 use crate::program::Label;
-use crate::value::{Identifier, Value};
+use crate::value::{parse_decimal, Identifier, Value};
 
 /// What a line typed at the prompt is.
 #[derive(Debug, Clone, PartialEq)]
@@ -52,7 +52,7 @@ pub fn parse_line(line: &str) -> Result<Parsed, Error> {
         return Err(Error::new("ligne vide"));
     };
     let starts_with_digit = match first {
-        Token::Int(_) => true,
+        Token::Int(_) | Token::Float(_) => true,
         Token::Error(word) => word.chars().next().is_some_and(java::is_digit),
         _ => false,
     };
@@ -315,6 +315,17 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                         Rich::custom(span, format!("« {text} » dépasse les limites d'un entier"))
                     })
             });
+        let decimal = sign
+            .or_not()
+            .then(select! { Token::Float(digits) => digits })
+            .try_map(|(sign, digits), span| {
+                let text = format!("{}{digits}", sign.unwrap_or(""));
+                parse_decimal(&text)
+                    .map(|x| Expr::Literal(Value::Float(x)))
+                    .ok_or_else(|| {
+                        Rich::custom(span, format!("« {text} » dépasse les limites d'un réel"))
+                    })
+            });
         let string = select! { Token::Str(text) => text }.try_map(|text, span| {
             Value::string(text)
                 .map(Expr::Literal)
@@ -334,7 +345,7 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                 .map_err(|e| Rich::custom(span, e.message()))
         });
         let parenthesised = expr.delimited_by(just(Token::LParen), just(Token::RParen));
-        let atom = choice((integer, string, boolean, variable, parenthesised));
+        let atom = choice((integer, decimal, string, boolean, variable, parenthesised));
         let unary = recursive(|unary| {
             choice((
                 atom,
@@ -447,7 +458,8 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
             }
             Token::Error(word) => {
                 return Err(Error::new(format!(
-                    "« {word} » n'est pas un opérande valide dans « {text} »"
+                    "« {word} » n'est pas un opérande valide dans « {text} »{}",
+                    comma_hint(word)
                 )));
             }
             Token::LParen => {
@@ -527,6 +539,18 @@ fn syntax_error(line: &str, tokens: &[Spanned], errors: &[Rich<Token>]) -> Error
             token_text(at - 1)
         )),
         Some(_) => Error::new(format!("« {} » inattendu dans « {text} »", token_text(at))),
+    }
+}
+
+/// For a decimal written with a comma, such as `3,5`, the same number with
+/// a point.
+fn comma_hint(word: &str) -> String {
+    let fixed = word.replacen(',', ".", 1);
+    let unsigned = fixed.strip_prefix(['+', '-']).unwrap_or(&fixed);
+    if word.contains(',') && crate::value::is_decimal(unsigned) {
+        format!(" (un réel s'écrit avec un point : {fixed})")
+    } else {
+        String::new()
     }
 }
 
@@ -808,6 +832,38 @@ mod tests {
         assert!(parsed);
         let nots = format!("affiche {}vrai", "non ".repeat(300));
         assert_eq!(error(&nots), "expression trop imbriquée");
+    }
+
+    #[test]
+    fn decimals() {
+        same("var $x = 3.5 * -0.25");
+        same("affiche reel $n / 2");
+        same("var $reel = 1");
+        assert_eq!(parse("affiche +2.50"), Ok("affiche 2.5".into()));
+        assert_eq!(
+            error("affiche 3,5"),
+            "« 3,5 » n'est pas un opérande valide dans « 3,5 » (un réel s'écrit avec un point : 3.5)"
+        );
+        assert_eq!(
+            error("affiche $a + 12,75"),
+            "« 12,75 » n'est pas un opérande valide dans « $a + 12,75 » \
+             (un réel s'écrit avec un point : 12.75)"
+        );
+        assert_eq!(
+            error("affiche 1.5.3"),
+            "« 1.5.3 » n'est pas un opérande valide dans « 1.5.3 »"
+        );
+        assert_eq!(
+            error("affiche 3.5x"),
+            "« 3.5x » n'est pas un opérande valide dans « 3.5x »"
+        );
+        assert!(error("affiche $x.5").contains("n'est pas un opérande valide"));
+        assert_eq!(error("1.5 affiche 1"), "valeur invalide pour une étiquette");
+        let huge = format!("{}.0", "9".repeat(400));
+        assert_eq!(
+            error(&format!("affiche {huge}")),
+            format!("« {huge} » dépasse les limites d'un réel")
+        );
     }
 
     #[test]
