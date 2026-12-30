@@ -49,22 +49,8 @@ impl Write for Output {
     }
 }
 
-/// The example programs, which `charge examples/<name>` loads.
-const EXAMPLES: [(&str, &[u8]); 4] = [
-    ("demo.lir", include_bytes!("../../examples/demo.lir")),
-    (
-        "etatCivil.lir",
-        include_bytes!("../../examples/etatCivil.lir"),
-    ),
-    (
-        "factorielle.lir",
-        include_bytes!("../../examples/factorielle.lir"),
-    ),
-    (
-        "Median3Entiers.lir",
-        include_bytes!("../../examples/Median3Entiers.lir"),
-    ),
-];
+/// The programs of `examples/`, which `charge examples/<name>` loads.
+const EXAMPLES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/examples.rs"));
 
 /// The name under which the editor's program is given to the session.
 const PROGRAM: &str = "programme.lir";
@@ -93,7 +79,7 @@ pub unsafe extern "C" fn lir_run(program: *mut u8, length: usize) {
     files.insert(PROGRAM, unsafe {
         Vec::from_raw_parts(program, length, length)
     });
-    for (name, contents) in EXAMPLES {
+    for &(name, contents) in EXAMPLES {
         files.insert(&format!("examples/{name}"), contents);
     }
     let input = BufReader::new(Input);
