@@ -9,14 +9,14 @@
     'lance', 'liste', 'efface', 'charge', 'sauve', 'defs', 'debut', 'fin',
   ];
   // Words that work as unary operators in expressions.
-  var CONVERSIONS = ['typede', 'entier', 'chaine'];
+  var CONVERSIONS = ['typede', 'entier', 'chaine', 'reel'];
   // Words that combine booleans.
   var LOGIC = ['et', 'ou', 'non'];
   var BOOLEANS = ['vrai', 'faux'];
   var label = /^(\s*)(\d+)(?=\s)/;
   var word = /^[\p{L}\p{N}_]+/u;
   var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
-  var number = /^[+-]?\d+(?![\p{L}\p{N}])/u;
+  var number = /^[+-]?\d+(?:\.\d+)?(?![\p{L}\p{N}.])/u;
   var operator = /^(<=|>=|<>|[=<>+\-*\/%:()])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,

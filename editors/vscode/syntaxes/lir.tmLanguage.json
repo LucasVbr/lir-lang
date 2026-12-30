@@ -38,7 +38,7 @@
         },
         {
           "comment": "Words that work as unary operators, and the words that combine booleans",
-          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine|et|ou|non)(?![\\p{L}\\p{N}_])",
+          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine|reel|et|ou|non)(?![\\p{L}\\p{N}_])",
           "name": "keyword.operator.word.lir"
         },
         {
@@ -49,6 +49,10 @@
           "comment": "Every variable starts with $",
           "match": "\\$\\p{L}[\\p{L}\\p{N}]*",
           "name": "variable.other.lir"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])[+-]?\\d+\\.\\d+(?![\\p{L}\\p{N}_.])",
+          "name": "constant.numeric.decimal.lir"
         },
         {
           "match": "(?<![\\p{L}\\p{N}_])[+-]?\\d+(?![\\p{L}\\p{N}_])",
