@@ -22,6 +22,11 @@ const output = document.getElementById('output');
 const line = document.getElementById('line');
 const status = document.getElementById('status');
 
+/** Changes the status, without repeating to screen readers what it says. */
+function setStatus(text) {
+  if (status.textContent !== text) status.textContent = text;
+}
+
 const scriptUrl = new URL(import.meta.url);
 const workerUrl = new URL('worker.js', scriptUrl);
 const wasmUrl = new URL('../lir.wasm', scriptUrl).href;
@@ -92,7 +97,7 @@ function start() {
   alive = true;
   line.disabled = false;
   stopButton.disabled = true;
-  status.textContent = t.loading;
+  setStatus(t.loading);
   worker.onmessage = ({data}) => {
     switch (data.type) {
       case 'output':
@@ -100,11 +105,11 @@ function start() {
         break;
       case 'running':
         stopButton.disabled = false;
-        status.textContent = t.running;
+        setStatus(t.running);
         break;
       case 'waiting':
         stopButton.disabled = true;
-        status.textContent = t.waiting;
+        setStatus(t.waiting);
         deliver();
         break;
       case 'exit':
@@ -122,7 +127,7 @@ function end(message) {
   alive = false;
   line.disabled = true;
   stopButton.disabled = true;
-  status.textContent = '';
+  setStatus('');
   append(`\n${message}\n`, 'note');
 }
 
@@ -215,6 +220,7 @@ shareButton.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(url.href);
     shareButton.textContent = t.copied;
+    setStatus(t.copied);
     setTimeout(() => (shareButton.textContent = t.share), 2000);
   } catch {
     prompt(t.share, url.href);
