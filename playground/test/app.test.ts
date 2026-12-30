@@ -1,3 +1,4 @@
+import {readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {app} from '../src/app.ts';
@@ -10,6 +11,11 @@ test('every demo is a LIR program, with a label in each language', () => {
     assert.ok(label.en && label.fr, id);
     for (const line of code.split('\n').filter((l) => l.trim())) assert.match(line, /^\d+ \S/, `${id}: ${line}`);
   }
+});
+
+test('the list holds every program of examples/, and nothing else', () => {
+  const files = readdirSync(new URL('../../examples/', import.meta.url)).filter((f) => f.endsWith('.lir'));
+  assert.deepEqual(allDemos.map(({id}) => `${id}.lir`).sort(), files.sort());
 });
 
 test('the page is cross-origin isolated, as SharedArrayBuffer needs', async () => {

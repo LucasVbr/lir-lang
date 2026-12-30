@@ -11,7 +11,7 @@ export type Demo = {
 
 const root = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
-/** The original's examples, which the interpreter also has as examples/<name> */
+/** All are in the repository's examples/: the original's programs, rewritten in LIR 2 */
 const examples: [string, Record<Language, string>][] = [
   ['factorielle', {en: 'Factorial', fr: 'Factorielle'}],
   ['Median3Entiers', {en: 'Median of three integers', fr: 'Médiane de trois entiers'}],
@@ -19,6 +19,7 @@ const examples: [string, Record<Language, string>][] = [
   ['etatCivil', {en: 'Civil status, with procedures', fr: 'État civil, avec des procédures'}],
 ];
 
+/** and short programs written for the playground */
 const demos: [string, Record<Language, string>][] = [
   ['bonjour', {en: 'Hello', fr: 'Bonjour'}],
   ['compte-a-rebours', {en: 'Countdown', fr: 'Compte à rebours'}],
@@ -27,19 +28,15 @@ const demos: [string, Record<Language, string>][] = [
   ['calculs', {en: 'Calculations and types', fr: 'Calculs et types'}],
 ];
 
-/** The examples are in the repository's examples/, next to the playground, or in /examples in the image */
+/** The repository's examples/, next to the playground, or /examples in the image */
 const examplesDir = process.env.EXAMPLES_DIR ?? root('../examples');
 
-const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n?/g, '\n').trimEnd() + '\n';
+const read = (id: string) =>
+  readFileSync(`${examplesDir}/${id}.lir`, 'utf8').replace(/\r\n?/g, '\n').trimEnd() + '\n';
 
 export const allDemos: Demo[] = [
-  ...demos.map(([id, label]): Demo => ({id, group: 'demos', label, code: read(root(`demos/${id}.lir`))})),
-  ...examples.map(([id, label]): Demo => ({
-    id,
-    group: 'examples',
-    label,
-    code: read(`${examplesDir}/${id}.lir`),
-  })),
+  ...demos.map(([id, label]): Demo => ({id, group: 'demos', label, code: read(id)})),
+  ...examples.map(([id, label]): Demo => ({id, group: 'examples', label, code: read(id)})),
 ];
 
 export const defaultDemo = allDemos[0]!;

@@ -24,7 +24,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY playground/src ./src
 COPY playground/views ./views
 COPY playground/public ./public
-COPY playground/demos ./demos
 COPY examples ./examples
 COPY --from=wasm /src/web/target/wasm32-unknown-unknown/release/lir_web.wasm ./public/lir.wasm
 
