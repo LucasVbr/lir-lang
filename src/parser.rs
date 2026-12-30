@@ -1,14 +1,20 @@
-//! Builds the syntax tree from the arguments of a keyword.
+//! Syntax analysis: builds the syntax tree from the tokens of a keyword's
+//! arguments.
 //!
-//! This follows the original's string cutting closely, since its error
-//! messages, and which of them comes first, depend on it: the right operand is
-//! checked before the left one, an `=` or a `+` between quotes is skipped by
-//! some checks and not by others, and so on.
+//! ```text
+//! expression := [target "="] operand [operator operand]
+//! ```
+//!
+//! An expression has at most one operator, so there is no precedence. The
+//! tokens locate the operator and the assignment; each operand is then
+//! checked as one piece of text, as the original does, so that an invalid
+//! operand (`2x`, `5 5`, `"abc`) gets the original's message. The right
+//! operand is checked before the left one, as in the original.
 
 use crate::ast::{Command, Expr, Instruction, IntOperator, Operand};
 use crate::error::Error;
 use crate::java;
-use crate::lexer::Keyword;
+use crate::lexer::{self, Keyword, Spanned, Token};
 use crate::value::{self, Identifier, Value};
 
 /// Parses what is typed at the prompt after a keyword.
@@ -39,7 +45,8 @@ fn no_arguments(arguments: &str, message: &str) -> Result<(), Error> {
 }
 
 fn parse_affiche(arguments: &str) -> Result<Instruction, Error> {
-    if find_unquoted(arguments, '=').is_some() {
+    let parser = Parser::new(arguments);
+    if parser.find(|token| token == Token::Eq).is_some() {
         return Err(Error::new(
             "affectation impossible avec la commande affiche",
         ));
@@ -47,50 +54,150 @@ fn parse_affiche(arguments: &str) -> Result<Instruction, Error> {
     if java::is_blank(arguments) {
         return Ok(Instruction::Affiche(None));
     }
-    parse_expression(java::trim(arguments)).map(|expr| Instruction::Affiche(Some(expr)))
-}
-
-/// Parses an expression: a string expression if it starts with `$` or `"`,
-/// an integer expression otherwise.
-pub fn parse_expression(text: &str) -> Result<Expr, Error> {
-    let text = java::trim(text);
-    if text.starts_with('$') || text.starts_with('"') {
-        parse_string_expression(text)
-    } else {
-        parse_int_expression(text)
-    }
+    parse_expression(arguments).map(|expr| Instruction::Affiche(Some(expr)))
 }
 
 const EMPTY_EXPRESSION: &str = "une expression ne peut être vide";
 
-fn parse_string_expression(text: &str) -> Result<Expr, Error> {
+/// Parses an expression: a string expression if it starts with `$` or `"`,
+/// an integer expression otherwise.
+pub fn parse_expression(text: &str) -> Result<Expr, Error> {
     if java::is_blank(text) {
         return Err(Error::new(EMPTY_EXPRESSION));
     }
-    let mut rest = java::trim(text);
-    let mut target = None;
-    // Any `=`, even between quotes, makes an assignment.
-    if rest.starts_with('$') {
-        if let Some(equals) = rest.find('=') {
-            target = Some(Identifier::string(&rest[..equals])?);
-            rest = &rest[equals + 1..];
+    let text = java::trim(text);
+    let parser = Parser::new(text);
+    if text.starts_with('$') || text.starts_with('"') {
+        parser.string_expression()
+    } else {
+        parser.int_expression()
+    }
+}
+
+/// A cursor over the tokens of an expression.
+struct Parser<'a> {
+    source: &'a str,
+    tokens: Vec<Spanned>,
+    /// The first token not consumed yet.
+    position: usize,
+}
+
+impl<'a> Parser<'a> {
+    fn new(source: &'a str) -> Self {
+        Parser {
+            source,
+            tokens: lexer::tokenize(source),
+            position: 0,
         }
     }
-    let (left, right) = match find_unquoted(rest, '+') {
-        Some(plus) => {
-            let right = string_operand(&rest[plus + 1..])?;
-            (&rest[..plus], Some(right))
+
+    /// The first token from the cursor on that matches.
+    fn find(&self, matches: impl Fn(Token) -> bool) -> Option<&Spanned> {
+        self.tokens[self.position..]
+            .iter()
+            .find(|spanned| matches(spanned.token))
+    }
+
+    /// Consumes the tokens up to `token`, included, and returns the text
+    /// before it.
+    fn take_until(&mut self, token: &Spanned) -> &'a str {
+        let start = self.rest_start();
+        self.position = self
+            .tokens
+            .iter()
+            .position(|t| t == token)
+            .map_or(self.tokens.len(), |i| i + 1);
+        &self.source[start..token.span.start]
+    }
+
+    /// The text from the cursor to the end.
+    fn rest(&self) -> &'a str {
+        &self.source[self.rest_start()..]
+    }
+
+    fn rest_start(&self) -> usize {
+        match self.position {
+            0 => 0,
+            n => self.tokens[n - 1].span.end,
         }
-        None => (rest, None),
-    };
-    let left = string_operand(left)?;
-    Ok(Expr::Str {
-        target,
-        left,
-        right,
+    }
+
+    /// `[$target =] operand [+ operand]`: the first `+` is the operator,
+    /// anything else belongs to an operand.
+    fn string_expression(mut self) -> Result<Expr, Error> {
+        let mut target = None;
+        let equals = self.find(|token| token == Token::Eq).cloned();
+        if let Some(equals) = equals.filter(|_| self.source.starts_with('$')) {
+            target = Some(Identifier::string(self.take_until(&equals))?);
+        }
+        let (left, right) = match self.find(|token| token == Token::Plus).cloned() {
+            Some(plus) => {
+                let left = self.take_until(&plus);
+                (left, Some(string_operand(self.rest())?))
+            }
+            None => (self.rest(), None),
+        };
+        let left = string_operand(left)?;
+        Ok(Expr::Str {
+            target,
+            left,
+            right,
+        })
+    }
+
+    /// `[target =] operand [operator operand]`, where the operator is the
+    /// first one after the first token: `-5` is an operand, `5--3` is 5
+    /// minus -3.
+    fn int_expression(mut self) -> Result<Expr, Error> {
+        let mut target = None;
+        if let Some(equals) = self.tokens[1.min(self.tokens.len())..]
+            .iter()
+            .find(|t| t.token == Token::Eq)
+            .cloned()
+        {
+            target = Some(Identifier::int(java::trim(self.take_until(&equals)))?);
+        }
+        let expression = java::trim(self.rest());
+        let first = self.position;
+        let operator = self.tokens.get(first + 1..).and_then(|tokens| {
+            tokens
+                .iter()
+                .find_map(|t| int_operator(t.token).map(|op| (t.clone(), op)))
+        });
+        let Some((token, operator)) = operator else {
+            return Ok(Expr::Int {
+                target,
+                left: int_operand(expression)?,
+                operation: None,
+            });
+        };
+        let left = self.take_until(&token);
+        let right = self.rest();
+        if right.is_empty() {
+            return Err(Error::new(format!("{expression} attend un opérande droit")));
+        }
+        let right = int_operand(java::trim(right))?;
+        let left = int_operand(java::trim(left))?;
+        Ok(Expr::Int {
+            target,
+            left,
+            operation: Some((operator, right)),
+        })
+    }
+}
+
+fn int_operator(token: Token) -> Option<IntOperator> {
+    Some(match token {
+        Token::Plus => IntOperator::Add,
+        Token::Minus => IntOperator::Sub,
+        Token::Star => IntOperator::Mul,
+        Token::Slash => IntOperator::Div,
+        Token::Percent => IntOperator::Rem,
+        _ => return None,
     })
 }
 
+/// A string literal, or else a string variable.
 fn string_operand(text: &str) -> Result<Operand, Error> {
     if value::is_string_literal(text) {
         value::string_literal(text).map(Operand::Literal)
@@ -99,63 +206,12 @@ fn string_operand(text: &str) -> Result<Operand, Error> {
     }
 }
 
-fn parse_int_expression(text: &str) -> Result<Expr, Error> {
-    if java::is_blank(text) {
-        return Err(Error::new(EMPTY_EXPRESSION));
-    }
-    let mut rest = java::trim(text);
-    let mut target = None;
-    // Any `=` but a first character, even between quotes, makes an assignment.
-    if let Some(equals) = rest.find('=').filter(|&i| i > 0) {
-        target = Some(Identifier::int(java::trim(&rest[..equals]))?);
-        rest = java::trim(&rest[equals + 1..]);
-    }
-    let mut left = rest;
-    let mut operation = None;
-    // The first operator character after the first character, quotes or not:
-    // `-5` is an operand, `5--3` is 5 minus -3.
-    if let Some((index, operator)) = find_int_operator(rest) {
-        left = java::trim(&rest[..index]);
-        if index == rest.len() - 1 {
-            return Err(Error::new(format!("{rest} attend un opérande droit")));
-        }
-        let right = int_operand(java::trim(&rest[index + 1..]))?;
-        operation = Some((operator, right));
-    }
-    let left = int_operand(left)?;
-    Ok(Expr::Int {
-        target,
-        left,
-        operation,
-    })
-}
-
-fn find_int_operator(text: &str) -> Option<(usize, IntOperator)> {
-    text.char_indices()
-        .skip(1)
-        .find_map(|(i, c)| IntOperator::from_char(c).map(|op| (i, op)))
-}
-
+/// An integer literal, or else an integer variable.
 fn int_operand(text: &str) -> Result<Operand, Error> {
     match java::parse_int(java::trim(text)) {
         Some(n) => Ok(Operand::Literal(Value::Int(n))),
         None => Identifier::int(text).map(Operand::Variable),
     }
-}
-
-/// The byte index of the first `c` that is not between double quotes, that
-/// is, with an even number of quotes before it.
-pub fn find_unquoted(text: &str, c: char) -> Option<usize> {
-    let mut quotes = 0;
-    for (i, current) in text.char_indices() {
-        if current == c && quotes % 2 == 0 {
-            return Some(i);
-        }
-        if current == '"' {
-            quotes += 1;
-        }
-    }
-    None
 }
 
 #[cfg(test)]
@@ -204,18 +260,33 @@ mod tests {
             error("\"a\" + 5"),
             "5 n'est pas un identificateur de chaine"
         );
-        assert_eq!(error("$a + \"=\""), "$a + \" produit un résultat inattendu");
-        assert_eq!(error("a\"=\""), "a\" produit un résultat inattendu");
+        assert_eq!(error("5 5"), "5 5 produit un résultat inattendu");
+        assert_eq!(error("+-5"), "+ produit un résultat inattendu");
+        assert_eq!(error("\"abc"), "\"abc produit un résultat inattendu");
+        assert_eq!(
+            error("$a + \"x\" + $b"),
+            "\"x\" + $b produit un résultat inattendu"
+        );
         assert_eq!(
             error("2147483648"),
             "2147483648 n'est pas un identificateur d'entier"
         );
     }
 
+    /// Where the port parts from the original, on purpose (see the README):
+    /// an `=` between quotes is text, wherever it is.
     #[test]
-    fn finds_characters_outside_quotes() {
-        assert_eq!(find_unquoted("\"a+b\" + $c", '+'), Some(6));
-        assert_eq!(find_unquoted("\"a=b\"", '='), None);
-        assert_eq!(find_unquoted("a=b", '='), Some(1));
+    fn quoted_equals_is_text() {
+        let string = |s: &str| Operand::Literal(Value::Str(s.into()));
+        let variable = Operand::Variable(Identifier::string("$a").unwrap());
+        assert_eq!(
+            parse_affiche("$a + \"=\""),
+            Ok(Instruction::Affiche(Some(Expr::Str {
+                target: None,
+                left: variable,
+                right: Some(string("=")),
+            })))
+        );
+        assert_eq!(error("a\"=\""), "a\"=\" produit un résultat inattendu");
     }
 }

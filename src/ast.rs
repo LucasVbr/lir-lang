@@ -19,19 +19,6 @@ pub enum IntOperator {
     Rem,
 }
 
-impl IntOperator {
-    pub fn from_char(c: char) -> Option<IntOperator> {
-        Some(match c {
-            '+' => IntOperator::Add,
-            '-' => IntOperator::Sub,
-            '*' => IntOperator::Mul,
-            '/' => IntOperator::Div,
-            '%' => IntOperator::Rem,
-            _ => return None,
-        })
-    }
-}
-
 /// An expression: one operand, or two with one operator, and maybe an
 /// assignment of the result. There is no precedence, since there is only
 /// ever one operator.

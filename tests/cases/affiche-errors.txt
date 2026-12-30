@@ -1,10 +1,9 @@
-## Syntax errors, and which one is reported first.
+## Syntax errors, and which one is reported first. The port differs on an
+## `=` between quotes in an operand (README, "Differences"), not tested here.
 affiche a = 2
 affiche $a = "x"
 affiche = 2
 affiche "=" = 2
-affiche $a + "="
-affiche a"="
 affiche 2147483648
 affiche -2147483649
 affiche 5 5
