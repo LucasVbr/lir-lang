@@ -18,6 +18,8 @@ pub enum Conversion {
     Int,
     /// `chaine`: an integer written as a string.
     Str,
+    /// `reel`: an integer or a text read as a decimal.
+    Real,
 }
 
 impl Conversion {
@@ -26,6 +28,7 @@ impl Conversion {
             Conversion::TypeOf => "typede",
             Conversion::Int => "entier",
             Conversion::Str => "chaine",
+            Conversion::Real => "reel",
         }
     }
 
@@ -34,6 +37,7 @@ impl Conversion {
             "typede" => Conversion::TypeOf,
             "entier" => Conversion::Int,
             "chaine" => Conversion::Str,
+            "reel" => Conversion::Real,
             _ => return None,
         })
     }
@@ -95,7 +99,7 @@ impl BinOp {
 }
 
 /// An expression.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
     Literal(Value),
     Variable(Identifier),
@@ -230,7 +234,7 @@ impl fmt::Display for RelOperator {
 }
 
 /// An instruction: what a program line holds. It can also be run at once.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
     /// Prints the value of the expression, or a line break without one.
     Affiche(Option<Expr>),
@@ -272,7 +276,7 @@ impl fmt::Display for Instruction {
 }
 
 /// What can be typed at the prompt without a label.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     Instruction(Instruction),
     /// Forgets every variable and every program line.
@@ -426,6 +430,8 @@ mod tests {
 
     #[test]
     fn prints_instructions() {
+        assert_eq!(Conversion::from_word("reel"), Some(Conversion::Real));
+        assert_eq!(Conversion::Real.word(), "reel");
         let x = Identifier::new("$x").unwrap();
         let var_x = Instruction::Var(x, bin(BinOp::Add, var("a"), int(1)));
         assert_eq!(var_x.to_string(), "var $x = $a + 1");

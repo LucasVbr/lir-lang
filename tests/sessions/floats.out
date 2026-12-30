@@ -1,0 +1,49 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? 3.5
+? 3
+? 3.5
+? 3.0
+? 0.30000000000000004
+? 1.5
+? prix : 12.5 euros
+? reel
+? vrai
+? vrai
+? 3
+? -3
+? 7.0
+? 3.25
+? 0.5!
+? ok
+? ok
+? $x = 1.5
+? nok : « 3,5 » n'est pas un opérande valide dans « 3,5 » (un réel s'écrit avec un point : 3.5)
+? nok : « .5 » n'est pas un opérande valide dans « .5 »
+? nok : division par 0
+? nok : « 10000000000.0 » ne peut pas être converti en entier
+? nok : « abc » ne peut pas être converti en réel
+? nok : opérande invalide ou type incompatible
+? nok : valeur invalide pour une étiquette
+? ok
+? ok
+? 10 var $x = 0.1 + -2.5
+? ok
+? ok
+? ok
+? 10 var $x = 0.1 + -2.5
+? ok
+? reel 12.75
+? ok
+? chaine 3,5
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? moyenne : 12.166666666666666
+? Au revoir, à bientôt !
