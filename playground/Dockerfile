@@ -1,5 +1,5 @@
 # The playground: the interpreter in WebAssembly, served by Hono under
-# /lir-lang/playground/. Build from the repository root:
+# /lir/playground/. Build from the repository root:
 #   docker build -f playground/Dockerfile .
 
 FROM rust:1-slim AS wasm
@@ -15,7 +15,7 @@ FROM node:22-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production
-ENV BASE_PATH=/lir-lang/playground
+ENV BASE_PATH=/lir/playground
 ENV EXAMPLES_DIR=/app/examples
 
 COPY playground/package.json playground/package-lock.json ./

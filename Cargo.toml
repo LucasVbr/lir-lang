@@ -5,7 +5,7 @@ edition = "2021"
 description = "An interpreter for LIR, a small BASIC-like language with French keywords: a Rust port of a Java student project"
 license = "MIT"
 repository = "https://github.com/LucasVbr/lir-lang"
-homepage = "https://projects.lucasvbr.dev/lir-lang/"
+homepage = "https://projects.lucasvbr.dev/lir/"
 publish = false
 
 [dependencies]
