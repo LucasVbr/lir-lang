@@ -56,6 +56,7 @@ Lit une ligne saisie par l’utilisateur dans la variable.
 
 - Quand la ligne, sans les espaces autour, est un entier dans les bornes, la
   variable reçoit cet entier.
+- Sinon, quand c’est un réel comme `12.75`, la variable reçoit ce réel.
 - Sinon elle reçoit la ligne telle que tapée, espaces compris, sous forme de
   chaîne. Une ligne de plus de 70 caractères donne `type saisi et type
   demandé incompatibles`, et la variable garde sa valeur.

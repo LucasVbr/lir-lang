@@ -112,6 +112,9 @@ LIR 2 changes the language on purpose:
   otherwise.
 - **Conversions:** `typede`, `entier` and `chaine` inspect or convert a value.
 - **Compound assignment:** `var $x += 1`, and `-=`, `*=`, `/=`, `%=`.
+- **Decimals:** `3.5`, a fourth type; as in C, `7 / 2` stays `3` and
+  `7.0 / 2` is `3.5`; `entier` cuts a decimal, `reel` converts to one, and
+  `entre` reads them.
 - **Booleans:** `vrai` and `faux`; comparisons are expressions
   (`var $majeur = $age >= 18`), combined with `et`, `ou` and `non`; `si`
   takes any boolean expression, and only a boolean.

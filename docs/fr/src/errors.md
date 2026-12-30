@@ -28,12 +28,16 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `« <t> » inattendu dans « <e> »` | quelque chose de mal placé, comme deux opérandes à la suite |
 | `une expression ne peut être vide` | `var $x =` sans rien après le `=` |
 | `« <n> » dépasse les limites d'un entier` | une constante entière hors limites |
+| `« <n> » dépasse les limites d'un réel` | une constante réelle trop grande |
+| `« 3,5 » n'est pas un opérande valide dans « <e> » (un réel s'écrit avec un point : 3.5)` | un réel écrit avec une virgule |
 | `expression trop imbriquée` / `expression trop longue` | plus de 200 niveaux d’imbrication, ou plus de 500 opérateurs |
 | `comparaisons enchaînées dans « <e> » : reliez-les avec et` | deux comparaisons à la suite, comme `1 < $x < 5` |
 | `opérande invalide ou type incompatible` | un opérateur sur le mauvais type, comme `-` sur une chaîne, `et` sur un entier, ou une comparaison entre une chaîne et un entier |
-| `« <s> » ne peut pas être converti en entier` | `entier` sur un texte qui n’est pas un entier |
+| `« <s> » ne peut pas être converti en entier` | `entier` sur un texte qui n’est pas un entier, ou sur un réel hors des bornes des entiers |
+| `« <s> » ne peut pas être converti en réel` | `reel` sur un texte qui n’est pas un nombre |
+| `résultat trop grand pour un réel` | un résultat réel trop grand |
 | `longueur maximale d'une chaîne dépassée` | une chaîne de plus de 70 caractères |
-| `division par 0` | `/` ou `%` par zéro |
+| `division par 0` | `/` ou `%` par zéro, entier ou réel |
 
 ## Instructions
 

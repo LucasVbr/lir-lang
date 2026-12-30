@@ -22,6 +22,7 @@ other differences are fixes and rare inputs.
 | Booleans | none | `vrai` and `faux`, with `et`, `ou`, `non` |
 | Comparisons | only in `si` | expressions: `var $m = $age >= 18`, `affiche $a = 3` |
 | `si` | one comparison | any boolean expression, a variable included |
+| Decimals | none | `3.5`, with `reel`; `7 / 2` stays `3`, `7.0 / 2` is `3.5` |
 
 LIR 1 programs with integer variables no longer load: write their variables
 with `$`. Strings and the rest of the language read as before.

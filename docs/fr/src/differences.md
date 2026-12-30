@@ -22,6 +22,7 @@ autres différences sont des corrections et des entrées rares.
 | Booléens | aucun | `vrai` et `faux`, avec `et`, `ou`, `non` |
 | Comparaisons | seulement dans `si` | des expressions : `var $m = $age >= 18`, `affiche $a = 3` |
 | `si` | une comparaison | toute expression booléenne, variable comprise |
+| Réels | aucun | `3.5`, avec `reel` ; `7 / 2` reste `3`, `7.0 / 2` vaut `3.5` |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
 écrivez leurs variables avec `$`. Les chaînes et le reste du langage se
