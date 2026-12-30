@@ -1,8 +1,26 @@
 # Differences from the original
 
-This interpreter aims at giving exactly the output of the original Java one
-(release *rendu-2021*), and a test compares the two on hundreds of input
-lines. The differences are:
+LIR 1, the original Java interpreter (release *rendu-2021*), is the
+starting point of this one, and a test still compares the two on every input
+line they have in common. LIR 2 then changes the language on purpose; the
+other differences are fixes and rare inputs.
+
+## LIR 2
+
+| | LIR 1 | LIR 2 |
+|---|---|---|
+| Variables | `x` holds an integer, `$x` a string | every variable is written `$x`, and holds either |
+| Types | checked when the line is typed | checked when the line runs |
+| Expressions | at most one operator | any number, with precedence and parentheses |
+| `"a" + 1` | an error | `"a1"` |
+| `"x\ny"` | the text `x\ny` | two lines |
+| A quote inside a string | `"il dit "oui""` | `"il dit \"oui\""` |
+| A variable never assigned | `0` or `""` | an error |
+| `entre $x` | the line, as a string | an integer when the line is one, the line otherwise |
+| Conversions | none | `typede`, `entier`, `chaine` |
+
+LIR 1 programs with integer variables no longer load: write their variables
+with `$`. Strings and the rest of the language read as before.
 
 ## Fixed
 

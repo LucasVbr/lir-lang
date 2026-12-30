@@ -30,11 +30,11 @@ Vous pouvez l’[essayer en ligne](playground.md), sans rien installer.
 
 | Instructions (dans un programme ou à l’invite) | |
 |---|---|
-| `var x = <expression>` | affecter une variable |
+| `var $x = <expression>` | affecter une variable |
 | `affiche [<expression>]` | afficher une valeur, ou un saut de ligne |
-| `entre x` | lire une valeur saisie par l’utilisateur |
+| `entre $x` | lire une valeur saisie par l’utilisateur |
 | `vaen <étiquette>` | aller à une étiquette |
-| `si <a> <opérateur> <b> vaen <étiquette>` | aller à une étiquette si une condition est vraie |
+| `si <expression> <opérateur> <expression> vaen <étiquette>` | aller à une étiquette si une condition est vraie |
 | `procedure <étiquette>` / `retour` | appeler une procédure / en revenir |
 | `stop` | arrêter le programme |
 

@@ -1,8 +1,27 @@
 # Différences avec l’original
 
-Cet interpréteur vise à donner exactement la sortie de l’interpréteur Java
-d’origine (version *rendu-2021*), et un test compare les deux sur des
-centaines de lignes d’entrée. Les différences sont :
+LIR 1, l’interpréteur Java d’origine (version *rendu-2021*), est le point de
+départ de celui-ci, et un test compare encore les deux sur chaque ligne
+d’entrée qu’ils ont en commun. LIR 2 change ensuite le langage, exprès ; les
+autres différences sont des corrections et des entrées rares.
+
+## LIR 2
+
+| | LIR 1 | LIR 2 |
+|---|---|---|
+| Variables | `x` contient un entier, `$x` une chaîne | toute variable s’écrit `$x`, et contient l’un ou l’autre |
+| Types | vérifiés à la saisie de la ligne | vérifiés à l’exécution de la ligne |
+| Expressions | au plus un opérateur | autant que voulu, avec priorités et parenthèses |
+| `"a" + 1` | une erreur | `"a1"` |
+| `"x\ny"` | le texte `x\ny` | deux lignes |
+| Un guillemet dans une chaîne | `"il dit "oui""` | `"il dit \"oui\""` |
+| Une variable jamais affectée | `0` ou `""` | une erreur |
+| `entre $x` | la ligne, en chaîne | un entier quand la ligne en est un, la ligne sinon |
+| Conversions | aucune | `typede`, `entier`, `chaine` |
+
+Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
+écrivez leurs variables avec `$`. Les chaînes et le reste du langage se
+lisent comme avant.
 
 ## Corrigé
 

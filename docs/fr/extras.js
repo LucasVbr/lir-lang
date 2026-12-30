@@ -31,6 +31,7 @@
     label: "hljs-symbol",
     keyword: "hljs-keyword",
     string: "hljs-string",
+    escape: "hljs-regexp",
     variable: "hljs-variable",
     number: "hljs-number",
     operator: "hljs-operator",

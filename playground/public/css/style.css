@@ -50,6 +50,7 @@ header nav .brand { text-decoration: none; }
 .tok-label { color: #8a6d00; }
 .tok-keyword { color: #a626a4; font-weight: 600; }
 .tok-string { color: #2a7f3f; }
+.tok-escape { color: #0b6e78; font-weight: 600; }
 .tok-variable { color: #1f5fa8; }
 .tok-number { color: #b0451e; }
 .tok-operator { color: #6a737d; }
@@ -57,6 +58,7 @@ header nav .brand { text-decoration: none; }
   .tok-label { color: #e5c07b; }
   .tok-keyword { color: #d58ce0; }
   .tok-string { color: #98c379; }
+  .tok-escape { color: #56c8d4; font-weight: 600; }
   .tok-variable { color: #7cb7f0; }
   .tok-number { color: #f0a070; }
   .tok-operator { color: #9aa4ae; }

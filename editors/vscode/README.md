@@ -1,7 +1,8 @@
 # LIR for Visual Studio Code
 
 Syntax highlighting for `.lir` files, the programs of LIR (Langage IUT de
-Rodez): labels, keywords, strings, variables, numbers and operators.
+Rodez): labels, keywords, strings and their escapes, variables, numbers
+and operators.
 
 LIR's interpreter, user guide and online playground are at
 [LucasVbr/lir-lang](https://github.com/LucasVbr/lir-lang) and

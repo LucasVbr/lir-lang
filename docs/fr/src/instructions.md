@@ -9,14 +9,13 @@ les tape sans étiquette.
 var <variable> = <expression>
 ```
 
-Affecte la valeur de l’expression à la variable. Les deux doivent être de
-même type.
+Affecte la valeur de l’expression à la variable, entier ou chaîne.
 
 ```
-var x = 5
-var x = x + 1
+var $x = 5
+var $x = $x * 2 + 1
 var $nom = "Ada"
-var $salut = "Bonjour " + $nom
+var $salut = "Bonjour " + $nom + ", tu as " + $x + " ans"
 ```
 
 ## affiche
@@ -27,15 +26,13 @@ affiche <expression>
 ```
 
 Avec une expression, affiche sa valeur, sans saut de ligne après. Seul,
-affiche un saut de ligne.
+affiche un saut de ligne. `\n` dans une chaîne est aussi un saut de ligne.
 
 ```
-10 affiche "x vaut "
-20 affiche x
-30 affiche
+10 affiche "x vaut " + $x + "\n"
 ```
 
-Un `=` ne peut pas figurer dans l’expression : `affiche x = 3` donne
+Un `=` ne peut pas figurer dans l’expression : `affiche $x = 3` donne
 `affectation impossible avec la commande affiche`.
 
 ## entre
@@ -46,18 +43,22 @@ entre <variable>
 
 Lit une ligne saisie par l’utilisateur dans la variable.
 
-- Pour une variable entière, la ligne, sans les espaces autour, doit être un
-  entier dans les bornes.
-- Pour une variable chaîne, la ligne est gardée telle que tapée, espaces
-  compris, et doit faire au plus 70 caractères.
+- Quand la ligne, sans les espaces autour, est un entier dans les bornes, la
+  variable reçoit cet entier.
+- Sinon elle reçoit la ligne telle que tapée, espaces compris, sous forme de
+  chaîne. Une ligne de plus de 70 caractères donne `type saisi et type
+  demandé incompatibles`, et la variable garde sa valeur.
 
-Sinon l’erreur est `type saisi et type demandé incompatibles` et la variable
-garde sa valeur. `entre` n’affiche pas d’invite : affichez-en une avec
-`affiche` avant.
+`entre` n’affiche pas d’invite : affichez-en une avec `affiche` avant. Pour
+vérifier ce qui a été tapé, utilisez `typede` :
 
 ```
 10 affiche "Ton âge : "
-20 entre age
+20 entre $age
+30 si typede $age = "entier" vaen 60
+40 affiche "un nombre, s'il te plaît\n"
+50 vaen 10
+60 affiche "dans 10 ans : " + ($age + 10) + "\n"
 ```
 
 ## vaen
@@ -72,19 +73,18 @@ impossible car l'étiquette 50 ne correspond à aucune instruction`).
 ## si
 
 ```
-si <opérande> <opérateur> <opérande> vaen <étiquette>
+si <expression> <opérateur> <expression> vaen <étiquette>
 ```
 
 Continue à l’étiquette si la condition est vraie, sinon à la ligne suivante.
-Les opérandes sont des constantes ou des variables de même type ; voir
-[Conditions](values.md#conditions).
+Les deux expressions doivent être de même type quand la ligne s’exécute ;
+voir [Conditions](values.md#conditions).
 
 ```
-10 var i = 0
-20 var i = i + 1
-30 affiche i
-40 affiche " "
-50 si i < 5 vaen 20
+10 var $i = 0
+20 var $i = $i + 1
+30 affiche $i + " "
+50 si $i < 5 vaen 20
 60 affiche
 ```
 

@@ -174,6 +174,7 @@ const CLASSES = {
   label: 'tok-label',
   keyword: 'tok-keyword',
   string: 'tok-string',
+  escape: 'tok-escape',
   variable: 'tok-variable',
   number: 'tok-number',
   operator: 'tok-operator',
