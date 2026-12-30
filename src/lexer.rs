@@ -47,12 +47,13 @@ pub fn split_at_space(s: &str) -> (&str, &str) {
 pub enum Keyword {
     Affiche,
     Fin,
+    Var,
 }
 
 impl Keyword {
     pub fn is_instruction(self) -> bool {
         match self {
-            Keyword::Affiche => true,
+            Keyword::Affiche | Keyword::Var => true,
             Keyword::Fin => false,
         }
     }
@@ -64,6 +65,7 @@ pub fn command_keyword(word: &str) -> Result<Keyword, Error> {
     match key.as_str() {
         "affiche" => Ok(Keyword::Affiche),
         "fin" => Ok(Keyword::Fin),
+        "var" => Ok(Keyword::Var),
         _ => Err(unknown()),
     }
 }
@@ -233,6 +235,7 @@ mod tests {
         assert_eq!(command_keyword("affiche"), Ok(Keyword::Affiche));
         assert_eq!(command_keyword("fin"), Ok(Keyword::Fin));
         assert_eq!(instruction_keyword("affiche"), Ok(Keyword::Affiche));
+        assert_eq!(instruction_keyword("var"), Ok(Keyword::Var));
         assert_eq!(
             instruction_keyword("fin"),
             Err(Error::new("mot clé inconnu"))
