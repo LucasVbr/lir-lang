@@ -2,39 +2,53 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "LIR",
   "scopeName": "source.lir",
-  "fileTypes": ["lir"],
+  "fileTypes": [
+    "lir"
+  ],
   "patterns": [
-    { "include": "#statement" },
-    { "include": "#expression" }
+    {
+      "include": "#statement"
+    },
+    {
+      "include": "#expression"
+    }
   ],
   "repository": {
     "statement": {
       "comment": "An optional label, then the keyword, as the line's first word",
       "match": "^\\s*(?:(\\d+)\\s+)?(affiche|var|entre|si|vaen|procedure|retour|stop|lance|liste|efface|charge|sauve|defs|debut|fin)(?![\\p{L}\\p{N}_])",
       "captures": {
-        "1": { "name": "entity.name.label.lir" },
-        "2": { "name": "keyword.control.lir" }
+        "1": {
+          "name": "entity.name.label.lir"
+        },
+        "2": {
+          "name": "keyword.control.lir"
+        }
       }
     },
     "expression": {
       "patterns": [
-        { "include": "#string" },
+        {
+          "include": "#string"
+        },
         {
           "comment": "si … vaen <label>",
           "match": "(?<![\\p{L}\\p{N}_$])vaen(?![\\p{L}\\p{N}_])",
           "name": "keyword.control.lir"
         },
         {
+          "comment": "Words that work as unary operators",
+          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine)(?![\\p{L}\\p{N}_])",
+          "name": "keyword.operator.word.lir"
+        },
+        {
+          "comment": "Every variable starts with $",
           "match": "\\$\\p{L}[\\p{L}\\p{N}]*",
-          "name": "variable.other.string.lir"
+          "name": "variable.other.lir"
         },
         {
           "match": "(?<![\\p{L}\\p{N}_])[+-]?\\d+(?![\\p{L}\\p{N}_])",
           "name": "constant.numeric.integer.lir"
-        },
-        {
-          "match": "\\p{L}[\\p{L}\\p{N}_]*",
-          "name": "variable.other.lir"
         },
         {
           "match": "<=|>=|<>|[=<>]",
@@ -45,15 +59,30 @@
           "name": "keyword.operator.arithmetic.lir"
         },
         {
+          "match": "\\(",
+          "name": "punctuation.section.parens.begin.lir"
+        },
+        {
+          "match": "\\)",
+          "name": "punctuation.section.parens.end.lir"
+        },
+        {
           "match": ":",
           "name": "punctuation.separator.range.lir"
         }
       ]
     },
     "string": {
-      "comment": "No escapes: a string ends at the next double quote, or at the end of the line",
-      "match": "\"[^\"\\n]*(\"|$)",
-      "name": "string.quoted.double.lir"
+      "comment": "A string ends at the next unescaped double quote, or at the end of the line; \\n, \\\" and \\\\ are escapes, any other backslash is text",
+      "begin": "\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.lir",
+      "patterns": [
+        {
+          "match": "\\\\[n\"\\\\]",
+          "name": "constant.character.escape.lir"
+        }
+      ]
     }
   }
 }

@@ -8,14 +8,17 @@
     'affiche', 'var', 'entre', 'si', 'vaen', 'procedure', 'retour', 'stop',
     'lance', 'liste', 'efface', 'charge', 'sauve', 'defs', 'debut', 'fin',
   ];
+  // Words that work as unary operators in expressions.
+  var CONVERSIONS = ['typede', 'entier', 'chaine'];
   var label = /^(\s*)(\d+)(?=\s)/;
   var word = /^[\p{L}\p{N}_]+/u;
   var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
   var number = /^[+-]?\d+(?![\p{L}\p{N}])/u;
-  var operator = /^(<=|>=|<>|[=<>+\-*\/%:])/;
+  var operator = /^(<=|>=|<>|[=<>+\-*\/%:()])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,
-   * string, variable, number, operator or text. */
+   * string, escape, variable, number, operator or text. A string comes in
+   * pieces, with its escapes (\n, \" and \\) apart. */
   function tokenizeLine(line) {
     var tokens = [];
     var push = function (type, text) {
@@ -37,16 +40,30 @@
         m = rest.match(/^\s+/);
         push('text', m[0]);
       } else if (c === '"') {
-        var end = rest.indexOf('"', 1);
-        m = [end < 0 ? rest : rest.slice(0, end + 1)];
-        push('string', m[0]);
+        var i = 1;
+        var from = 0;
+        while (i < rest.length && rest[i] !== '"') {
+          if (rest[i] === '\\' && /["n\\]/.test(rest[i + 1] || '')) {
+            if (i > from) push('string', rest.slice(from, i));
+            push('escape', rest.slice(i, i + 2));
+            from = i += 2;
+          } else {
+            i += 1;
+          }
+        }
+        var end = Math.min(i + 1, rest.length);
+        if (end > from) push('string', rest.slice(from, end));
+        m = [rest.slice(0, end)];
       } else if ((m = rest.match(variable))) {
         push('variable', m[0]);
-      } else if ((first || /[\s=<>+\-*\/%:]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
+      } else if ((first || /[\s=<>+\-*\/%:(]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
         push('number', m[0]);
       } else if ((m = rest.match(word))) {
-        var isKeyword = first ? KEYWORDS.indexOf(m[0]) >= 0 : m[0] === 'vaen';
-        push(isKeyword ? 'keyword' : /^\d+$/.test(m[0]) ? 'number' : 'variable', m[0]);
+        var isKeyword = first
+          ? KEYWORDS.indexOf(m[0]) >= 0
+          : m[0] === 'vaen' || CONVERSIONS.indexOf(m[0]) >= 0;
+        // A name without $ is not a variable.
+        push(isKeyword ? 'keyword' : /^\d+$/.test(m[0]) ? 'number' : 'text', m[0]);
       } else if ((m = rest.match(operator))) {
         push('operator', m[0]);
       } else {
@@ -81,5 +98,5 @@
     return Boolean(tokens[i] && tokens[i].type === 'keyword');
   }
 
-  globalThis.lirHighlight = {KEYWORDS: KEYWORDS, tokenizeLine: tokenizeLine, toHtml: toHtml, isLirLine: isLirLine};
+  globalThis.lirHighlight = {KEYWORDS: KEYWORDS, CONVERSIONS: CONVERSIONS, tokenizeLine: tokenizeLine, toHtml: toHtml, isLirLine: isLirLine};
 })();
