@@ -1,0 +1,25 @@
+## The stack of labels outlives a run: commands typed afterwards see it.
+retour
+procedure 10
+retour
+procedure 10
+procedure 20
+retour
+10 affiche "ten"
+20 affiche "twenty"
+30 retour
+lance
+lance 30
+5 procedure 30
+6 affiche "never"
+debut
+10 affiche "in"
+20 stop
+30 procedure 10
+lance 30
+retour
+retour
+procedure 20
+vaen 10
+procedure 15
+lance 25

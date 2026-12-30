@@ -15,9 +15,8 @@ ok
 Bonjour LIR
 ```
 
-> **Work in progress.** The port is done one keyword at a time. So far:
-> `affiche`, `var`, `si`, `vaen`, `lance`, `stop`, `liste`, `efface`, `defs`,
-> `debut` and `fin`. The other keywords are still reported as unknown.
+> **Work in progress.** The port is done one keyword at a time. Still to
+> come: `entre`, `charge` and `sauve`, which are reported as unknown.
 
 ## Getting started
 
