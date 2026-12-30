@@ -1,10 +1,16 @@
 # LIR interpreter, in Rust
 
+[![CI](https://github.com/LucasVbr/lir-lang/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasVbr/lir-lang/actions/workflows/ci.yml)
+[![User guide](https://img.shields.io/badge/user%20guide-en%20%7C%20fr-blue)](https://projects.lucasvbr.dev/lir-lang/)
+
 An interpreter for LIR (*Langage IUT de Rodez*), a small BASIC-like language
 with French keywords. This is a Rust port of the Java
 [lir-interpreter](https://github.com/LucasVbr/lir-interpreter): anything that
 works with the original gives the same output here, error messages included,
 except for the few differences listed below.
+
+📖 **[User guide](https://projects.lucasvbr.dev/lir-lang/)**, in English and
+French ([guide en français](https://projects.lucasvbr.dev/lir-lang/fr/)).
 
 ```
 ? 10 affiche "Bonjour " + $nom
