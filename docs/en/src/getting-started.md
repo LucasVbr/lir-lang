@@ -1,9 +1,39 @@
 # Getting started
 
+## Download
+
+Ready-made executables are on the
+[releases page](https://github.com/LucasVbr/lir-lang/releases/latest):
+
+| System | Archive |
+|---|---|
+| Linux, x86-64 | `lir-<version>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM64 | `lir-<version>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Apple Silicon | `lir-<version>-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `lir-<version>-x86_64-apple-darwin.tar.gz` |
+| Windows | `lir-<version>-x86_64-pc-windows-msvc.zip` |
+
+Extract the archive and run `lir` (`lir.exe` on Windows) from a terminal.
+The executables are not signed: on macOS, run this once in the extracted
+folder, or the system refuses to open it:
+
+```
+xattr -d com.apple.quarantine lir
+```
+
+## Install with Cargo
+
+With a Rust toolchain ([rustup.rs](https://rustup.rs)):
+
+```
+cargo install --git https://github.com/LucasVbr/lir-lang
+```
+
+installs `lir` in `~/.cargo/bin`.
+
 ## Build
 
-The interpreter needs a recent Rust toolchain
-([rustup.rs](https://rustup.rs)).
+To build from the sources, with a Rust toolchain:
 
 ```
 git clone https://github.com/LucasVbr/lir-lang
