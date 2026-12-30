@@ -39,6 +39,31 @@ impl Conversion {
     }
 }
 
+/// `et` or `ou`, which evaluate their right side only when the left side
+/// does not decide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogicOp {
+    And,
+    Or,
+}
+
+impl LogicOp {
+    /// How tightly it binds: `et` before `ou`.
+    pub fn precedence(self) -> u8 {
+        match self {
+            LogicOp::Or => 1,
+            LogicOp::And => 2,
+        }
+    }
+
+    pub fn symbol(self) -> &'static str {
+        match self {
+            LogicOp::And => "et",
+            LogicOp::Or => "ou",
+        }
+    }
+}
+
 /// A binary operator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BinOp {
@@ -53,8 +78,8 @@ impl BinOp {
     /// How tightly it binds: `* / %` before `+ -`.
     pub fn precedence(self) -> u8 {
         match self {
-            BinOp::Add | BinOp::Sub => 1,
-            BinOp::Mul | BinOp::Div | BinOp::Rem => 2,
+            BinOp::Add | BinOp::Sub => 4,
+            BinOp::Mul | BinOp::Div | BinOp::Rem => 5,
         }
     }
 
@@ -76,6 +101,8 @@ pub enum Expr {
     Variable(Identifier),
     /// A unary minus.
     Neg(Box<Expr>),
+    /// `non`, which binds like a unary minus.
+    Not(Box<Expr>),
     /// `typede`, `entier` or `chaine`, which bind like a unary minus.
     Convert(Conversion, Box<Expr>),
     Binary {
@@ -83,15 +110,34 @@ pub enum Expr {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// A comparison, which gives a boolean. Comparisons do not chain.
+    Compare {
+        op: RelOperator,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// `et` or `ou`.
+    Logic {
+        op: LogicOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
 }
+
+/// The precedence of comparisons, between `et` and `+ -`.
+const COMPARE: u8 = 3;
+/// The precedence of the prefix operators.
+const PREFIX: u8 = 6;
 
 impl Expr {
     /// The precedence of its outer operator; operands bind tightest.
     fn precedence(&self) -> u8 {
         match self {
+            Expr::Logic { op, .. } => op.precedence(),
+            Expr::Compare { .. } => COMPARE,
             Expr::Binary { op, .. } => op.precedence(),
-            Expr::Neg(_) | Expr::Convert(..) => 3,
-            Expr::Literal(_) | Expr::Variable(_) => 4,
+            Expr::Neg(_) | Expr::Not(_) | Expr::Convert(..) => PREFIX,
+            Expr::Literal(_) | Expr::Variable(_) => PREFIX + 1,
         }
     }
 }
@@ -112,11 +158,15 @@ impl fmt::Display for Expr {
             Expr::Variable(id) => write!(f, "{id}"),
             Expr::Neg(operand) => {
                 f.write_str("-")?;
-                write_operand(f, operand, 3)
+                write_operand(f, operand, PREFIX)
+            }
+            Expr::Not(operand) => {
+                f.write_str("non ")?;
+                write_operand(f, operand, PREFIX)
             }
             Expr::Convert(conversion, operand) => {
                 write!(f, "{} ", conversion.word())?;
-                write_operand(f, operand, 3)
+                write_operand(f, operand, PREFIX)
             }
             Expr::Binary { op, left, right } => {
                 // Left-associative: the right operand needs parentheses even
@@ -124,6 +174,18 @@ impl fmt::Display for Expr {
                 write_operand(f, left, op.precedence())?;
                 write!(f, " {} ", op.symbol())?;
                 write_operand(f, right, op.precedence() + 1)
+            }
+            Expr::Logic { op, left, right } => {
+                write_operand(f, left, op.precedence())?;
+                write!(f, " {} ", op.symbol())?;
+                write_operand(f, right, op.precedence() + 1)
+            }
+            Expr::Compare { op, left, right } => {
+                // Comparisons do not chain: an operand that is one is
+                // written in parentheses on either side.
+                write_operand(f, left, COMPARE + 1)?;
+                write!(f, " {op} ")?;
+                write_operand(f, right, COMPARE + 1)
             }
         }
     }
@@ -167,20 +229,6 @@ impl fmt::Display for RelOperator {
     }
 }
 
-/// A condition of `si`: two expressions of the same type and an operator.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Condition {
-    pub left: Expr,
-    pub operator: RelOperator,
-    pub right: Expr,
-}
-
-impl fmt::Display for Condition {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} {} {}", self.left, self.operator, self.right)
-    }
-}
-
 /// An instruction: what a program line holds. It can also be run at once.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Instruction {
@@ -194,8 +242,8 @@ pub enum Instruction {
     Stop,
     /// Goes on at a label.
     Vaen(Label),
-    /// Goes on at a label if the condition holds.
-    Si(Condition, Label),
+    /// Goes on at a label if the condition, a boolean, is `vrai`.
+    Si(Expr, Label),
     /// Goes on at a label, and comes back after this line at `retour`.
     Procedure(Label),
     /// Comes back after the last `procedure`.
@@ -271,6 +319,79 @@ mod tests {
         Expr::Neg(Box::new(e))
     }
 
+    fn cmp(op: RelOperator, left: Expr, right: Expr) -> Expr {
+        Expr::Compare {
+            op,
+            left: Box::new(left),
+            right: Box::new(right),
+        }
+    }
+
+    fn logic(op: LogicOp, left: Expr, right: Expr) -> Expr {
+        Expr::Logic {
+            op,
+            left: Box::new(left),
+            right: Box::new(right),
+        }
+    }
+
+    fn and(left: Expr, right: Expr) -> Expr {
+        logic(LogicOp::And, left, right)
+    }
+
+    fn or(left: Expr, right: Expr) -> Expr {
+        logic(LogicOp::Or, left, right)
+    }
+
+    fn not(e: Expr) -> Expr {
+        Expr::Not(Box::new(e))
+    }
+
+    fn boolean(b: bool) -> Expr {
+        Expr::Literal(Value::Bool(b))
+    }
+
+    #[test]
+    fn prints_booleans_with_minimal_parentheses() {
+        use RelOperator::*;
+        let (a, b, c, age) = (var("a"), var("b"), var("c"), var("age"));
+        assert_eq!(
+            or(
+                and(cmp(Gt, a.clone(), int(0)), cmp(Gt, b.clone(), int(0))),
+                c.clone()
+            )
+            .to_string(),
+            "$a > 0 et $b > 0 ou $c"
+        );
+        assert_eq!(
+            and(a.clone(), or(b.clone(), c.clone())).to_string(),
+            "$a et ($b ou $c)"
+        );
+        assert_eq!(
+            not(cmp(Ge, age.clone(), int(18))).to_string(),
+            "non ($age >= 18)"
+        );
+        assert_eq!(
+            cmp(Ge, not(age.clone()), int(18)).to_string(),
+            "non $age >= 18"
+        );
+        assert_eq!(
+            cmp(Eq, cmp(Lt, a.clone(), int(3)), boolean(true)).to_string(),
+            "($a < 3) = vrai"
+        );
+        assert_eq!(
+            cmp(
+                Lt,
+                bin(BinOp::Add, a.clone(), int(1)),
+                bin(BinOp::Mul, b.clone(), int(2))
+            )
+            .to_string(),
+            "$a + 1 < $b * 2"
+        );
+        assert_eq!(not(not(boolean(true))).to_string(), "non non vrai");
+        assert_eq!(and(a, and(b, c)).to_string(), "$a et ($b et $c)");
+    }
+
     #[test]
     fn prints_with_minimal_parentheses() {
         use BinOp::*;
@@ -309,11 +430,11 @@ mod tests {
         let var_x = Instruction::Var(x, bin(BinOp::Add, var("a"), int(1)));
         assert_eq!(var_x.to_string(), "var $x = $a + 1");
         let si = Instruction::Si(
-            Condition {
-                left: bin(BinOp::Add, var("a"), int(1)),
-                operator: RelOperator::Lt,
-                right: bin(BinOp::Mul, var("b"), int(2)),
-            },
+            cmp(
+                RelOperator::Lt,
+                bin(BinOp::Add, var("a"), int(1)),
+                bin(BinOp::Mul, var("b"), int(2)),
+            ),
             Label::parse("100").unwrap(),
         );
         assert_eq!(si.to_string(), "si $a + 1 < $b * 2 vaen 100");

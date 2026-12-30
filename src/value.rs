@@ -11,11 +11,22 @@ pub const MAX_STRING_LENGTH: usize = 70;
 /// Longest identifier, in characters, `$` not counted.
 pub const MAX_IDENTIFIER_LENGTH: usize = 25;
 
-/// A value: a 32-bit integer or a string of at most 70 characters.
+/// A value: a 32-bit integer, a string of at most 70 characters, or a
+/// boolean.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
     Int(i32),
     Str(String),
+    Bool(bool),
+}
+
+/// A boolean as LIR writes it.
+pub fn bool_word(b: bool) -> &'static str {
+    if b {
+        "vrai"
+    } else {
+        "faux"
+    }
 }
 
 impl Value {
@@ -36,6 +47,7 @@ impl Value {
     pub fn literal(&self) -> String {
         match self {
             Value::Int(n) => n.to_string(),
+            Value::Bool(b) => bool_word(*b).to_string(),
             Value::Str(s) => {
                 let mut text = String::from("\"");
                 let mut chars = s.chars().peekable();
@@ -62,6 +74,7 @@ impl fmt::Display for Value {
         match self {
             Value::Int(n) => write!(f, "{n}"),
             Value::Str(s) => f.write_str(s),
+            Value::Bool(b) => f.write_str(bool_word(*b)),
         }
     }
 }
@@ -111,6 +124,12 @@ impl fmt::Display for Identifier {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn booleans_print_as_words() {
+        assert_eq!(Value::Bool(true).literal(), "vrai");
+        assert_eq!(Value::Bool(false).to_string(), "faux");
+    }
+
     use super::*;
 
     fn message<T: fmt::Debug>(result: Result<T, Error>) -> String {

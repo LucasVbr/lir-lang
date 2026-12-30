@@ -2,7 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
-use crate::ast::{BinOp, Command, Condition, Conversion, Expr, Instruction, RelOperator};
+use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, RelOperator};
 use crate::context::Context;
 use crate::error::Error;
 use crate::files::{Disk, Files};
@@ -10,7 +10,7 @@ use crate::input::LineReader;
 use crate::java;
 use crate::parser::{self, Parsed};
 use crate::program::{Label, Program};
-use crate::value::{Identifier, Value};
+use crate::value::{bool_word, Identifier, Value};
 
 const PROMPT: &str = "? ";
 const WELCOME: &str = "Interpréteur Langage IUT de Rodez, bienvenue !\n\
@@ -282,8 +282,10 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Instruction::Si(condition, target) => {
-                if self.holds(condition)? {
-                    self.jump(*target)?;
+                match self.eval(condition)? {
+                    Value::Bool(true) => self.jump(*target)?,
+                    Value::Bool(false) => {}
+                    _ => return Err(Error::new("la condition doit être un booléen")),
                 }
                 Ok(Outcome::Ok)
             }
@@ -299,13 +301,33 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             Expr::Neg(operand) => Value::Int(self.eval_int(operand)?.wrapping_neg()),
             Expr::Convert(conversion, operand) => convert(*conversion, self.eval(operand)?)?,
             Expr::Binary { op, left, right } => combine(*op, self.eval(left)?, self.eval(right)?)?,
+            Expr::Not(operand) => Value::Bool(!self.eval_bool(operand)?),
+            Expr::Compare { op, left, right } => {
+                Value::Bool(compare(*op, self.eval(left)?, self.eval(right)?)?)
+            }
+            // The right side is evaluated only when the left side does not
+            // decide.
+            Expr::Logic { op, left, right } => {
+                let left = self.eval_bool(left)?;
+                Value::Bool(match op {
+                    LogicOp::And => left && self.eval_bool(right)?,
+                    LogicOp::Or => left || self.eval_bool(right)?,
+                })
+            }
         })
+    }
+
+    fn eval_bool(&self, expr: &Expr) -> Result<bool, Error> {
+        match self.eval(expr)? {
+            Value::Bool(b) => Ok(b),
+            _ => Err(incompatible()),
+        }
     }
 
     fn eval_int(&self, expr: &Expr) -> Result<i32, Error> {
         match self.eval(expr)? {
             Value::Int(n) => Ok(n),
-            Value::Str(_) => Err(incompatible()),
+            _ => Err(incompatible()),
         }
     }
 
@@ -327,22 +349,6 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         };
         self.context.set(id, value);
         Ok(())
-    }
-
-    fn holds(&self, condition: &Condition) -> Result<bool, Error> {
-        let ordering = match (self.eval(&condition.left)?, self.eval(&condition.right)?) {
-            (Value::Int(a), Value::Int(b)) => a.cmp(&b),
-            (Value::Str(a), Value::Str(b)) => a.cmp(&b),
-            _ => return Err(incompatible()),
-        };
-        Ok(match condition.operator {
-            RelOperator::Lt => ordering.is_lt(),
-            RelOperator::Le => ordering.is_le(),
-            RelOperator::Gt => ordering.is_gt(),
-            RelOperator::Ge => ordering.is_ge(),
-            RelOperator::Eq => ordering.is_eq(),
-            RelOperator::Ne => ordering.is_ne(),
-        })
     }
 
     fn print(&mut self, text: &str) -> Result<(), Error> {
@@ -396,10 +402,33 @@ fn apply(operator: BinOp, left: i32, right: i32) -> Result<i32, Error> {
 fn combine(op: BinOp, left: Value, right: Value) -> Result<Value, Error> {
     match (op, left, right) {
         (op, Value::Int(a), Value::Int(b)) => Ok(Value::Int(apply(op, a, b)?)),
-        // A concatenation: an integer on either side becomes its text.
-        (BinOp::Add, a, b) => Value::string(format!("{a}{b}")),
+        // A concatenation: the other side becomes its text.
+        (BinOp::Add, a, b) if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) => {
+            Value::string(format!("{a}{b}"))
+        }
         _ => Err(incompatible()),
     }
+}
+
+/// A comparison: integers as numbers, strings in Unicode order, and
+/// booleans for equality only.
+fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
+    let ordering = match (left, right) {
+        (Value::Int(a), Value::Int(b)) => a.cmp(&b),
+        (Value::Str(a), Value::Str(b)) => a.cmp(&b),
+        (Value::Bool(a), Value::Bool(b)) if matches!(op, RelOperator::Eq | RelOperator::Ne) => {
+            a.cmp(&b)
+        }
+        _ => return Err(incompatible()),
+    };
+    Ok(match op {
+        RelOperator::Lt => ordering.is_lt(),
+        RelOperator::Le => ordering.is_le(),
+        RelOperator::Gt => ordering.is_gt(),
+        RelOperator::Ge => ordering.is_ge(),
+        RelOperator::Eq => ordering.is_eq(),
+        RelOperator::Ne => ordering.is_ne(),
+    })
 }
 
 fn incompatible() -> Error {
@@ -411,6 +440,9 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
     Ok(match (conversion, value) {
         (Conversion::TypeOf, Value::Int(_)) => Value::Str("entier".into()),
         (Conversion::TypeOf, Value::Str(_)) => Value::Str("chaine".into()),
+        (Conversion::TypeOf, Value::Bool(_)) => Value::Str("booleen".into()),
+        (Conversion::Int, Value::Bool(_)) => return Err(incompatible()),
+        (Conversion::Str, Value::Bool(b)) => Value::Str(bool_word(b).into()),
         (Conversion::Int, Value::Str(text)) => {
             let text = java::trim(&text);
             Value::Int(java::parse_int(text).ok_or_else(|| {
@@ -548,6 +580,69 @@ mod tests {
             "nok : « abc » ne peut pas être converti en entier\n\
              nok : « 99999999999 » ne peut pas être converti en entier\n"
         );
+    }
+
+    #[test]
+    fn booleans_print_and_compare() {
+        let (out, err) = run(
+            "affiche 2 > 1\nvar $m = 17 >= 18\naffiche \"majeur : \" + $m\naffiche typede vrai\n\
+             affiche chaine faux + \"!\"\naffiche vrai = (1 < 2)\naffiche \"a\" < \"b\"\n\
+             affiche \"vrai et faux\"\nvar $et = vrai <> faux\naffiche $et\ndefs\n",
+        );
+        assert_eq!(
+            out,
+            "vrai\nok\nmajeur : faux\nbooleen\nfaux!\nvrai\nvrai\nvrai et faux\nok\nvrai\n\
+             $et = vrai\n$m = faux\n"
+        );
+        assert_eq!(err, "");
+    }
+
+    #[test]
+    fn logic_is_lazy() {
+        let (out, err) =
+            run("affiche faux et 1 / 0 = 0\naffiche vrai ou $inconnu\naffiche vrai et 1 / 0 = 0\n");
+        assert_eq!(out, "faux\nvrai\n");
+        assert_eq!(err, "nok : division par 0\n");
+    }
+
+    #[test]
+    fn type_errors_with_booleans() {
+        for line in [
+            "vrai + 1",
+            "vrai < faux",
+            "non 1",
+            "1 et vrai",
+            "entier vrai",
+            "-vrai",
+            "faux ou 2",
+            "1 = \"1\"",
+            "vrai = 1",
+        ] {
+            let (out, err) = run(&format!("affiche {line}\n"));
+            assert_eq!(out, "", "{line}");
+            assert_eq!(
+                err, "nok : opérande invalide ou type incompatible\n",
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn si_is_strict() {
+        let (_, err) = run("var $n = 5\nsi $n vaen 10\n");
+        assert_eq!(err, "nok : la condition doit être un booléen\n");
+        let (out, err) = run("10 var $n = 5\n20 si $n vaen 10\n30 affiche \"jamais\"\nlance\n");
+        assert!(!out.contains("jamais"), "{out}");
+        assert!(
+            err.starts_with("nok : la condition doit être un booléen"),
+            "{err}"
+        );
+        let (out, err) = run(
+            "10 var $ok = non faux\n20 si $ok et 1 < 2 vaen 40\n30 affiche \"non\"\n\
+             40 affiche \"oui\"\nlance\n",
+        );
+        assert_eq!(err, "");
+        assert!(out.ends_with("oui\n") && !out.contains("non\n"), "{out}");
     }
 
     /// The original recurses at each jump and overflows its stack in long

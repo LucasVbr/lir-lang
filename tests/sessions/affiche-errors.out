@@ -22,10 +22,10 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : « $a😀 » n'est pas un opérande valide dans « $a😀 »
 ? nok : « $a_b » n'est pas un opérande valide dans « $a_b »
 ? nok : ligne vide
-? nok : affectation impossible avec la commande affiche
-? nok : affectation impossible avec la commande affiche
-? nok : affectation impossible avec la commande affiche
-? nok : affectation impossible avec la commande affiche
+? nok : la variable $a n'est pas définie
+? nok : la variable $a n'est pas définie
+? nok : « = » inattendu dans « = 2 »
+? nok : opérande invalide ou type incompatible
 ? nok : $aaaaaaaaaaaaaaaaaaaaaaaaaa produit un résultat inattendu
 ? nok : $aaaaaaaaaaaaaaaaaaaaaaaaaa produit un résultat inattendu
 ? Au revoir, à bientôt !

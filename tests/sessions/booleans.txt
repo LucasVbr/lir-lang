@@ -1,0 +1,63 @@
+## Booleans: vrai and faux, comparisons as expressions, et, ou, non, and a strict si.
+affiche vrai
+affiche 2 > 1
+var $age = 17
+var $majeur = $age >= 18
+affiche "majeur : " + $majeur
+affiche typede $majeur
+affiche chaine vrai + "!"
+affiche non $majeur
+affiche non ($age >= 18)
+affiche $age > 10 et $age < 20
+affiche $age < 10 ou $age > 15 et non $majeur
+affiche (1 < 2) = vrai
+affiche vrai <> faux
+## Reserved words are words of the language only outside strings and $ names.
+affiche "vrai et faux"
+var $et = "et"
+si $et = "et" vaen 10
+affiche $et
+## et and ou do not evaluate their right side when the left side decides.
+affiche faux et 1 / 0 = 0
+affiche vrai ou $inconnu
+affiche vrai et 1 / 0 = 0
+## Errors.
+affiche 1 < $age < 20
+affiche non $age >= 18
+affiche vrai + 1
+affiche vrai < faux
+affiche 1 et vrai
+affiche entier vrai
+affiche vrai et
+si $age vaen 10
+## A strict si stops the program at the line.
+10 var $n = 5
+20 si $n vaen 10
+30 affiche "jamais"
+lance
+debut
+## A loop on a boolean variable.
+10 var $i = 0
+20 var $fini = faux
+30 var $i += 1
+40 affiche $i
+50 si $i = 3 vaen 70
+60 si $i < 5 et non $fini vaen 30
+65 stop
+70 var $fini = vrai
+80 vaen 60
+lance
+## Parenthesised comparisons read back the same.
+debut
+10 var $b = ($a < 3) = vrai
+20 si non $b ou $a = 0 vaen 10
+liste
+sauve b.lir
+debut
+charge b.lir
+liste
+## entre still gives a string for vrai.
+entre $r
+vrai
+affiche typede $r
+defs

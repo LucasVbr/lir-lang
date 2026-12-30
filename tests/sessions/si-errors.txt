@@ -23,6 +23,7 @@ si
 si $x < 3
 si vaen 10
 si $x < 3 vaen 0
+## divergence: si takes any expression, a boolean when it runs (booleans)
 si $x vaen 10
 ## divergence: a variable never assigned is an error
 si $x < $s vaen 10

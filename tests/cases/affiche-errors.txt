@@ -1,7 +1,3 @@
-## Syntax errors, and which one is reported first. The port differs on an
-## `=` between quotes in an operand (README, "Differences"), not tested here.
-affiche a = 2
-affiche $a = "x"
-affiche = 2
-affiche "=" = 2
+## Syntax errors, and which one is reported first. LIR 2 compares with `=` in
+## affiche: those lines live in tests/sessions/affiche-errors.txt.
 affiche $aaaaaaaaaaaaaaaaaaaaaaaaaa

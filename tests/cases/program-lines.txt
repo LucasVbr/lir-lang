@@ -7,7 +7,6 @@
 0 affiche 5
 100000 affiche 5
 1x affiche 5
-0 affiche a = 1
 \u{661}\u{660} affiche 5
 10 fin
 10 Affiche 5

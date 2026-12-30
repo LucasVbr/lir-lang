@@ -27,6 +27,7 @@ affiche $a_b
 
 ## The session of tests/cases/affiche-errors.txt in LIR 2, every variable written with $.
 ## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
+## divergence: = compares in affiche, so these lines are expressions (booleans)
 affiche $a = 2
 affiche $a = "x"
 affiche = 2

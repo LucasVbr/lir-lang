@@ -6,7 +6,7 @@ import {allDemos} from '../src/demos.ts';
 import {pickLanguage} from '../src/i18n.ts';
 
 test('every demo is a LIR program, with a label in each language', () => {
-  assert.equal(allDemos.length, 9);
+  assert.equal(allDemos.length, 10);
   for (const {id, label, code} of allDemos) {
     assert.ok(label.en && label.fr, id);
     for (const line of code.split('\n').filter((l) => l.trim())) assert.match(line, /^\d+ \S/, `${id}: ${line}`);

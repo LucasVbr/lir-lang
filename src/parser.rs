@@ -3,8 +3,9 @@
 //! The line is cut by [`lex`]. Its first tokens say what it is: a label and
 //! an instruction, or a command typed at the prompt. The arguments of each
 //! keyword are then parsed with chumsky: expressions with its Pratt parser,
-//! where `* / %` bind tighter than `+ -`, all left-associative, and a sign
-//! right before an integer belongs to it (`-2147483648`, `+05`).
+//! where `* / %` bind tighter than `+ -`, then the comparisons, which do not
+//! chain, then `et`, then `ou`; and a sign right before an integer belongs to
+//! it (`-2147483648`, `+05`).
 //!
 //! A variable may hold an integer or a string, so type errors are found when
 //! the line runs.
@@ -12,10 +13,10 @@
 use std::ops::Range;
 
 use chumsky::error::RichReason;
-use chumsky::pratt::{infix, left};
+use chumsky::pratt::{infix, left, none};
 use chumsky::prelude::*;
 
-use crate::ast::{BinOp, Command, Condition, Conversion, Expr, Instruction, RelOperator};
+use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, RelOperator};
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
@@ -149,11 +150,6 @@ fn parse_instruction(
     let text = raw(line, arguments);
     match keyword {
         Keyword::Affiche => {
-            if arguments.iter().any(|(token, _)| *token == Token::Eq) {
-                return Err(Error::new(
-                    "affectation impossible avec la commande affiche",
-                ));
-            }
             if arguments.is_empty() {
                 return Ok(Instruction::Affiche(None));
             }
@@ -227,8 +223,8 @@ fn compound(token: &Token) -> Option<BinOp> {
     })
 }
 
-/// `si <expression> <oprel> <expression> vaen <label>`, cut at the last
-/// `vaen`: the condition is checked before the label.
+/// `si <expression> vaen <label>`, cut at the last `vaen`: the condition is
+/// checked before the label. Its type is checked when the line runs.
 fn parse_si(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
     let usage = || Error::new("usage si <expression_booléenne> vaen <étiquette>");
     let vaen = arguments
@@ -246,7 +242,7 @@ fn parse_si(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
     if label.is_empty() {
         return Err(usage());
     }
-    let condition = condition(line, &arguments[..vaen])?;
+    let condition = expression(line, &arguments[..vaen])?;
     let label = Label::parse(label)?;
     Ok(Instruction::Si(condition, label))
 }
@@ -324,9 +320,13 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                 .map(Expr::Literal)
                 .map_err(|e| Rich::custom(span, e.message()))
         });
+        let boolean = select! {
+            Token::Ident("vrai") => Expr::Literal(Value::Bool(true)),
+            Token::Ident("faux") => Expr::Literal(Value::Bool(false)),
+        };
         // A plain word is not a variable: its error suggests the `$`.
         let variable = select! {
-            Token::Ident(name) if Conversion::from_word(name).is_none() => Identifier::new(name),
+            Token::Ident(name) if !is_reserved(name) => Identifier::new(name),
             Token::StrIdent(name) => Identifier::new(name),
         }
         .try_map(|id, span| {
@@ -334,7 +334,7 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                 .map_err(|e| Rich::custom(span, e.message()))
         });
         let parenthesised = expr.delimited_by(just(Token::LParen), just(Token::RParen));
-        let atom = choice((integer, string, variable, parenthesised));
+        let atom = choice((integer, string, boolean, variable, parenthesised));
         let unary = recursive(|unary| {
             choice((
                 atom,
@@ -342,6 +342,9 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
                     .ignore_then(unary.clone())
                     .map(|e| Expr::Neg(Box::new(e))),
                 just(Token::Plus).ignore_then(unary.clone()),
+                just(Token::Ident("non"))
+                    .ignore_then(unary.clone())
+                    .map(|e| Expr::Not(Box::new(e))),
                 select! { Token::Ident(word) if Conversion::from_word(word).is_some() => word }
                     .then(unary)
                     .map(|(word, e)| {
@@ -351,20 +354,31 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
             ))
         });
         unary.pratt((
-            infix(left(2), just(Token::Star), |l, _, r, _| {
+            infix(left(5), just(Token::Star), |l, _, r, _| {
                 binary(BinOp::Mul, l, r)
             }),
-            infix(left(2), just(Token::Slash), |l, _, r, _| {
+            infix(left(5), just(Token::Slash), |l, _, r, _| {
                 binary(BinOp::Div, l, r)
             }),
-            infix(left(2), just(Token::Percent), |l, _, r, _| {
+            infix(left(5), just(Token::Percent), |l, _, r, _| {
                 binary(BinOp::Rem, l, r)
             }),
-            infix(left(1), just(Token::Plus), |l, _, r, _| {
+            infix(left(4), just(Token::Plus), |l, _, r, _| {
                 binary(BinOp::Add, l, r)
             }),
-            infix(left(1), just(Token::Minus), |l, _, r, _| {
+            infix(left(4), just(Token::Minus), |l, _, r, _| {
                 binary(BinOp::Sub, l, r)
+            }),
+            infix(none(3), relation(), |l, op, r, _| Expr::Compare {
+                op,
+                left: Box::new(l),
+                right: Box::new(r),
+            }),
+            infix(left(2), just(Token::Ident("et")), |l, _, r, _| {
+                logic(LogicOp::And, l, r)
+            }),
+            infix(left(1), just(Token::Ident("ou")), |l, _, r, _| {
+                logic(LogicOp::Or, l, r)
             }),
         ))
     })
@@ -376,6 +390,19 @@ fn binary(op: BinOp, left: Expr, right: Expr) -> Expr {
         left: Box::new(left),
         right: Box::new(right),
     }
+}
+
+fn logic(op: LogicOp, left: Expr, right: Expr) -> Expr {
+    Expr::Logic {
+        op,
+        left: Box::new(left),
+        right: Box::new(right),
+    }
+}
+
+/// The words an expression keeps for itself: they are never variables.
+fn is_reserved(word: &str) -> bool {
+    matches!(word, "vrai" | "faux" | "et" | "ou" | "non") || Conversion::from_word(word).is_some()
 }
 
 fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra<'t, 's>> + Clone {
@@ -401,38 +428,15 @@ fn expression(line: &str, tokens: &[Spanned]) -> Result<Expr, Error> {
     result
 }
 
-/// Parses a condition from its tokens.
-fn condition(line: &str, tokens: &[Spanned]) -> Result<Condition, Error> {
-    if !tokens.iter().any(|(t, _)| {
-        matches!(
-            t,
-            Token::Lt | Token::Le | Token::Gt | Token::Ge | Token::Eq | Token::Ne
-        )
-    }) {
-        return Err(Error::new("opérateur inconnu"));
-    }
-    precheck(line, tokens)?;
-    let kinds: Vec<Token> = tokens.iter().map(|(token, _)| token.clone()).collect();
-    let (left, operator, right) = expr_parser()
-        .then(relation())
-        .then(expr_parser())
-        .then_ignore(end())
-        .map(|((left, operator), right)| (left, operator, right))
-        .parse(&kinds[..])
-        .into_result()
-        .map_err(|errors| syntax_error(line, tokens, &errors))?;
-    Ok(Condition {
-        left,
-        operator,
-        right,
-    })
-}
-
-/// Refuses what the parser should not see: malformed words, and nesting
-/// deep enough to exhaust the stack.
+/// Refuses what the parser should not see: malformed words, nesting deep
+/// enough to exhaust the stack, and chained comparisons.
 fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
     let text = raw(line, tokens);
     let (mut depth, mut signs, mut operators) = (0usize, 0usize, 0usize);
+    // The comparisons met at each open parenthesis level since the last
+    // `et` or `ou`.
+    let mut comparisons = vec![0usize];
+    let mut previous: Option<&Token> = None;
     for (token, _) in tokens {
         match token {
             Token::Error(word) if word.starts_with('"') => {
@@ -446,18 +450,46 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
                     "« {word} » n'est pas un opérande valide dans « {text} »"
                 )));
             }
-            Token::LParen => depth += 1,
-            Token::RParen => depth = depth.saturating_sub(1),
+            Token::LParen => {
+                depth += 1;
+                comparisons.push(0);
+            }
+            Token::RParen => {
+                depth = depth.saturating_sub(1);
+                if comparisons.len() > 1 {
+                    comparisons.pop();
+                }
+            }
+            Token::Ident("et" | "ou") => *comparisons.last_mut().expect("never empty") = 0,
+            // Right after an operator, as in `==`, the parser reports a
+            // missing operand instead.
+            token if is_relation(token) && !previous.is_some_and(is_operator) => {
+                let count = comparisons.last_mut().expect("never empty");
+                *count += 1;
+                if *count > 1 {
+                    return Err(Error::new(format!(
+                        "comparaisons enchaînées dans « {text} » : reliez-les avec et"
+                    )));
+                }
+            }
             _ => {}
         }
+        previous = Some(token);
         signs = if is_prefix(token) { signs + 1 } else { 0 };
         if depth > MAX_DEPTH || signs > MAX_DEPTH {
             return Err(Error::new(TOO_DEEP));
         }
-        if matches!(
-            token,
-            Token::Plus | Token::Minus | Token::Star | Token::Slash | Token::Percent
-        ) {
+        if is_relation(token)
+            || matches!(
+                token,
+                Token::Plus
+                    | Token::Minus
+                    | Token::Star
+                    | Token::Slash
+                    | Token::Percent
+                    | Token::Ident("et" | "ou")
+            )
+        {
             operators += 1;
             if operators > MAX_OPERATORS {
                 return Err(Error::new(TOO_LONG));
@@ -500,6 +532,7 @@ fn syntax_error(line: &str, tokens: &[Spanned], errors: &[Rich<Token>]) -> Error
 
 fn is_operator(token: &Token) -> bool {
     is_prefix(token)
+        || is_relation(token)
         || matches!(
             token,
             Token::Plus
@@ -507,21 +540,23 @@ fn is_operator(token: &Token) -> bool {
                 | Token::Star
                 | Token::Slash
                 | Token::Percent
-                | Token::Eq
-                | Token::Ne
-                | Token::Lt
-                | Token::Le
-                | Token::Gt
-                | Token::Ge
                 | Token::LParen
+                | Token::Ident("et" | "ou")
         )
+}
+
+fn is_relation(token: &Token) -> bool {
+    matches!(
+        token,
+        Token::Lt | Token::Le | Token::Gt | Token::Ge | Token::Eq | Token::Ne
+    )
 }
 
 /// A token that may start a unary operation, which recurses.
 fn is_prefix(token: &Token) -> bool {
     match token {
         Token::Plus | Token::Minus => true,
-        Token::Ident(word) => Conversion::from_word(word).is_some(),
+        Token::Ident(word) => *word == "non" || Conversion::from_word(word).is_some(),
         _ => false,
     }
 }
@@ -681,10 +716,7 @@ mod tests {
             Ok("Charge(\"examples/a b.lir\")".into())
         );
         same("affiche");
-        assert_eq!(
-            error("affiche $a = 1"),
-            "affectation impossible avec la commande affiche"
-        );
+        same("affiche $a = 1");
         assert_eq!(error("Affiche 1"), "mot clé inconnu");
         assert_eq!(error("\"a\""), "mot clé inconnu");
     }
@@ -737,7 +769,7 @@ mod tests {
             error("si $a == $b vaen 10"),
             "opérande attendu après « = » dans « $a == $b »"
         );
-        assert_eq!(error("si $a vaen 10"), "opérateur inconnu");
+        same("si $a vaen 10");
         assert_eq!(
             error(r#"affiche "a"b""#),
             r#"guillemet fermant attendu dans « "a"b" » (un guillemet dans une chaîne s'écrit \")"#
@@ -764,8 +796,51 @@ mod tests {
         assert!(parse(&long).is_ok());
         let too_long = format!("affiche {}1", "1 + ".repeat(2500));
         assert_eq!(error(&too_long), "expression trop longue");
+        // The binary parses on its main thread, whose stack is 8 MiB; the
+        // 2 MiB of a test thread are too few for 200 levels in a debug build.
         let ok = format!("affiche {}1{}", "(".repeat(200), ")".repeat(200));
-        assert!(parse(&ok).is_ok());
+        let parsed = std::thread::Builder::new()
+            .stack_size(8 << 20)
+            .spawn(move || parse(&ok).is_ok())
+            .unwrap()
+            .join()
+            .unwrap();
+        assert!(parsed);
+        let nots = format!("affiche {}vrai", "non ".repeat(300));
+        assert_eq!(error(&nots), "expression trop imbriquée");
+    }
+
+    #[test]
+    fn booleans() {
+        same("var $m = $age >= 18");
+        same("si $a > 0 et $b > 0 ou $c vaen 50");
+        same("si $majeur vaen 100");
+        same("affiche $a = 3");
+        same("affiche non ($age >= 18)");
+        same("var $b = ($a < 3) = vrai");
+        same("var $et = vrai");
+        same("si $s = \"et\" vaen 10");
+        same("affiche vrai et (faux ou vrai)");
+        assert_eq!(
+            parse("affiche non $a>=18"),
+            Ok("affiche non $a >= 18".into())
+        );
+        assert_eq!(
+            error("affiche 1 < $x < 5"),
+            "comparaisons enchaînées dans « 1 < $x < 5 » : reliez-les avec et"
+        );
+        assert_eq!(
+            error("si 1 < $x <= 5 vaen 10"),
+            "comparaisons enchaînées dans « 1 < $x <= 5 » : reliez-les avec et"
+        );
+        assert_eq!(
+            error("affiche vrai et"),
+            "opérande attendu après « et » dans « vrai et »"
+        );
+        assert_eq!(
+            error("si vrai"),
+            "usage si <expression_booléenne> vaen <étiquette>"
+        );
     }
 
     #[test]

@@ -1,0 +1,60 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? vrai
+? vrai
+? ok
+? ok
+? majeur : faux
+? booleen
+? vrai!
+? vrai
+? vrai
+? vrai
+? vrai
+? vrai
+? vrai
+? vrai et faux
+? ok
+? nok : vaen impossible car l'étiquette 10 ne correspond à aucune instruction
+? et
+? faux
+? vrai
+? nok : division par 0
+? nok : comparaisons enchaînées dans « 1 < $age < 20 » : reliez-les avec et
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande attendu après « et » dans « vrai et »
+? nok : la condition doit être un booléen
+? ok
+? ok
+? ok
+? nok : la condition doit être un booléen
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? 123
+? ok
+? ok
+? ok
+? 10 var $b = ($a < 3) = vrai
+20 si non $b ou $a = 0 vaen 10
+? ok
+? ok
+? ok
+? 10 var $b = ($a < 3) = vrai
+20 si non $b ou $a = 0 vaen 10
+? ok
+? chaine
+? $r = "vrai"
+? Au revoir, à bientôt !
