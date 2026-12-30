@@ -1,0 +1,20 @@
+## defs lists the variables, sorted by name; debut forgets them and the program.
+defs
+var x = 5
+var $nom = "LIR"
+var a2 = -3
+var Z = 1
+var é = 2
+var $vide = $inconnu
+var $q = "a\"b"
+defs
+defs x
+defs \u{2003}
+debut x
+10 affiche x
+10 defs
+10 debut
+debut
+defs
+affiche x
+debut

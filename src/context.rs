@@ -24,4 +24,19 @@ impl Context {
     pub fn set(&mut self, id: &Identifier, value: Value) {
         self.variables.insert(id.name().to_owned(), value);
     }
+
+    pub fn clear(&mut self) {
+        self.variables.clear();
+    }
+
+    /// The listing of `defs`: one `name = value` line per variable.
+    pub fn listing(&self) -> String {
+        if self.variables.is_empty() {
+            return "aucune variable n'est définie\n".to_owned();
+        }
+        self.variables
+            .iter()
+            .map(|(name, value)| format!("{name} = {}\n", value.literal()))
+            .collect()
+    }
 }

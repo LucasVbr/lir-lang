@@ -46,6 +46,8 @@ pub fn split_at_space(s: &str) -> (&str, &str) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Keyword {
     Affiche,
+    Debut,
+    Defs,
     Fin,
     Var,
 }
@@ -54,7 +56,7 @@ impl Keyword {
     pub fn is_instruction(self) -> bool {
         match self {
             Keyword::Affiche | Keyword::Var => true,
-            Keyword::Fin => false,
+            Keyword::Debut | Keyword::Defs | Keyword::Fin => false,
         }
     }
 }
@@ -64,6 +66,8 @@ pub fn command_keyword(word: &str) -> Result<Keyword, Error> {
     let key = class_name_suffix(word)?;
     match key.as_str() {
         "affiche" => Ok(Keyword::Affiche),
+        "debut" => Ok(Keyword::Debut),
+        "defs" => Ok(Keyword::Defs),
         "fin" => Ok(Keyword::Fin),
         "var" => Ok(Keyword::Var),
         _ => Err(unknown()),

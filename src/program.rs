@@ -38,6 +38,10 @@ impl Program {
     pub fn insert(&mut self, label: Label, instruction: Instruction) {
         self.lines.insert(label, instruction);
     }
+
+    pub fn clear(&mut self) {
+        self.lines.clear();
+    }
 }
 
 #[cfg(test)]
