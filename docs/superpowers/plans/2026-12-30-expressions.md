@@ -592,6 +592,14 @@ This is part of PR B, with Tasks 6 and 7.
     `tests/reference.rs`;
   - rewrite `examples/` and `playground/demos/` in LIR 2.
 
+Also in 7b (second amendment):
+- `typede`, `entier` and `chaine`, as prefix operators in `expr_parser`, at
+  unary level;
+- the AST gets `Expr::Convert(Conversion, Box<Expr>)`, with
+  `Conversion::{TypeOf, Int, Str}`;
+- tests in `parser` (printing, binding, a missing operand) and in
+  `tests/sessions/variables.txt` (values and the conversion error).
+
 ### Task 8: Guide
 
 **Files:**

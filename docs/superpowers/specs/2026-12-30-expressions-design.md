@@ -252,3 +252,20 @@ disagree.
   - `examples/` and the playground's demos are rewritten in LIR 2;
   - the reference test gets the LIR 1 examples from
     `tests/fixtures/examples-lir1/`, since the jar can only run LIR 1.
+
+## Amendment, 2026-12-30: `typede`, `entier` and `chaine`
+
+The owner decided this during the implementation. These are three prefix
+operators in expressions, which bind as tightly as unary minus, so that
+`entier $s + 1` is `(entier $s) + 1`. They are words that cannot be
+variables, since variables start with `$`.
+
+| Operator | On an integer | On a string |
+|---|---|---|
+| `typede x` | `"entier"` | `"chaine"` |
+| `entier x` | the same integer | the trimmed text read by `java::parse_int`, or `« abc » ne peut pas être converti en entier` |
+| `chaine x` | its decimal text | the same string |
+
+- They print back as written, with parentheses around a binary operand:
+  `entier ($a + "1")`.
+- Example: `si typede $x = "entier" vaen 50`.
