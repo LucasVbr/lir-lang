@@ -1,0 +1,7 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? nok : « = » inattendu dans « "x" = "y" »
+? nok : « = » inattendu dans « 1 = 2 »
+? nok : usage var <identificateur> = <expression>
+? Au revoir, à bientôt !

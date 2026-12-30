@@ -2,14 +2,13 @@
 
 use std::io::{self, BufRead, Write};
 
-use crate::ast::{Command, Condition, Expr, Instruction, IntOperator, Operand, RelOperator};
+use crate::ast::{BinOp, Command, Condition, Expr, Instruction, RelOperator};
 use crate::context::Context;
 use crate::error::Error;
 use crate::files::{Disk, Files};
 use crate::input::LineReader;
 use crate::java;
-use crate::lexer::{self, Line};
-use crate::parser;
+use crate::parser::{self, Parsed};
 use crate::program::{Label, Program};
 use crate::value::{Identifier, Value};
 
@@ -73,11 +72,14 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 // The original crashes here; ending quietly is kinder.
                 return Ok(());
             };
-            let line = lexer::split_line(&line);
-            let result = match line.label {
-                Some(label) => self.edit_program(label, &line),
-                None => self.execute_line(&line),
-            };
+            let result = parser::parse_line(&line).and_then(|parsed| match parsed {
+                Parsed::Line(label, instruction) => {
+                    self.program.insert(label, instruction);
+                    self.print("ok\n")?;
+                    Ok(Outcome::Continue)
+                }
+                Parsed::Command(command) => self.execute_line(&command),
+            });
             match result {
                 Ok(Outcome::Quit) => return self.out.flush(),
                 Ok(Outcome::Ok | Outcome::Continue) => {}
@@ -112,27 +114,17 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         self.err.flush()
     }
 
-    /// Adds a line to the program. The keyword is checked first, then the
-    /// arguments, then the label.
-    fn edit_program(&mut self, label: &str, line: &Line) -> Result<Outcome, Error> {
-        let keyword = lexer::instruction_keyword(line.keyword)?;
-        let instruction = parser::parse_instruction(keyword, line.arguments)?;
-        let label = Label::parse(label)?;
-        self.program.insert(label, instruction);
-        self.print("ok\n")?;
-        Ok(Outcome::Continue)
-    }
-
-    fn execute_line(&mut self, line: &Line) -> Result<Outcome, Error> {
-        let keyword = lexer::command_keyword(line.keyword)?;
-        let command = parser::parse_command(keyword, line.arguments)?;
-        let outcome = self.execute_command(&command)?;
+    fn execute_line(&mut self, command: &Command) -> Result<Outcome, Error> {
+        let outcome = self.execute_command(command)?;
         if let Outcome::Ok = outcome {
             self.print("ok\n")?;
         }
         // The original ends the line after `lance` and after an `affiche`
         // with arguments, which print without a line break.
-        if line.keyword == "lance" || line.keyword == "affiche" && !java::is_blank(line.arguments) {
+        if matches!(
+            command,
+            Command::Lance(_) | Command::Instruction(Instruction::Affiche(Some(_)))
+        ) {
             self.print("\n")?;
         }
         Ok(outcome)
@@ -202,16 +194,12 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 continue;
             }
             count += 1;
-            let mut parts = line.splitn(3, ' ');
-            let (Some(label), Some(keyword)) = (parts.next(), parts.next()) else {
+            // A line without a space cannot hold a label and a keyword.
+            if !line.contains(' ') {
                 self.program.clear();
                 return Err(Error::new(format!("{line} n'est pas une ligne valide")));
-            };
-            let arguments = parts.next().unwrap_or("");
-            let parsed = lexer::instruction_keyword(keyword)
-                .and_then(|keyword| parser::parse_instruction(keyword, arguments))
-                .and_then(|instruction| Ok((Label::parse(label)?, instruction)));
-            match parsed {
+            }
+            match parser::parse_program_line(line) {
                 Ok((label, instruction)) => self.program.insert(label, instruction),
                 Err(_) => {
                     self.program.clear();
@@ -258,12 +246,13 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Continue)
             }
             Instruction::Affiche(Some(expr)) => {
-                let value = self.evaluate(expr)?;
+                let value = self.eval(expr)?;
                 self.print(&value.to_string())?;
                 Ok(Outcome::Continue)
             }
-            Instruction::Var(expr) => {
-                self.evaluate(expr)?;
+            Instruction::Var(target, expr) => {
+                let value = self.eval(expr)?;
+                self.context.set(target, value);
                 Ok(Outcome::Ok)
             }
             Instruction::Stop => {
@@ -287,7 +276,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Instruction::Si(condition, target) => {
-                if self.holds(condition) {
+                if self.holds(condition)? {
                     self.jump(*target)?;
                 }
                 Ok(Outcome::Ok)
@@ -295,36 +284,26 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         }
     }
 
-    fn evaluate(&mut self, expr: &Expr) -> Result<Value, Error> {
-        let (target, value) = match expr {
-            Expr::Int {
-                target,
-                left,
-                operation,
-            } => {
-                let left = self.int_operand(left);
-                let value = match operation {
-                    None => left,
-                    Some((operator, right)) => apply(*operator, left, self.int_operand(right))?,
-                };
-                (target, Value::Int(value))
-            }
-            Expr::Str {
-                target,
-                left,
-                right,
-            } => {
-                let mut value = self.string_operand(left);
-                if let Some(right) = right {
-                    value.push_str(&self.string_operand(right));
-                }
-                (target, Value::string(value)?)
-            }
-        };
-        if let Some(target) = target {
-            self.context.set(target, value.clone());
+    /// The value of an expression. Its types were checked when it was
+    /// parsed.
+    fn eval(&self, expr: &Expr) -> Result<Value, Error> {
+        Ok(match expr {
+            Expr::Literal(value) => value.clone(),
+            Expr::Variable(id) => self.context.get(id),
+            Expr::Neg(operand) => Value::Int(self.eval_int(operand)?.wrapping_neg()),
+            Expr::Binary { op, left, right } => match (self.eval(left)?, self.eval(right)?) {
+                (Value::Int(a), Value::Int(b)) => Value::Int(apply(*op, a, b)?),
+                (Value::Str(a), Value::Str(b)) => Value::string(a + &b)?,
+                _ => unreachable!("types are checked when parsed"),
+            },
+        })
+    }
+
+    fn eval_int(&self, expr: &Expr) -> Result<i32, Error> {
+        match self.eval(expr)? {
+            Value::Int(n) => Ok(n),
+            Value::Str(_) => unreachable!("types are checked when parsed"),
         }
-        Ok(value)
     }
 
     /// `entre`: reads the next line of input. An integer is trimmed first; a
@@ -348,44 +327,20 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         Ok(())
     }
 
-    fn holds(&self, condition: &Condition) -> bool {
-        let ordering = match (
-            self.operand(&condition.left),
-            self.operand(&condition.right),
-        ) {
+    fn holds(&self, condition: &Condition) -> Result<bool, Error> {
+        let ordering = match (self.eval(&condition.left)?, self.eval(&condition.right)?) {
             (Value::Int(a), Value::Int(b)) => a.cmp(&b),
             (Value::Str(a), Value::Str(b)) => a.cmp(&b),
             _ => unreachable!("a condition compares values of one type"),
         };
-        match condition.operator {
+        Ok(match condition.operator {
             RelOperator::Lt => ordering.is_lt(),
             RelOperator::Le => ordering.is_le(),
             RelOperator::Gt => ordering.is_gt(),
             RelOperator::Ge => ordering.is_ge(),
             RelOperator::Eq => ordering.is_eq(),
             RelOperator::Ne => ordering.is_ne(),
-        }
-    }
-
-    fn operand(&self, operand: &Operand) -> Value {
-        match operand {
-            Operand::Literal(value) => value.clone(),
-            Operand::Variable(id) => self.context.get(id),
-        }
-    }
-
-    fn int_operand(&self, operand: &Operand) -> i32 {
-        match self.operand(operand) {
-            Value::Int(n) => n,
-            Value::Str(_) => unreachable!("an integer operand holds an integer"),
-        }
-    }
-
-    fn string_operand(&self, operand: &Operand) -> String {
-        match self.operand(operand) {
-            Value::Str(s) => s,
-            Value::Int(_) => unreachable!("a string operand holds a string"),
-        }
+        })
     }
 
     fn print(&mut self, text: &str) -> Result<(), Error> {
@@ -422,16 +377,16 @@ fn file_lines(text: &str) -> Vec<&str> {
 
 /// Integer arithmetic as in Java: wrapping on overflow, division truncated
 /// toward zero.
-fn apply(operator: IntOperator, left: i32, right: i32) -> Result<i32, Error> {
+fn apply(operator: BinOp, left: i32, right: i32) -> Result<i32, Error> {
     let division_by_zero = || Error::new("division par 0");
     Ok(match operator {
-        IntOperator::Add => left.wrapping_add(right),
-        IntOperator::Sub => left.wrapping_sub(right),
-        IntOperator::Mul => left.wrapping_mul(right),
-        IntOperator::Div if right == 0 => return Err(division_by_zero()),
-        IntOperator::Div => left.wrapping_div(right),
-        IntOperator::Rem if right == 0 => return Err(division_by_zero()),
-        IntOperator::Rem => left.wrapping_rem(right),
+        BinOp::Add => left.wrapping_add(right),
+        BinOp::Sub => left.wrapping_sub(right),
+        BinOp::Mul => left.wrapping_mul(right),
+        BinOp::Div if right == 0 => return Err(division_by_zero()),
+        BinOp::Div => left.wrapping_div(right),
+        BinOp::Rem if right == 0 => return Err(division_by_zero()),
+        BinOp::Rem => left.wrapping_rem(right),
     })
 }
 
@@ -441,16 +396,13 @@ mod tests {
 
     #[test]
     fn arithmetic_is_java_int_arithmetic() {
-        assert_eq!(apply(IntOperator::Add, i32::MAX, 1), Ok(i32::MIN));
-        assert_eq!(apply(IntOperator::Mul, 65536, 65536), Ok(0));
-        assert_eq!(apply(IntOperator::Div, -7, 2), Ok(-3));
-        assert_eq!(apply(IntOperator::Rem, -7, 2), Ok(-1));
-        assert_eq!(apply(IntOperator::Div, i32::MIN, -1), Ok(i32::MIN));
-        assert_eq!(apply(IntOperator::Rem, i32::MIN, -1), Ok(0));
-        assert_eq!(
-            apply(IntOperator::Rem, 1, 0),
-            Err(Error::new("division par 0"))
-        );
+        assert_eq!(apply(BinOp::Add, i32::MAX, 1), Ok(i32::MIN));
+        assert_eq!(apply(BinOp::Mul, 65536, 65536), Ok(0));
+        assert_eq!(apply(BinOp::Div, -7, 2), Ok(-3));
+        assert_eq!(apply(BinOp::Rem, -7, 2), Ok(-1));
+        assert_eq!(apply(BinOp::Div, i32::MIN, -1), Ok(i32::MIN));
+        assert_eq!(apply(BinOp::Rem, i32::MIN, -1), Ok(0));
+        assert_eq!(apply(BinOp::Rem, 1, 0), Err(Error::new("division par 0")));
     }
 
     fn session(input: &str) -> (String, String) {
@@ -475,7 +427,7 @@ mod tests {
     fn var_assigns_and_says_ok() {
         let (out, err) = session("var x = 6 * 7\nvar $s = \"x=\"\naffiche $s + x\nfin\n");
         assert_eq!(out, format!("{WELCOME}\n? ok\n? ok\n? ? {GOODBYE}\n"));
-        assert_eq!(err, "nok : x n'est pas un identificateur de chaine\n");
+        assert_eq!(err, "nok : opérande invalide ou type incompatible\n");
         let (out, _) = session("var x = 6 * 7\nvar $s = \"x=\"\naffiche $s\naffiche x\nfin\n");
         assert_eq!(
             out,

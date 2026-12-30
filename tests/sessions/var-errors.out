@@ -1,0 +1,21 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? nok : une expression ne peut être vide
+? nok : « = » inattendu dans « = 3 »
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : usage var <identificateur> = <expression>
+? nok : usage var <identificateur> = <expression>
+? nok : usage var <identificateur> = <expression>
+? nok : « 2147483648 » dépasse les limites d'un entier
+? nok : opérande attendu après « + » dans « 5 + »
+? ok
+? nok : « b » inattendu dans « a b »
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? Au revoir, à bientôt !

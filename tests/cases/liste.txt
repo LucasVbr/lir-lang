@@ -6,7 +6,6 @@ liste
 40 affiche 5--3
 50 var x=x+1
 60 var $s   =   "a"+$b
-70 var "a" = "b"
 80 affiche \u{661}\u{662} % -0
 90 stop
 100 var $t = $u

@@ -1,0 +1,20 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? nok : usage si <expression_booléenne> vaen <étiquette>
+? nok : opérande attendu après « = » dans « x == 3 »
+? nok : opérande attendu après « = » dans « x =< 3 »
+? nok : opérande attendu après « > » dans « x >< 3 »
+? nok : opérande attendu après « < » dans « x < > 3 »
+? nok : opérande attendu après « < » dans « x << 3 »
+? nok : « < » inattendu dans « < 3 »
+? nok : « = » inattendu dans « = 3 »
+? nok : opérande attendu après « < » dans « x < »
+? nok : opérande attendu après « < » dans « x < »
+? nok : « 2x » n'est pas un opérande valide dans « 2x < 3 »
+? nok : « 2147483648 » dépasse les limites d'un entier
+? nok : « b » inattendu dans « $a b = $c »
+? nok : « = » inattendu dans « a = b = c »
+? nok : usage si <expression_booléenne> vaen <étiquette>
+? nok : opérande attendu après « = » dans « x == 3 »
+? Au revoir, à bientôt !

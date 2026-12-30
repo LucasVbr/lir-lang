@@ -1,83 +1,186 @@
-//! Syntax analysis: builds the syntax tree from the tokens of a keyword's
-//! arguments.
+//! Syntax analysis of a whole line.
 //!
-//! ```text
-//! expression := [target "="] operand [operator operand]
-//! ```
+//! The line is cut by [`lex`]. Its first tokens say what it is: a label and
+//! an instruction, or a command typed at the prompt. The arguments of each
+//! keyword are then parsed with chumsky: expressions with its Pratt parser,
+//! where `* / %` bind tighter than `+ -`, all left-associative, and a sign
+//! right before an integer belongs to it (`-2147483648`, `+05`).
 //!
-//! An expression has at most one operator, so there is no precedence. The
-//! tokens locate the operator and the assignment; each operand is then
-//! checked as one piece of text, as the original does, so that an invalid
-//! operand (`2x`, `5 5`, `"abc`) gets the original's message. The right
-//! operand is checked before the left one, as in the original.
+//! Type errors are found here, from the type of each variable (`$` or not),
+//! so that a wrong line is refused when it is typed or loaded.
 
-use crate::ast::{Command, Condition, Expr, Instruction, IntOperator, Operand, RelOperator};
+use std::ops::Range;
+
+use chumsky::error::RichReason;
+use chumsky::pratt::{infix, left};
+use chumsky::prelude::*;
+
+use crate::ast::{BinOp, Command, Condition, Expr, Instruction, RelOperator, Type};
 use crate::error::Error;
 use crate::java;
-use crate::lexer::{self, Keyword, Spanned, Token};
+use crate::lexer::{keyword, lex, Keyword, Token};
 use crate::program::Label;
-use crate::value::{self, Identifier, Value};
+use crate::value::{Identifier, Value};
 
-/// Parses what is typed at the prompt after a keyword.
-pub fn parse_command(keyword: Keyword, arguments: &str) -> Result<Command, Error> {
+/// What a line typed at the prompt is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Parsed {
+    /// To run at once.
+    Command(Command),
+    /// To add to the program.
+    Line(Label, Instruction),
+}
+
+type Spanned<'s> = (Token<'s>, Range<usize>);
+
+const EMPTY_EXPRESSION: &str = "une expression ne peut être vide";
+const INCOMPATIBLE: &str = "opérande invalide ou type incompatible";
+const TOO_DEEP: &str = "expression trop imbriquée";
+const TOO_LONG: &str = "expression trop longue";
+
+/// How deep parentheses and signs may nest.
+const MAX_DEPTH: usize = 200;
+
+/// How many operators an expression may hold. Printing, checking and
+/// evaluating a tree are recursive, so its depth must stay bounded.
+const MAX_OPERATORS: usize = 500;
+
+/// Parses a line typed at the prompt.
+pub fn parse_line(line: &str) -> Result<Parsed, Error> {
+    let tokens = lex(line);
+    let Some((first, span)) = tokens.first() else {
+        return Err(Error::new("ligne vide"));
+    };
+    let starts_with_digit = match first {
+        Token::Int(_) => true,
+        Token::Error(word) => word.chars().next().is_some_and(java::is_digit),
+        _ => false,
+    };
+    if starts_with_digit {
+        let label = &line[span.clone()];
+        let (keyword, arguments) = split_keyword(line, &tokens[1..])?;
+        if !keyword.is_instruction() {
+            return Err(unknown_keyword());
+        }
+        let instruction = parse_instruction(keyword, line, arguments)?;
+        let label = Label::parse(label)?;
+        return Ok(Parsed::Line(label, instruction));
+    }
+    let (keyword, arguments) = split_keyword(line, &tokens)?;
+    parse_command(keyword, line, arguments).map(Parsed::Command)
+}
+
+/// Parses a line of a program file: it must have a label.
+pub fn parse_program_line(line: &str) -> Result<(Label, Instruction), Error> {
+    match parse_line(line)? {
+        Parsed::Line(label, instruction) => Ok((label, instruction)),
+        Parsed::Command(_) => Err(Error::new(format!("{line} n'est pas une ligne valide"))),
+    }
+}
+
+/// The keyword at the start of `tokens`, and the tokens after it.
+fn split_keyword<'t, 's>(
+    _line: &str,
+    tokens: &'t [Spanned<'s>],
+) -> Result<(Keyword, &'t [Spanned<'s>]), Error> {
+    match tokens.first() {
+        None => Err(Error::new("ligne vide")),
+        Some((Token::Ident(word), _)) => {
+            let keyword = keyword(word).ok_or_else(unknown_keyword)?;
+            Ok((keyword, &tokens[1..]))
+        }
+        Some(_) => Err(unknown_keyword()),
+    }
+}
+
+fn unknown_keyword() -> Error {
+    Error::new("mot clé inconnu")
+}
+
+/// The text of some tokens, from the first to the last.
+fn raw<'l>(line: &'l str, tokens: &[Spanned]) -> &'l str {
+    match (tokens.first(), tokens.last()) {
+        (Some((_, first)), Some((_, last))) => &line[first.start..last.end],
+        _ => "",
+    }
+}
+
+/// Parses the arguments of a command typed at the prompt.
+fn parse_command(keyword: Keyword, line: &str, arguments: &[Spanned]) -> Result<Command, Error> {
+    let text = raw(line, arguments);
     match keyword {
         Keyword::Debut => {
-            no_arguments(arguments, "la commande debut n'a pas d'arguments")?;
+            no_arguments(text, "la commande debut n'a pas d'arguments")?;
             Ok(Command::Debut)
         }
         Keyword::Defs => {
-            no_arguments(arguments, "la commande defs n'a pas d'arguments")?;
+            no_arguments(text, "la commande defs n'a pas d'arguments")?;
             Ok(Command::Defs)
         }
         Keyword::Fin => {
-            no_arguments(arguments, "la commande fin n'a pas d'arguments")?;
+            no_arguments(text, "la commande fin n'a pas d'arguments")?;
             Ok(Command::Fin)
         }
-        Keyword::Lance if java::is_blank(arguments) => Ok(Command::Lance(None)),
-        Keyword::Lance => Label::parse(arguments).map(|label| Command::Lance(Some(label))),
-        Keyword::Liste => parse_liste(arguments),
-        Keyword::Efface => parse_efface(arguments),
+        Keyword::Lance if text.is_empty() => Ok(Command::Lance(None)),
+        Keyword::Lance => Label::parse(text).map(|label| Command::Lance(Some(label))),
+        Keyword::Liste => parse_liste(text),
+        Keyword::Efface => parse_efface(text),
         Keyword::Charge => {
-            let path = java::trim(arguments);
-            if java::is_blank(arguments) || !path.ends_with(".lir") {
-                return Err(Error::new(format!(
-                    "\t{arguments} n'est pas un chemin valide"
-                )));
+            if text.is_empty() || !text.ends_with(".lir") {
+                return Err(Error::new(format!("\t{text} n'est pas un chemin valide")));
             }
-            Ok(Command::Charge(path.to_owned()))
+            Ok(Command::Charge(text.to_owned()))
         }
         Keyword::Sauve => {
-            let path = java::trim(arguments);
-            if java::is_blank(path) || !path.ends_with(".lir") {
+            if text.is_empty() || !text.ends_with(".lir") {
                 return Err(Error::new("usage sauve <chemin_et_nom_du_fichier>.lir"));
             }
-            Ok(Command::Sauve(path.to_owned()))
+            Ok(Command::Sauve(text.to_owned()))
         }
-        _ => parse_instruction(keyword, arguments).map(Command::Instruction),
+        _ => parse_instruction(keyword, line, arguments).map(Command::Instruction),
     }
 }
 
 /// Parses the arguments of an instruction.
-pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instruction, Error> {
+fn parse_instruction(
+    keyword: Keyword,
+    line: &str,
+    arguments: &[Spanned],
+) -> Result<Instruction, Error> {
+    let text = raw(line, arguments);
     match keyword {
-        Keyword::Affiche => parse_affiche(arguments),
-        Keyword::Var => parse_var(arguments),
+        Keyword::Affiche => {
+            if arguments.iter().any(|(token, _)| *token == Token::Eq) {
+                return Err(Error::new(
+                    "affectation impossible avec la commande affiche",
+                ));
+            }
+            if arguments.is_empty() {
+                return Ok(Instruction::Affiche(None));
+            }
+            let expr = expression(line, arguments)?;
+            check(&expr)?;
+            Ok(Instruction::Affiche(Some(expr)))
+        }
+        Keyword::Var => parse_var(line, arguments),
         Keyword::Stop => {
-            no_arguments(arguments, "l'instruction stop n'a pas d'arguments")?;
+            no_arguments(text, "l'instruction stop n'a pas d'arguments")?;
             Ok(Instruction::Stop)
         }
-        Keyword::Vaen if java::is_blank(arguments) => Err(Error::new("usage vaen <étiquette>")),
-        Keyword::Vaen => Label::parse(arguments).map(Instruction::Vaen),
-        Keyword::Si => parse_si(arguments),
-        Keyword::Entre => parse_entre(arguments),
-        Keyword::Procedure if java::is_blank(arguments) => {
-            Err(Error::new("usage procedure <étiquette>"))
-        }
-        Keyword::Procedure => Label::parse(arguments).map(Instruction::Procedure),
         Keyword::Retour => {
-            no_arguments(arguments, "l'instruction retour n'a pas d'arguments")?;
+            no_arguments(text, "l'instruction retour n'a pas d'arguments")?;
             Ok(Instruction::Retour)
         }
+        Keyword::Vaen if text.is_empty() => Err(Error::new("usage vaen <étiquette>")),
+        Keyword::Vaen => Label::parse(text).map(Instruction::Vaen),
+        Keyword::Procedure if text.is_empty() => Err(Error::new("usage procedure <étiquette>")),
+        Keyword::Procedure => Label::parse(text).map(Instruction::Procedure),
+        Keyword::Entre => match arguments {
+            [(Token::Ident(name), _)] => Identifier::int(name).map(Instruction::Entre),
+            [(Token::StrIdent(name), _)] => Identifier::string(name).map(Instruction::Entre),
+            _ => Err(Error::new("usage entre <identificateur>")),
+        },
+        Keyword::Si => parse_si(line, arguments),
         Keyword::Charge
         | Keyword::Debut
         | Keyword::Defs
@@ -85,21 +188,76 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
         | Keyword::Fin
         | Keyword::Lance
         | Keyword::Liste
-        | Keyword::Sauve => {
-            unreachable!("{keyword:?} is not an instruction")
-        }
+        | Keyword::Sauve => Err(unknown_keyword()),
     }
 }
 
-/// `liste`, or `liste <start>:<end>` with start <= end. A third part is
-/// ignored, as in the original.
-fn parse_liste(arguments: &str) -> Result<Command, Error> {
+/// `var <identifier> = <expression>`.
+fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
+    let usage = || Error::new("usage var <identificateur> = <expression>");
+    let (target, rest) = match arguments {
+        [(Token::Ident(name), _), (Token::Eq, _), rest @ ..] => (Identifier::int(name)?, rest),
+        [(Token::StrIdent(name), _), (Token::Eq, _), rest @ ..] => {
+            (Identifier::string(name)?, rest)
+        }
+        _ => return Err(usage()),
+    };
+    if rest.is_empty() {
+        return Err(Error::new(EMPTY_EXPRESSION));
+    }
+    let expr = expression(line, rest)?;
+    let ty = check(&expr)?;
+    let target_ty = if target.is_string() {
+        Type::Str
+    } else {
+        Type::Int
+    };
+    if ty != target_ty {
+        return Err(Error::new(INCOMPATIBLE));
+    }
+    Ok(Instruction::Var(target, expr))
+}
+
+/// `si <expression> <oprel> <expression> vaen <label>`, cut at the last
+/// `vaen`: the condition is checked before the label.
+fn parse_si(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
+    let usage = || Error::new("usage si <expression_booléenne> vaen <étiquette>");
+    let vaen = arguments
+        .iter()
+        .rposition(|(token, _)| *token == Token::Ident("vaen"))
+        .filter(|&i| i > 0);
+    let (vaen, label) = match (vaen, arguments) {
+        (Some(vaen), _) => (vaen, raw(line, &arguments[vaen + 1..])),
+        // LIR 1 cuts at the last `vaen`, so the label may follow it unspaced.
+        (None, [_, .., (Token::Ident(word), _)]) if word.len() > 4 && word.starts_with("vaen") => {
+            (arguments.len() - 1, &word[4..])
+        }
+        _ => return Err(usage()),
+    };
+    if label.is_empty() {
+        return Err(usage());
+    }
+    let condition = condition(line, &arguments[..vaen])?;
+    let label = Label::parse(label)?;
+    Ok(Instruction::Si(condition, label))
+}
+
+fn no_arguments(text: &str, message: &str) -> Result<(), Error> {
+    if text.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::new(message))
+    }
+}
+
+/// `liste`, or `liste <start>:<end>` with start <= end.
+fn parse_liste(text: &str) -> Result<Command, Error> {
     const USAGE: &str = "usage liste <étiquette_début>:<étiquette_fin> \
                          avec <étiquette_début> <= <étiquette_fin> ";
-    if java::is_blank(arguments) {
+    if text.is_empty() {
         return Ok(Command::Liste(Label::MIN, Label::MAX));
     }
-    let parts = split_colons(arguments);
+    let parts = split_colons(text);
     if parts.len() < 2 {
         return Err(Error::new(USAGE));
     }
@@ -111,8 +269,8 @@ fn parse_liste(arguments: &str) -> Result<Command, Error> {
 }
 
 /// `efface <start>:<end>`. A start after the end is an error when it runs.
-fn parse_efface(arguments: &str) -> Result<Command, Error> {
-    let parts = split_colons(arguments);
+fn parse_efface(text: &str) -> Result<Command, Error> {
+    let parts = split_colons(text);
     if parts.len() != 2 {
         return Err(Error::new("usage efface <étiquette_début>:<étiquette_fin>"));
     }
@@ -135,134 +293,121 @@ fn split_colons(text: &str) -> Vec<&str> {
     parts
 }
 
-fn no_arguments(arguments: &str, message: &str) -> Result<(), Error> {
-    if java::is_blank(arguments) {
-        Ok(())
-    } else {
-        Err(Error::new(message))
+type Extra<'t, 's> = extra::Err<Rich<'t, Token<'s>>>;
+
+/// The parser of an expression.
+fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t, 's>> + Clone {
+    recursive(|expr| {
+        let sign = select! { Token::Minus => "-", Token::Plus => "+" };
+        let integer = sign
+            .or_not()
+            .then(select! { Token::Int(digits) => digits })
+            .try_map(|(sign, digits), span| {
+                let text = format!("{}{digits}", sign.unwrap_or(""));
+                java::parse_int(&text)
+                    .map(|n| Expr::Literal(Value::Int(n)))
+                    .ok_or_else(|| {
+                        Rich::custom(span, format!("« {text} » dépasse les limites d'un entier"))
+                    })
+            });
+        let string = select! { Token::Str(text) => text }.try_map(|text, span| {
+            Value::string(text)
+                .map(Expr::Literal)
+                .map_err(|e| Rich::custom(span, e.message()))
+        });
+        let variable = select! {
+            Token::Ident(name) => Identifier::int(name),
+            Token::StrIdent(name) => Identifier::string(name),
+        }
+        .try_map(|id, span| {
+            id.map(Expr::Variable)
+                .map_err(|e| Rich::custom(span, e.message()))
+        });
+        let parenthesised = expr.delimited_by(just(Token::LParen), just(Token::RParen));
+        let atom = choice((integer, string, variable, parenthesised));
+        let unary = recursive(|unary| {
+            choice((
+                atom,
+                just(Token::Minus)
+                    .ignore_then(unary.clone())
+                    .map(|e| Expr::Neg(Box::new(e))),
+                just(Token::Plus).ignore_then(unary),
+            ))
+        });
+        unary.pratt((
+            infix(left(2), just(Token::Star), |l, _, r, _| {
+                binary(BinOp::Mul, l, r)
+            }),
+            infix(left(2), just(Token::Slash), |l, _, r, _| {
+                binary(BinOp::Div, l, r)
+            }),
+            infix(left(2), just(Token::Percent), |l, _, r, _| {
+                binary(BinOp::Rem, l, r)
+            }),
+            infix(left(1), just(Token::Plus), |l, _, r, _| {
+                binary(BinOp::Add, l, r)
+            }),
+            infix(left(1), just(Token::Minus), |l, _, r, _| {
+                binary(BinOp::Sub, l, r)
+            }),
+        ))
+    })
+}
+
+fn binary(op: BinOp, left: Expr, right: Expr) -> Expr {
+    Expr::Binary {
+        op,
+        left: Box::new(left),
+        right: Box::new(right),
     }
 }
 
-fn parse_affiche(arguments: &str) -> Result<Instruction, Error> {
-    let parser = Parser::new(arguments);
-    if parser.find(|token| token == Token::Eq).is_some() {
-        return Err(Error::new(
-            "affectation impossible avec la commande affiche",
-        ));
+fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra<'t, 's>> + Clone {
+    select! {
+        Token::Lt => RelOperator::Lt,
+        Token::Le => RelOperator::Le,
+        Token::Gt => RelOperator::Gt,
+        Token::Ge => RelOperator::Ge,
+        Token::Eq => RelOperator::Eq,
+        Token::Ne => RelOperator::Ne,
     }
-    if java::is_blank(arguments) {
-        return Ok(Instruction::Affiche(None));
-    }
-    parse_expression(arguments).map(|expr| Instruction::Affiche(Some(expr)))
 }
 
-/// `var <identifier> = <expression>`. Like the original, this only checks that
-/// there is an `=` outside quotes and not first; the expression parser does
-/// the rest. So `var "a" = "b"` is accepted, and assigns nothing.
-fn parse_var(arguments: &str) -> Result<Instruction, Error> {
-    let assigns = Parser::new(arguments)
-        .find(|token| token == Token::Eq)
-        .is_some_and(|equals| equals.span.start > 0);
-    if java::is_blank(arguments) || !assigns {
-        return Err(Error::new("usage var <identificateur> = <expression>"));
-    }
-    parse_expression(arguments).map(Instruction::Var)
+/// Parses an expression from its tokens.
+fn expression(line: &str, tokens: &[Spanned]) -> Result<Expr, Error> {
+    precheck(line, tokens)?;
+    let kinds: Vec<Token> = tokens.iter().map(|(token, _)| token.clone()).collect();
+    let result = expr_parser()
+        .then_ignore(end())
+        .parse(&kinds[..])
+        .into_result()
+        .map_err(|errors| syntax_error(line, tokens, &errors));
+    result
 }
 
-/// `entre <identifier>`: a string identifier if there is a `$` anywhere.
-fn parse_entre(arguments: &str) -> Result<Instruction, Error> {
-    if java::is_blank(arguments) {
-        return Err(Error::new("usage entre <identificateur>"));
-    }
-    let name = java::trim(arguments);
-    let id = if arguments.contains('$') {
-        Identifier::string(name)?
-    } else {
-        Identifier::int(name)?
-    };
-    Ok(Instruction::Entre(id))
-}
-
-/// `si <condition> vaen <label>`, cut at the last `vaen`, as in the
-/// original: the condition is checked before the label.
-fn parse_si(arguments: &str) -> Result<Instruction, Error> {
-    const USAGE: &str = "usage si <expression_booléenne> vaen <étiquette>";
-    let arguments = java::trim(arguments);
-    let vaen = match arguments.rfind("vaen") {
-        Some(index) if index > 0 => index,
-        _ => return Err(Error::new(USAGE)),
-    };
-    let condition = parse_condition(&arguments[..vaen])?;
-    let label = Label::parse(&arguments[vaen + "vaen".len()..])?;
-    Ok(Instruction::Si(condition, label))
-}
-
-/// Parses a condition, `<operand> <operator> <operand>`.
-///
-/// The original finds the operator with two indexes, over the characters
-/// outside quotes but the last one: the first `<` or `>` (call it G), and the
-/// last `>` or `=` after it, or anywhere when there is no G (call it D). The
-/// operator is the character at G and the one at D, which must be next to
-/// each other and spell `<`, `>`, `<=`, `>=`, `=` or `<>`. Only operator
-/// tokens hold such characters outside quotes, so this goes over their
-/// characters and applies the same rules, which keeps the original's
-/// messages for odd conditions such as `a == b` or `a =< b`.
-pub fn parse_condition(text: &str) -> Result<Condition, Error> {
-    if java::is_blank(text) {
-        return Err(Error::new(EMPTY_EXPRESSION));
-    }
-    let text = java::trim(text);
-    let unknown = || Error::new("opérateur inconnu");
-    let last = text.char_indices().last().map_or(0, |(i, _)| i);
-    let (mut g, mut d): (Option<usize>, Option<usize>) = (None, None);
-    for token in lexer::tokenize(text) {
-        if !matches!(
-            token.token,
+/// Parses a condition from its tokens.
+fn condition(line: &str, tokens: &[Spanned]) -> Result<Condition, Error> {
+    if !tokens.iter().any(|(t, _)| {
+        matches!(
+            t,
             Token::Lt | Token::Le | Token::Gt | Token::Ge | Token::Eq | Token::Ne
-        ) {
-            continue;
-        }
-        for (offset, c) in text[token.span.clone()].char_indices() {
-            let at = token.span.start + offset;
-            if at == last {
-                continue;
-            }
-            if g.is_none() && (c == '<' || c == '>') {
-                g = Some(at);
-            } else if c == '>' || c == '=' {
-                d = Some(at);
-            }
-        }
+        )
+    }) {
+        return Err(Error::new("opérateur inconnu"));
     }
-    if g.is_none() && d.is_none() {
-        return Err(unknown());
+    precheck(line, tokens)?;
+    let kinds: Vec<Token> = tokens.iter().map(|(token, _)| token.clone()).collect();
+    let (left, operator, right) = expr_parser()
+        .then(relation())
+        .then(expr_parser())
+        .then_ignore(end())
+        .map(|((left, operator), right)| (left, operator, right))
+        .parse(&kinds[..])
+        .into_result()
+        .map_err(|errors| syntax_error(line, tokens, &errors))?;
+    if check(&left)? != check(&right)? {
+        return Err(Error::new(INCOMPATIBLE));
     }
-    // An index of 0, a first character, counts as no index from here on.
-    let (g, d) = (g.filter(|&i| i > 0), d.filter(|&i| i > 0));
-    let symbol: String = [g, d].iter().flatten().map(|&i| &text[i..=i]).collect();
-    let (g, d) = match (g, d) {
-        (None, d) => (d, d),
-        (g, None) => (g, g),
-        both => both,
-    };
-    let operator = RelOperator::from_symbol(&symbol)
-        .filter(|_| match (g, d) {
-            (Some(g), Some(d)) => d <= g + 1,
-            _ => true,
-        })
-        .ok_or_else(unknown)?;
-    let (Some(g), Some(d)) = (g, d) else {
-        return Err(Error::new(format!("{text}{CONDITION_USAGE}")));
-    };
-    let left = java::trim(&text[..g]);
-    let right = java::trim(&text[d + 1..]);
-    let int_like = |s: &str| is_int_identifier(s) || value::is_int_literal(s);
-    let string_like = |s: &str| is_string_identifier(s) || value::is_string_literal(s);
-    if !(int_like(left) && int_like(right) || string_like(left) && string_like(right)) {
-        return Err(Error::new("opérande invalide ou type incompatible"));
-    }
-    let left = condition_operand(left)?;
-    let right = condition_operand(right)?;
     Ok(Condition {
         left,
         operator,
@@ -270,267 +415,322 @@ pub fn parse_condition(text: &str) -> Result<Condition, Error> {
     })
 }
 
-const CONDITION_USAGE: &str = "usage <opérande1> <oprel> <opérande2> \n\
-     avec oprel comme opérateur relationnel un des symboles suivants : \
-     <> < <= > >=et comme opérandes des constantes, ou alors des identificateurs";
-
-/// `IdentificateurEntier.isIdentificateurEntier`.
-fn is_int_identifier(text: &str) -> bool {
-    let mut chars = text.chars();
-    java::len(text) <= value::MAX_IDENTIFIER_LENGTH
-        && chars.next().is_some_and(java::is_letter)
-        && chars.all(java::is_letter_or_digit)
-}
-
-/// `IdentificateurChaine.isIdentificateurChaine`: only the first two
-/// characters are checked here, the rest when the identifier is made.
-fn is_string_identifier(text: &str) -> bool {
-    let mut chars = text.chars();
-    chars.next() == Some('$') && chars.next().is_some_and(java::is_letter)
-}
-
-fn condition_operand(text: &str) -> Result<Operand, Error> {
-    if is_int_identifier(text) {
-        Identifier::int(text).map(Operand::Variable)
-    } else if is_string_identifier(text) {
-        Identifier::string(text).map(Operand::Variable)
-    } else if value::is_string_literal(text) {
-        value::string_literal(text).map(Operand::Literal)
-    } else {
-        int_operand(text)
-    }
-}
-
-const EMPTY_EXPRESSION: &str = "une expression ne peut être vide";
-
-/// Parses an expression: a string expression if it starts with `$` or `"`,
-/// an integer expression otherwise.
-pub fn parse_expression(text: &str) -> Result<Expr, Error> {
-    if java::is_blank(text) {
-        return Err(Error::new(EMPTY_EXPRESSION));
-    }
-    let text = java::trim(text);
-    let parser = Parser::new(text);
-    if text.starts_with('$') || text.starts_with('"') {
-        parser.string_expression()
-    } else {
-        parser.int_expression()
-    }
-}
-
-/// A cursor over the tokens of an expression.
-struct Parser<'a> {
-    source: &'a str,
-    tokens: Vec<Spanned>,
-    /// The first token not consumed yet.
-    position: usize,
-}
-
-impl<'a> Parser<'a> {
-    fn new(source: &'a str) -> Self {
-        Parser {
-            source,
-            tokens: lexer::tokenize(source),
-            position: 0,
-        }
-    }
-
-    /// The first token from the cursor on that matches.
-    fn find(&self, matches: impl Fn(Token) -> bool) -> Option<&Spanned> {
-        self.tokens[self.position..]
-            .iter()
-            .find(|spanned| matches(spanned.token))
-    }
-
-    /// Consumes the tokens up to `token`, included, and returns the text
-    /// before it.
-    fn take_until(&mut self, token: &Spanned) -> &'a str {
-        let start = self.rest_start();
-        self.position = self
-            .tokens
-            .iter()
-            .position(|t| t == token)
-            .map_or(self.tokens.len(), |i| i + 1);
-        &self.source[start..token.span.start]
-    }
-
-    /// The text from the cursor to the end.
-    fn rest(&self) -> &'a str {
-        &self.source[self.rest_start()..]
-    }
-
-    fn rest_start(&self) -> usize {
-        match self.position {
-            0 => 0,
-            n => self.tokens[n - 1].span.end,
-        }
-    }
-
-    /// `[$target =] operand [+ operand]`: the first `+` is the operator,
-    /// anything else belongs to an operand.
-    fn string_expression(mut self) -> Result<Expr, Error> {
-        let mut target = None;
-        let equals = self.find(|token| token == Token::Eq).cloned();
-        if let Some(equals) = equals.filter(|_| self.source.starts_with('$')) {
-            target = Some(Identifier::string(self.take_until(&equals))?);
-        }
-        let (left, right) = match self.find(|token| token == Token::Plus).cloned() {
-            Some(plus) => {
-                let left = self.take_until(&plus);
-                (left, Some(string_operand(self.rest())?))
+/// Refuses what the parser should not see: malformed words, and nesting
+/// deep enough to exhaust the stack.
+fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
+    let text = raw(line, tokens);
+    let (mut depth, mut signs, mut operators) = (0usize, 0usize, 0usize);
+    for (token, _) in tokens {
+        match token {
+            Token::Error(word) if word.starts_with('"') => {
+                return Err(Error::new(format!(
+                    "guillemet fermant attendu dans « {text} »"
+                )));
             }
-            None => (self.rest(), None),
-        };
-        let left = string_operand(left)?;
-        Ok(Expr::Str {
-            target,
-            left,
-            right,
-        })
-    }
-
-    /// `[target =] operand [operator operand]`, where the operator is the
-    /// first one after the first token: `-5` is an operand, `5--3` is 5
-    /// minus -3.
-    fn int_expression(mut self) -> Result<Expr, Error> {
-        let mut target = None;
-        if let Some(equals) = self.tokens[1.min(self.tokens.len())..]
-            .iter()
-            .find(|t| t.token == Token::Eq)
-            .cloned()
-        {
-            target = Some(Identifier::int(java::trim(self.take_until(&equals)))?);
+            Token::Error(word) => {
+                return Err(Error::new(format!(
+                    "« {word} » n'est pas un opérande valide dans « {text} »"
+                )));
+            }
+            Token::LParen => depth += 1,
+            Token::RParen => depth = depth.saturating_sub(1),
+            _ => {}
         }
-        let expression = java::trim(self.rest());
-        let first = self.position;
-        let operator = self.tokens.get(first + 1..).and_then(|tokens| {
-            tokens
-                .iter()
-                .find_map(|t| int_operator(t.token).map(|op| (t.clone(), op)))
-        });
-        let Some((token, operator)) = operator else {
-            return Ok(Expr::Int {
-                target,
-                left: int_operand(expression)?,
-                operation: None,
-            });
+        signs = if matches!(token, Token::Plus | Token::Minus) {
+            signs + 1
+        } else {
+            0
         };
-        let left = self.take_until(&token);
-        let right = self.rest();
-        if right.is_empty() {
-            return Err(Error::new(format!("{expression} attend un opérande droit")));
+        if depth > MAX_DEPTH || signs > MAX_DEPTH {
+            return Err(Error::new(TOO_DEEP));
         }
-        let right = int_operand(java::trim(right))?;
-        let left = int_operand(java::trim(left))?;
-        Ok(Expr::Int {
-            target,
-            left,
-            operation: Some((operator, right)),
-        })
+        if matches!(
+            token,
+            Token::Plus | Token::Minus | Token::Star | Token::Slash | Token::Percent
+        ) {
+            operators += 1;
+            if operators > MAX_OPERATORS {
+                return Err(Error::new(TOO_LONG));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// One readable message for the first error of the parser.
+fn syntax_error(line: &str, tokens: &[Spanned], errors: &[Rich<Token>]) -> Error {
+    let text = raw(line, tokens);
+    let Some(error) = errors.first() else {
+        return Error::new(format!("expression invalide « {text} »"));
+    };
+    if let RichReason::Custom(message) = error.reason() {
+        return Error::new(message.clone());
+    }
+    let at = error.span().start;
+    let token_text = |i: usize| &line[tokens[i].1.clone()];
+    let expects_paren = error.expected().any(
+        |pattern| matches!(pattern, chumsky::error::RichPattern::Token(t) if **t == Token::RParen),
+    );
+    match error.found() {
+        None if expects_paren => {
+            Error::new(format!("parenthèse fermante attendue dans « {text} »"))
+        }
+        None if at > 0 => Error::new(format!(
+            "opérande attendu après « {} » dans « {text} »",
+            token_text(at - 1)
+        )),
+        None => Error::new(format!("expression incomplète dans « {text} »")),
+        Some(_) if at > 0 && is_operator(&tokens[at - 1].0) => Error::new(format!(
+            "opérande attendu après « {} » dans « {text} »",
+            token_text(at - 1)
+        )),
+        Some(_) => Error::new(format!("« {} » inattendu dans « {text} »", token_text(at))),
     }
 }
 
-fn int_operator(token: Token) -> Option<IntOperator> {
-    Some(match token {
-        Token::Plus => IntOperator::Add,
-        Token::Minus => IntOperator::Sub,
-        Token::Star => IntOperator::Mul,
-        Token::Slash => IntOperator::Div,
-        Token::Percent => IntOperator::Rem,
-        _ => return None,
-    })
+fn is_operator(token: &Token) -> bool {
+    matches!(
+        token,
+        Token::Plus
+            | Token::Minus
+            | Token::Star
+            | Token::Slash
+            | Token::Percent
+            | Token::Eq
+            | Token::Ne
+            | Token::Lt
+            | Token::Le
+            | Token::Gt
+            | Token::Ge
+            | Token::LParen
+    )
 }
 
-/// A string literal, or else a string variable.
-fn string_operand(text: &str) -> Result<Operand, Error> {
-    if value::is_string_literal(text) {
-        value::string_literal(text).map(Operand::Literal)
-    } else {
-        Identifier::string(text).map(Operand::Variable)
-    }
-}
-
-/// An integer literal, or else an integer variable.
-fn int_operand(text: &str) -> Result<Operand, Error> {
-    match java::parse_int(java::trim(text)) {
-        Some(n) => Ok(Operand::Literal(Value::Int(n))),
-        None => Identifier::int(text).map(Operand::Variable),
+/// The type of an expression, or the error of an operation on a string.
+pub fn check(expr: &Expr) -> Result<Type, Error> {
+    let incompatible = || Error::new(INCOMPATIBLE);
+    match expr {
+        Expr::Literal(_) | Expr::Variable(_) => Ok(expr.ty()),
+        Expr::Neg(operand) => match check(operand)? {
+            Type::Int => Ok(Type::Int),
+            Type::Str => Err(incompatible()),
+        },
+        Expr::Binary { op, left, right } => match (op, check(left)?, check(right)?) {
+            (_, Type::Int, Type::Int) => Ok(Type::Int),
+            (BinOp::Add, Type::Str, Type::Str) => Ok(Type::Str),
+            _ => Err(incompatible()),
+        },
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Error;
 
-    fn int(n: i32) -> Operand {
-        Operand::Literal(Value::Int(n))
+    /// The parsed line printed back, or the error message.
+    fn parse(line: &str) -> Result<String, String> {
+        match parse_line(line) {
+            Ok(Parsed::Line(label, instruction)) => Ok(format!("{label} {instruction}")),
+            Ok(Parsed::Command(Command::Instruction(instruction))) => Ok(instruction.to_string()),
+            Ok(Parsed::Command(command)) => Ok(format!("{command:?}")),
+            Err(error) => Err(error.message().to_owned()),
+        }
     }
 
-    fn error(text: &str) -> String {
-        parse_affiche(text).unwrap_err().message().to_owned()
+    fn error(line: &str) -> String {
+        parse(line).expect_err(line)
     }
 
     #[test]
-    fn integer_expressions() {
-        let expr = |left, operation| {
-            Instruction::Affiche(Some(Expr::Int {
-                target: None,
-                left,
-                operation,
-            }))
+    fn precedence_and_associativity() {
+        assert_eq!(parse("affiche 1 + 2 * 3"), Ok("affiche 1 + 2 * 3".into()));
+        assert_eq!(
+            parse("affiche (1 + 2) * 3"),
+            Ok("affiche (1 + 2) * 3".into())
+        );
+        assert_eq!(parse("affiche 10 - 4 - 3"), Ok("affiche 10 - 4 - 3".into()));
+        assert_eq!(
+            parse("affiche 10 - (4 - 3)"),
+            Ok("affiche 10 - (4 - 3)".into())
+        );
+        assert_eq!(
+            parse("affiche 1+2*3%4/5"),
+            Ok("affiche 1 + 2 * 3 % 4 / 5".into())
+        );
+        assert_eq!(parse("affiche ((a))"), Ok("affiche a".into()));
+    }
+
+    #[test]
+    fn signs_on_literals() {
+        let Ok(Parsed::Command(Command::Instruction(Instruction::Var(_, expr)))) =
+            parse_line("var x = -2147483648")
+        else {
+            panic!("not a var");
         };
-        assert_eq!(parse_affiche("-5"), Ok(expr(int(-5), None)));
+        assert_eq!(expr, Expr::Literal(Value::Int(i32::MIN)));
+        assert_eq!(parse("affiche +05"), Ok("affiche 5".into()));
+        assert_eq!(parse("affiche 5--3"), Ok("affiche 5 - -3".into()));
+        assert_eq!(parse("affiche -(a)"), Ok("affiche -a".into()));
+        assert_eq!(parse("affiche -(a + 1)"), Ok("affiche -(a + 1)".into()));
+        assert_eq!(parse("affiche 2 * -a"), Ok("affiche 2 * -a".into()));
+    }
+
+    #[test]
+    fn keywords_as_names() {
+        assert_eq!(parse("var affiche = 3"), Ok("var affiche = 3".into()));
+        assert_eq!(parse("si fin < 2 vaen 10"), Ok("si fin < 2 vaen 10".into()));
+        assert_eq!(parse("10 affiche si"), Ok("10 affiche si".into()));
         assert_eq!(
-            parse_affiche("5--3"),
-            Ok(expr(int(5), Some((IntOperator::Sub, int(-3)))))
+            parse("si vaen < 2 vaen 10"),
+            Ok("si vaen < 2 vaen 10".into())
         );
+        // LIR 1 cuts at the last `vaen`, so a label may follow it unspaced.
+        assert_eq!(parse("si a < b vaen10"), Ok("si a < b vaen 10".into()));
         assert_eq!(
-            parse_affiche("7 % +2"),
-            Ok(expr(int(7), Some((IntOperator::Rem, int(2)))))
+            parse("10 si a < b vaen20"),
+            Ok("10 si a < b vaen 20".into())
         );
     }
 
     #[test]
-    fn errors_come_in_the_original_order() {
+    fn program_lines() {
         assert_eq!(
-            error("a = 2"),
+            parse("10 var x = a * (b + 1)"),
+            Ok("10 var x = a * (b + 1)".into())
+        );
+        assert_eq!(error("10 fin"), "mot clé inconnu");
+        assert_eq!(error("0 affiche"), "valeur invalide pour une étiquette");
+        assert_eq!(error("10 afiche 1"), "mot clé inconnu");
+        assert_eq!(error("1x affiche"), "valeur invalide pour une étiquette");
+        assert_eq!(error("10"), "ligne vide");
+        // The keyword, then the arguments, then the label.
+        assert_eq!(
+            error("0 var x"),
+            "usage var <identificateur> = <expression>"
+        );
+    }
+
+    #[test]
+    fn commands() {
+        assert_eq!(parse("lance"), Ok("Lance(None)".into()));
+        assert_eq!(
+            parse("liste 10:20"),
+            Ok("Liste(Label(10), Label(20))".into())
+        );
+        assert_eq!(
+            parse("charge  examples/a b.lir "),
+            Ok("Charge(\"examples/a b.lir\")".into())
+        );
+        assert_eq!(parse("entre $nom"), Ok("entre $nom".into()));
+        assert_eq!(parse("affiche"), Ok("affiche".into()));
+        assert_eq!(
+            error("affiche a = 1"),
             "affectation impossible avec la commande affiche"
         );
-        assert_eq!(error("x + 2x"), "2x n'est pas un identificateur d'entier");
-        assert_eq!(error("2x + 3y"), "3y n'est pas un identificateur d'entier");
-        assert_eq!(error("5 +"), "5 + attend un opérande droit");
-        assert_eq!(error("\"a\" +"), " produit un résultat inattendu");
+        assert_eq!(error("Affiche 1"), "mot clé inconnu");
+        assert_eq!(error("\"a\""), "mot clé inconnu");
+    }
+
+    #[test]
+    fn usage_messages() {
+        assert_eq!(error("var x"), "usage var <identificateur> = <expression>");
         assert_eq!(
-            error("\"a\" + 5"),
-            "5 n'est pas un identificateur de chaine"
+            error("var = 1"),
+            "usage var <identificateur> = <expression>"
         );
-        assert_eq!(error("5 5"), "5 5 produit un résultat inattendu");
-        assert_eq!(error("+-5"), "+ produit un résultat inattendu");
-        assert_eq!(error("\"abc"), "\"abc produit un résultat inattendu");
+        assert_eq!(error("entre"), "usage entre <identificateur>");
         assert_eq!(
-            error("$a + \"x\" + $b"),
-            "\"x\" + $b produit un résultat inattendu"
+            error("si a < b"),
+            "usage si <expression_booléenne> vaen <étiquette>"
         );
+        assert_eq!(error("vaen"), "usage vaen <étiquette>");
+        assert_eq!(error("procedure"), "usage procedure <étiquette>");
         assert_eq!(
-            error("2147483648"),
-            "2147483648 n'est pas un identificateur d'entier"
+            error("efface 10"),
+            "usage efface <étiquette_début>:<étiquette_fin>"
+        );
+        assert!(error("liste 20:10").starts_with("usage liste <étiquette_début>:<étiquette_fin>"));
+        assert_eq!(
+            error("sauve a.txt"),
+            "usage sauve <chemin_et_nom_du_fichier>.lir"
+        );
+        assert_eq!(error("charge a.txt"), "\ta.txt n'est pas un chemin valide");
+        assert_eq!(error("stop 1"), "l'instruction stop n'a pas d'arguments");
+        assert_eq!(error("defs 1"), "la commande defs n'a pas d'arguments");
+        assert_eq!(error("vaen 0"), "valeur invalide pour une étiquette");
+        assert_eq!(error("var x ="), "une expression ne peut être vide");
+    }
+
+    #[test]
+    fn type_errors() {
+        let incompatible = "opérande invalide ou type incompatible";
+        assert_eq!(error("affiche \"a\" - 1"), incompatible);
+        assert_eq!(error("affiche -$s"), incompatible);
+        assert_eq!(error("var x = \"a\""), incompatible);
+        assert_eq!(error("si $s = 3 vaen 10"), incompatible);
+        assert_eq!(error("affiche \"a\" + 1"), incompatible);
+        assert_eq!(
+            parse("var $s = $a + \"b\" + $c"),
+            Ok("var $s = $a + \"b\" + $c".into())
         );
     }
 
-    /// Where the port parts from the original, on purpose (see the README):
-    /// an `=` between quotes is text, wherever it is.
     #[test]
-    fn quoted_equals_is_text() {
-        let string = |s: &str| Operand::Literal(Value::Str(s.into()));
-        let variable = Operand::Variable(Identifier::string("$a").unwrap());
-        assert_eq!(
-            parse_affiche("$a + \"=\""),
-            Ok(Instruction::Affiche(Some(Expr::Str {
-                target: None,
-                left: variable,
-                right: Some(string("=")),
-            })))
+    fn syntax_errors() {
+        assert!(
+            error("affiche a *").contains('*'),
+            "{}",
+            error("affiche a *")
         );
-        assert_eq!(error("a\"=\""), "a\"=\" produit un résultat inattendu");
+        assert!(
+            error("affiche (a + 1").contains("parenthèse"),
+            "{}",
+            error("affiche (a + 1")
+        );
+        assert!(
+            error("affiche 2x").contains("2x"),
+            "{}",
+            error("affiche 2x")
+        );
+        assert!(error("affiche 2x").contains("2x"));
+        assert_eq!(
+            error("si a == b vaen 10"),
+            "opérande attendu après « = » dans « a == b »"
+        );
+        assert_eq!(error("si a vaen 10"), "opérateur inconnu");
+        assert_eq!(error(""), "ligne vide");
+        assert_eq!(error("   "), "ligne vide");
+        assert_eq!(
+            error(&format!("var x = {}", "a".repeat(26))),
+            format!("{} produit un résultat inattendu", "a".repeat(26))
+        );
+        assert_eq!(
+            error(&format!("affiche \"{}\"", "a".repeat(71))),
+            "longueur maximale d'une chaîne dépassée"
+        );
+    }
+
+    #[test]
+    fn depth_and_length() {
+        let deep = format!("affiche {}1{}", "(".repeat(500), ")".repeat(500));
+        assert_eq!(error(&deep), "expression trop imbriquée");
+        let signs = format!("affiche {}1", "- ".repeat(500));
+        assert_eq!(error(&signs), "expression trop imbriquée");
+        let long = format!("affiche {}1", "1 + ".repeat(500));
+        assert!(parse(&long).is_ok());
+        let too_long = format!("affiche {}1", "1 + ".repeat(2500));
+        assert_eq!(error(&too_long), "expression trop longue");
+        let ok = format!("affiche {}1{}", "(".repeat(200), ")".repeat(200));
+        assert!(parse(&ok).is_ok());
+    }
+
+    #[test]
+    fn program_line_of_a_file() {
+        assert!(parse_program_line("10 affiche 1").is_ok());
+        assert_eq!(
+            parse_program_line("affiche 1"),
+            Err(Error::new("affiche 1 n'est pas une ligne valide"))
+        );
     }
 }

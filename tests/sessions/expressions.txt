@@ -1,0 +1,25 @@
+## Expressions with several operators, precedence and parentheses.
+affiche 1 + 2 * 3
+affiche (1 + 2) * 3
+affiche 10 - 4 - 3
+affiche 2 * -(3 + 4)
+var x = 2147483647 + 1
+affiche x
+affiche -2147483648 / -1
+affiche 1 + 10 / (5 - 5)
+affiche 7 % (2 - 2)
+## Conditions compare two expressions.
+var x = 3
+10 si x * 2 > 5 vaen 40
+20 affiche "non"
+30 stop
+40 affiche "oui"
+lance
+## liste prints each expression back, with only the parentheses it needs.
+50 var y = (x + 1) * 2
+60 var z = ((x)) + (y * 2)
+liste 50:60
+sauve e.lir
+debut
+charge e.lir
+liste

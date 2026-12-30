@@ -1,0 +1,8 @@
+## Lines moved from tests/cases/entre-errors.txt, where LIR 2 differs from LIR 1 on purpose.
+## malformed line: a new message
+entre 2x
+entre $
+entre $2
+entre a$b
+entre x y
+entre $x $y

@@ -1,46 +1,16 @@
-//! Lexical analysis.
+//! Lexical analysis of a whole line, with logos.
 //!
-//! A line is first cut into label, keyword and arguments, and the keyword
-//! resolved, the way the original `Analyseur` does. The arguments are then cut
-//! into tokens by [`tokenize`].
+//! The patterns only cut the line: a string, an operator, or a word, which
+//! is any run of characters up to a blank, a quote or an operator. A word is
+//! then classified with Java's character tables (`java.rs`), so that digits
+//! and letters are exactly those of `Character.isDigit` and
+//! `Character.isLetter`.
 
 use std::ops::Range;
 
-use crate::error::Error;
+use logos::Logos;
+
 use crate::java;
-
-/// A line of input, cut up as the original does it.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Line<'a> {
-    /// The text before the first space, when the line starts with a digit.
-    pub label: Option<&'a str>,
-    pub keyword: &'a str,
-    /// What follows the keyword, trimmed.
-    pub arguments: &'a str,
-}
-
-/// Cuts a line typed at the prompt. Only single spaces separate the parts:
-/// `10  affiche` has an empty keyword, and a tab does not separate anything.
-pub fn split_line(line: &str) -> Line<'_> {
-    let mut rest = java::trim(line);
-    let mut label = None;
-    if rest.chars().next().is_some_and(java::is_digit) {
-        let (head, tail) = split_at_space(rest);
-        label = Some(head);
-        rest = tail;
-    }
-    let (keyword, arguments) = split_at_space(rest);
-    Line {
-        label,
-        keyword,
-        arguments: java::trim(arguments),
-    }
-}
-
-/// `s.split(" ", 2)`, with an empty second part when there is no space.
-pub fn split_at_space(s: &str) -> (&str, &str) {
-    s.split_once(' ').unwrap_or((s, ""))
-}
 
 /// The keywords of the language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,71 +56,24 @@ impl Keyword {
     }
 }
 
-/// Resolves a keyword typed at the prompt: a command or an instruction.
-pub fn command_keyword(word: &str) -> Result<Keyword, Error> {
-    let key = class_name_suffix(word)?;
-    match key.as_str() {
-        "affiche" => Ok(Keyword::Affiche),
-        "charge" => Ok(Keyword::Charge),
-        "debut" => Ok(Keyword::Debut),
-        "defs" => Ok(Keyword::Defs),
-        "efface" => Ok(Keyword::Efface),
-        "entre" => Ok(Keyword::Entre),
-        "fin" => Ok(Keyword::Fin),
-        "lance" => Ok(Keyword::Lance),
-        "liste" => Ok(Keyword::Liste),
-        "procedure" => Ok(Keyword::Procedure),
-        "retour" => Ok(Keyword::Retour),
-        "sauve" => Ok(Keyword::Sauve),
-        "si" => Ok(Keyword::Si),
-        "stop" => Ok(Keyword::Stop),
-        "vaen" => Ok(Keyword::Vaen),
-        "var" => Ok(Keyword::Var),
-        _ => Err(unknown()),
-    }
-}
-
-/// Resolves the keyword of a program line, which must be an instruction.
-pub fn instruction_keyword(word: &str) -> Result<Keyword, Error> {
-    match command_keyword(word)? {
-        keyword if keyword.is_instruction() => Ok(keyword),
-        _ => Err(unknown()),
-    }
-}
-
-fn unknown() -> Error {
-    Error::new("mot clé inconnu")
-}
-
-/// The original finds the class `Commande<Word>` or `Instruction<Word>` by
-/// reflection, after checking that the word is in lower case and putting its
-/// first character in upper case. The only lower-case character whose upper
-/// case starts a keyword's class name other than its own letter is `ſ` (long
-/// s), so `ſi` works as `si`. This returns the keyword the class name spells.
-fn class_name_suffix(word: &str) -> Result<String, Error> {
-    if java::is_blank(word) {
-        return Err(Error::new("ligne vide"));
-    }
-    Ok(match word.strip_prefix('ſ') {
-        Some(rest) => format!("s{rest}"),
-        None => word.to_owned(),
-    })
-}
-
-/// A token of the arguments of a keyword.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Token {
-    /// A string between double quotes, quotes included in its span.
-    Str,
-    /// Any other run of characters up to a blank, a quote or an operator: an
-    /// integer, an identifier, or something invalid that the parser reports.
-    /// A quote that is never closed starts a word running to the end.
-    Word,
+/// A token of a line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Token<'a> {
+    /// A run of decimal digits, without a sign.
+    Int(&'a str),
+    /// A string literal, without its quotes.
+    Str(String),
+    /// A letter, then letters or digits. Keywords are identifiers too.
+    Ident(&'a str),
+    /// `$`, a letter, then letters or digits, `$` included.
+    StrIdent(&'a str),
     Plus,
     Minus,
     Star,
     Slash,
     Percent,
+    LParen,
+    RParen,
     Eq,
     Ne,
     Lt,
@@ -158,164 +81,197 @@ pub enum Token {
     Gt,
     Ge,
     Colon,
+    /// Anything else up to a blank: `2x`, `"abc`.
+    Error(&'a str),
 }
 
-/// A token and where it is in the source, in bytes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Spanned {
-    pub token: Token,
-    pub span: Range<usize>,
+/// How logos cuts the line. Blanks are what Java's `trim` strips (up to
+/// U+0020) and `Character.isWhitespace`.
+#[derive(Logos, Debug, Clone, Copy, PartialEq, Eq)]
+#[logos(skip r"[\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}]+")]
+enum Raw {
+    #[regex(r#""[^"]*""#)]
+    Str,
+    /// A quote that is never closed takes the rest of the line.
+    #[regex(r#""[^"]*"#)]
+    Unclosed,
+    #[token("+")]
+    Plus,
+    #[token("-")]
+    Minus,
+    #[token("*")]
+    Star,
+    #[token("/")]
+    Slash,
+    #[token("%")]
+    Percent,
+    #[token("(")]
+    LParen,
+    #[token(")")]
+    RParen,
+    #[token("=")]
+    Eq,
+    #[token("<>")]
+    Ne,
+    #[token("<")]
+    Lt,
+    #[token("<=")]
+    Le,
+    #[token(">")]
+    Gt,
+    #[token(">=")]
+    Ge,
+    #[token(":")]
+    Colon,
+    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()=<>:]+"#)]
+    Word,
 }
 
-/// Cuts arguments into tokens. It never fails: what cannot be a valid operand
-/// becomes a [`Token::Word`], and the parser reports it with the original's
-/// message.
-pub fn tokenize(source: &str) -> Vec<Spanned> {
+/// Cuts a line into tokens, each with its place in the line, in bytes.
+pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
+    let mut lexer = Raw::lexer(line);
     let mut tokens = Vec::new();
-    let mut chars = source.char_indices().peekable();
-    while let Some((start, c)) = chars.next() {
-        if is_blank(c) {
-            continue;
-        }
-        let mut end = start + c.len_utf8();
-        let token = match c {
-            '"' => match source[end..].find('"') {
-                Some(close) => {
-                    end += close + 1;
-                    Token::Str
-                }
-                None => {
-                    end = source.len();
-                    Token::Word
-                }
-            },
-            '+' => Token::Plus,
-            '-' => Token::Minus,
-            '*' => Token::Star,
-            '/' => Token::Slash,
-            '%' => Token::Percent,
-            '=' => Token::Eq,
-            ':' => Token::Colon,
-            '<' | '>' => {
-                let token = match (c, source[end..].chars().next()) {
-                    ('<', Some('=')) => Token::Le,
-                    ('<', Some('>')) => Token::Ne,
-                    ('>', Some('=')) => Token::Ge,
-                    ('<', _) => Token::Lt,
-                    _ => Token::Gt,
-                };
-                if matches!(token, Token::Le | Token::Ne | Token::Ge) {
-                    end += 1;
-                }
-                token
-            }
-            _ => {
-                while let Some(&(i, c)) = chars.peek() {
-                    if is_blank(c) || is_separator(c) {
-                        break;
-                    }
-                    end = i + c.len_utf8();
-                    chars.next();
-                }
-                Token::Word
-            }
+    while let Some(raw) = lexer.next() {
+        let text = lexer.slice();
+        let token = match raw {
+            Ok(Raw::Str) => Token::Str(text[1..text.len() - 1].to_owned()),
+            Ok(Raw::Unclosed) | Err(()) => Token::Error(text),
+            Ok(Raw::Plus) => Token::Plus,
+            Ok(Raw::Minus) => Token::Minus,
+            Ok(Raw::Star) => Token::Star,
+            Ok(Raw::Slash) => Token::Slash,
+            Ok(Raw::Percent) => Token::Percent,
+            Ok(Raw::LParen) => Token::LParen,
+            Ok(Raw::RParen) => Token::RParen,
+            Ok(Raw::Eq) => Token::Eq,
+            Ok(Raw::Ne) => Token::Ne,
+            Ok(Raw::Lt) => Token::Lt,
+            Ok(Raw::Le) => Token::Le,
+            Ok(Raw::Gt) => Token::Gt,
+            Ok(Raw::Ge) => Token::Ge,
+            Ok(Raw::Colon) => Token::Colon,
+            Ok(Raw::Word) => word(text),
         };
-        while chars.peek().is_some_and(|&(i, _)| i < end) {
-            chars.next();
-        }
-        tokens.push(Spanned {
-            token,
-            span: start..end,
-        });
+        tokens.push((token, lexer.span()));
     }
     tokens
 }
 
-fn is_blank(c: char) -> bool {
-    c <= ' ' || java::is_whitespace(c)
+/// Classifies a word with Java's character tables.
+fn word(text: &str) -> Token<'_> {
+    let letters = |rest: &str| {
+        let mut chars = rest.chars();
+        chars.next().is_some_and(java::is_letter) && chars.all(java::is_letter_or_digit)
+    };
+    if text.chars().all(java::is_digit) {
+        Token::Int(text)
+    } else if text.strip_prefix('$').is_some_and(letters) {
+        Token::StrIdent(text)
+    } else if letters(text) {
+        Token::Ident(text)
+    } else {
+        Token::Error(text)
+    }
 }
 
-fn is_separator(c: char) -> bool {
-    matches!(c, '"' | '+' | '-' | '*' | '/' | '%' | '=' | ':' | '<' | '>')
+/// The keyword a word spells, in lower case.
+pub fn keyword(word: &str) -> Option<Keyword> {
+    Some(match word {
+        "affiche" => Keyword::Affiche,
+        "charge" => Keyword::Charge,
+        "debut" => Keyword::Debut,
+        "defs" => Keyword::Defs,
+        "efface" => Keyword::Efface,
+        "entre" => Keyword::Entre,
+        "fin" => Keyword::Fin,
+        "lance" => Keyword::Lance,
+        "liste" => Keyword::Liste,
+        "procedure" => Keyword::Procedure,
+        "retour" => Keyword::Retour,
+        "sauve" => Keyword::Sauve,
+        "si" => Keyword::Si,
+        "stop" => Keyword::Stop,
+        "vaen" => Keyword::Vaen,
+        "var" => Keyword::Var,
+        _ => return None,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn line(
-        label: Option<&'static str>,
-        keyword: &'static str,
-        arguments: &'static str,
-    ) -> Line<'static> {
-        Line {
-            label,
-            keyword,
-            arguments,
-        }
+    fn kinds(line: &str) -> Vec<Token<'_>> {
+        lex(line).into_iter().map(|(token, _)| token).collect()
     }
 
     #[test]
-    fn splits_like_the_original() {
-        assert_eq!(split_line("  affiche  5 "), line(None, "affiche", "5"));
-        assert_eq!(split_line("affiche"), line(None, "affiche", ""));
-        assert_eq!(split_line("10 affiche 5"), line(Some("10"), "affiche", "5"));
-        assert_eq!(split_line("10  affiche"), line(Some("10"), "", "affiche"));
-        assert_eq!(split_line("10"), line(Some("10"), "", ""));
-        assert_eq!(split_line("1x affiche"), line(Some("1x"), "affiche", ""));
-        assert_eq!(split_line("affiche\t5"), line(None, "affiche\t5", ""));
-        assert_eq!(
-            split_line("\u{661} affiche"),
-            line(Some("\u{661}"), "affiche", "")
-        );
-    }
-
-    #[test]
-    fn resolves_keywords_like_the_original() {
-        assert_eq!(command_keyword("affiche"), Ok(Keyword::Affiche));
-        assert_eq!(command_keyword("fin"), Ok(Keyword::Fin));
-        assert_eq!(instruction_keyword("affiche"), Ok(Keyword::Affiche));
-        assert_eq!(instruction_keyword("var"), Ok(Keyword::Var));
-        assert_eq!(
-            instruction_keyword("fin"),
-            Err(Error::new("mot clé inconnu"))
-        );
-        assert_eq!(instruction_keyword(""), Err(Error::new("ligne vide")));
-        assert_eq!(
-            command_keyword("Affiche"),
-            Err(Error::new("mot clé inconnu"))
-        );
-        assert_eq!(command_keyword(""), Err(Error::new("ligne vide")));
-        assert_eq!(command_keyword("\u{2003}"), Err(Error::new("ligne vide")));
-    }
-
-    fn tokens(source: &str) -> Vec<(Token, &str)> {
-        tokenize(source)
-            .into_iter()
-            .map(|t| (t.token, &source[t.span]))
-            .collect()
-    }
-
-    #[test]
-    fn tokenizes_expressions() {
+    fn lexes_expressions() {
         use Token::*;
         assert_eq!(
-            tokens("x+-5"),
-            [(Word, "x"), (Plus, "+"), (Minus, "-"), (Word, "5")]
+            kinds("x+-5*(y)"),
+            [
+                Ident("x"),
+                Plus,
+                Minus,
+                Int("5"),
+                Star,
+                LParen,
+                Ident("y"),
+                RParen
+            ]
         );
+    }
+
+    #[test]
+    fn lexes_strings_and_variables() {
+        use Token::*;
         assert_eq!(
-            tokens(" \"a + b = c\" + $é2"),
-            [(Str, "\"a + b = c\""), (Plus, "+"), (Word, "$é2")]
+            kinds(r#" "a + b = c" + $é2"#),
+            [Str("a + b = c".into()), Plus, StrIdent("$é2")]
         );
-        assert_eq!(tokens("a😀 2x"), [(Word, "a😀"), (Word, "2x")]);
+    }
+
+    #[test]
+    fn lexes_unicode_digits_and_letters() {
+        use Token::*;
+        assert_eq!(kinds("١٢ Accentué"), [Int("١٢"), Ident("Accentué")]);
+    }
+
+    #[test]
+    fn lexes_relations() {
+        use Token::*;
+        assert_eq!(kinds("<> < >= <= = >"), [Ne, Lt, Ge, Le, Eq, Gt]);
+    }
+
+    #[test]
+    fn malformed_words_are_errors() {
+        use Token::*;
+        assert_eq!(kinds("2x"), [Error("2x")]);
+        assert_eq!(kinds("\"abc"), [Error("\"abc")]);
+    }
+
+    #[test]
+    fn blanks_separate() {
+        use Token::*;
         assert_eq!(
-            tokens("<> < >= <="),
-            [(Ne, "<>"), (Lt, "<"), (Ge, ">="), (Le, "<=")]
+            kinds("10\taffiche  5"),
+            [Int("10"), Ident("affiche"), Int("5")]
         );
-        assert_eq!(
-            tokens("\"a\"b\""),
-            [(Str, "\"a\""), (Word, "b"), (Word, "\"")]
-        );
-        assert_eq!(tokens("10:20"), [(Word, "10"), (Colon, ":"), (Word, "20")]);
+    }
+
+    #[test]
+    fn keywords() {
+        assert_eq!(keyword("affiche"), Some(Keyword::Affiche));
+        assert_eq!(keyword("Affiche"), None);
+        assert_eq!(keyword("ſi"), None);
+    }
+
+    #[test]
+    fn spans_locate_tokens() {
+        let line = "charge  a b.lir";
+        let tokens = lex(line);
+        assert_eq!(&line[tokens[0].1.clone()], "charge");
+        assert_eq!(tokens[1].1.start, 8);
     }
 }
