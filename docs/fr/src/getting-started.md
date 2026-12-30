@@ -1,9 +1,40 @@
 # Prise en main
 
+## Télécharger
+
+Des exécutables prêts à l’emploi sont sur la
+[page des versions](https://github.com/LucasVbr/lir-lang/releases/latest) :
+
+| Système | Archive |
+|---|---|
+| Linux, x86-64 | `lir-<version>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM64 | `lir-<version>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Apple Silicon | `lir-<version>-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `lir-<version>-x86_64-apple-darwin.tar.gz` |
+| Windows | `lir-<version>-x86_64-pc-windows-msvc.zip` |
+
+Décompressez l’archive et lancez `lir` (`lir.exe` sous Windows) depuis un
+terminal. Les exécutables ne sont pas signés : sous macOS, lancez une fois
+cette commande dans le dossier décompressé, sinon le système refuse de
+l’ouvrir :
+
+```
+xattr -d com.apple.quarantine lir
+```
+
+## Installer avec Cargo
+
+Avec Rust installé ([rustup.rs](https://rustup.rs)) :
+
+```
+cargo install --git https://github.com/LucasVbr/lir-lang
+```
+
+installe `lir` dans `~/.cargo/bin`.
+
 ## Compiler
 
-L’interpréteur demande une version récente de Rust
-([rustup.rs](https://rustup.rs)).
+Pour compiler depuis les sources, avec Rust installé :
 
 ```
 git clone https://github.com/LucasVbr/lir-lang

@@ -35,7 +35,15 @@ docker run -p 8080:80 lir-docs     # http://localhost:8080/lir-lang/
 
 ## Getting started
 
-Requires a recent Rust toolchain.
+Download the executable for your system from the
+[latest release](https://github.com/LucasVbr/lir-lang/releases/latest)
+(Linux, macOS, Windows), or install it with Cargo:
+
+```
+cargo install --git https://github.com/LucasVbr/lir-lang
+```
+
+or run it from the sources, with a recent Rust toolchain:
 
 ```
 cargo run --release
