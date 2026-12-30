@@ -2,13 +2,63 @@
 
 header nav .brand { text-decoration: none; }
 
-#code {
+/* The editor: a transparent textarea over its highlighted copy. Both must
+   lay the text out alike, to the pixel. */
+.editor {
+  position: relative;
+  margin-bottom: var(--pico-spacing);
+}
+.editor #code,
+.editor #highlight {
   font-family: var(--pico-font-family-monospace);
   font-size: 0.95rem;
+  font-weight: normal;
   line-height: 1.5;
+  letter-spacing: normal;
   white-space: pre;
   tab-size: 4;
+  padding: var(--pico-form-element-spacing-vertical) var(--pico-form-element-spacing-horizontal);
+  border: var(--pico-border-width) solid transparent;
+  border-radius: var(--pico-border-radius);
+  overflow-wrap: normal;
+}
+.editor #highlight {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--pico-form-element-background-color);
+  color: var(--pico-form-element-color);
+  pointer-events: none;
+}
+.editor #code {
+  position: relative;
+  display: block;
+  margin: 0;
   resize: vertical;
+  background: transparent;
+  border-color: var(--pico-form-element-border-color);
+  color: transparent;
+  caret-color: var(--pico-form-element-color);
+}
+.editor #code::selection { color: transparent; background: rgba(1, 114, 173, 0.25); }
+/* Without the script, the textarea shows its own text */
+.editor:not(.highlighted) #code { color: var(--pico-form-element-color); }
+.editor:not(.highlighted) #highlight { display: none; }
+
+.tok-label { color: #8a6d00; }
+.tok-keyword { color: #a626a4; font-weight: 600; }
+.tok-string { color: #2a7f3f; }
+.tok-variable { color: #1f5fa8; }
+.tok-number { color: #b0451e; }
+.tok-operator { color: #6a737d; }
+@media (prefers-color-scheme: dark) {
+  .tok-label { color: #e5c07b; }
+  .tok-keyword { color: #d58ce0; }
+  .tok-string { color: #98c379; }
+  .tok-variable { color: #7cb7f0; }
+  .tok-number { color: #f0a070; }
+  .tok-operator { color: #9aa4ae; }
 }
 
 .actions { margin-bottom: var(--pico-spacing); }

@@ -169,6 +169,31 @@ document.getElementById('clear').addEventListener('click', () => {
 
 // --- Editor ---
 
+const highlight = document.getElementById('highlight');
+const CLASSES = {
+  label: 'tok-label',
+  keyword: 'tok-keyword',
+  string: 'tok-string',
+  variable: 'tok-variable',
+  number: 'tok-number',
+  operator: 'tok-operator',
+};
+
+/** Copies the code, highlighted, under the textarea, at the same scroll. */
+function paint() {
+  if (!globalThis.lirHighlight) return;
+  // A last empty line still takes its height, as in the textarea
+  highlight.innerHTML = globalThis.lirHighlight.toHtml(code.value, CLASSES) + '\n ';
+  highlight.scrollTop = code.scrollTop;
+  highlight.scrollLeft = code.scrollLeft;
+}
+if (globalThis.lirHighlight) code.parentElement.classList.add('highlighted');
+code.addEventListener('scroll', () => {
+  highlight.scrollTop = code.scrollTop;
+  highlight.scrollLeft = code.scrollLeft;
+});
+paint();
+
 const isDemoCode = (text) => Object.values(demos).includes(text);
 
 select.addEventListener('change', () => {
@@ -179,6 +204,7 @@ select.addEventListener('change', () => {
     return;
   }
   code.value = next;
+  paint();
   window.history.replaceState(null, '', addressFor(id));
 });
 
@@ -191,6 +217,7 @@ function addressFor(id) {
 }
 
 code.addEventListener('input', () => {
+  paint();
   if (select.value !== 'mine') {
     select.value = 'mine';
     window.history.replaceState(null, '', addressFor('mine'));
@@ -234,6 +261,7 @@ shareButton.addEventListener('click', async () => {
 const given = new URLSearchParams(location.hash.slice(1)).get('program');
 if (given !== null) {
   code.value = given;
+  paint();
   select.value = isDemoCode(given) ? Object.keys(demos).find((id) => demos[id] === given) : 'mine';
 }
 

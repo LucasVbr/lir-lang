@@ -8,5 +8,5 @@ src = "src"
 git-repository-url = "https://github.com/LucasVbr/lir-lang"
 # Where the site is served, for the links of the 404 page.
 site-url = "/lir/en/"
-additional-js = ["extras.js"]
+additional-js = ["lir-highlight.js", "extras.js"]
 additional-css = ["extras.css"]
