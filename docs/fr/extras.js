@@ -1,18 +1,40 @@
-// Adds a link to the same page in the other language, next to the menu
-// bar's buttons. The books live side by side, in en/ and fr/.
+// Additions to the guide's pages:
+// - a link to the same page in the other language, next to the menu bar's
+//   buttons (the books live side by side, in en/ and fr/);
+// - a button on each program, to try it in the playground.
 (function () {
   var other = { en: "fr", fr: "en" };
   var path = window.location.pathname;
   var match = path.match(/\/(en|fr)\/(?!.*\/(en|fr)\/)/);
+  if (!match) return;
+  var lang = match[1];
+  var site = path.slice(0, match.index);
+
   var buttons = document.querySelector(".right-buttons");
-  if (!match || !buttons) return;
-  var target = other[match[1]];
-  var link = document.createElement("a");
-  link.href = path.slice(0, match.index) + "/" + target + "/" + path.slice(match.index + 4);
-  link.textContent = target.toUpperCase();
-  link.title = target === "fr" ? "Version française" : "English version";
-  link.setAttribute("lang", target);
-  link.style.fontWeight = "bold";
-  link.style.padding = "0 0.5em";
-  buttons.insertBefore(link, buttons.firstChild);
+  if (buttons) {
+    var target = other[lang];
+    var link = document.createElement("a");
+    link.href = site + "/" + target + "/" + path.slice(match.index + 4);
+    link.textContent = target.toUpperCase();
+    link.title = target === "fr" ? "Version française" : "English version";
+    link.setAttribute("lang", target);
+    link.className = "lang-switch";
+    buttons.insertBefore(link, buttons.firstChild);
+  }
+
+  // A program: every line that is not blank starts with a label.
+  var label = /^\s*\d+ \S/;
+  var title = lang === "fr" ? "Essayer dans le terrain de jeu" : "Try it in the playground";
+  document.querySelectorAll("pre > code").forEach(function (code) {
+    var lines = code.textContent.split("\n").filter(function (l) { return l.trim(); });
+    if (lines.length < 2 || !lines.every(function (l) { return label.test(l); })) return;
+    var button = document.createElement("a");
+    button.className = "try-it";
+    button.textContent = "▶";
+    button.title = title;
+    button.setAttribute("aria-label", title);
+    button.href = site + "/playground/?lang=" + lang + "#" +
+      new URLSearchParams({ program: lines.join("\n") + "\n" }).toString();
+    code.parentElement.appendChild(button);
+  });
 })();

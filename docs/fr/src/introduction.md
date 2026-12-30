@@ -24,6 +24,8 @@ l’interpréteur Java d’origine. Tout ce qui fonctionne avec l’original don
 ici la même sortie, messages d’erreur compris ; les rares exceptions sont
 listées dans [Différences avec l’original](differences.md).
 
+Vous pouvez l’[essayer en ligne](playground.md), sans rien installer.
+
 ## En bref
 
 | Instructions (dans un programme ou à l’invite) | |
