@@ -37,9 +37,13 @@
           "name": "keyword.control.lir"
         },
         {
-          "comment": "Words that work as unary operators",
-          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine)(?![\\p{L}\\p{N}_])",
+          "comment": "Words that work as unary operators, and the words that combine booleans",
+          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine|et|ou|non)(?![\\p{L}\\p{N}_])",
           "name": "keyword.operator.word.lir"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_$])(vrai|faux)(?![\\p{L}\\p{N}_])",
+          "name": "constant.language.boolean.lir"
         },
         {
           "comment": "Every variable starts with $",

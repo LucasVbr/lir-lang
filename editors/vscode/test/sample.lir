@@ -58,3 +58,12 @@ liste 10:20
 #  ^ entity.name.label.lir
 #    ^^^^^ keyword.control.lir
 #          ^^^^^^^^ variable.other.lir
+
+50 si $a > 0 et non $b ou vrai vaen 60
+#            ^^ keyword.operator.word.lir
+#               ^^^ keyword.operator.word.lir
+#                      ^^ keyword.operator.word.lir
+#                         ^^^^ constant.language.boolean.lir
+
+60 var $f = faux
+#           ^^^^ constant.language.boolean.lir
