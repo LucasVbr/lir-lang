@@ -27,6 +27,7 @@ const demos: [string, Record<Language, string>][] = [
   ['etoiles', {en: 'Growing a string', fr: 'Faire grandir une chaîne'}],
   ['calculs', {en: 'Calculations and types', fr: 'Calculs et types'}],
   ['conditions', {en: 'Conditions', fr: 'Conditions'}],
+  ['moyenne', {en: 'Average of three marks', fr: 'Moyenne de trois notes'}],
 ];
 
 /** The repository's examples/, next to the playground, or /examples in the image */

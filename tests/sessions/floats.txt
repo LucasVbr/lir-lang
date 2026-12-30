@@ -1,0 +1,55 @@
+## Decimals: literals with a point, the C/Java rule for /, conversions and entre.
+affiche 3.5
+affiche 7 / 2
+affiche 7.0 / 2
+affiche 2 * 1.5
+affiche 0.1 + 0.2
+affiche 7.5 % 2
+affiche "prix : " + 12.5 + " euros"
+affiche typede 2.0
+affiche 2 = 2.0
+affiche 1 < 1.5
+affiche entier 3.7
+affiche entier -3.7
+affiche reel 7
+affiche reel "3.25"
+affiche chaine 0.5 + "!"
+var $x = 1
+var $x += 0.5
+defs
+## Errors.
+affiche 3,5
+affiche .5
+affiche 1.0 / 0
+affiche entier (1.0 / 0.0000001 * 1000)
+affiche reel "abc"
+affiche 1.5 + vrai
+1.5 affiche 1
+## Literals read back the same after liste, sauve and charge.
+debut
+10 var $x = 0.1 + -2.50
+liste
+sauve f.lir
+debut
+charge f.lir
+liste
+## entre reads a decimal.
+entre $n
+ 12.75 
+affiche typede $n + " " + $n
+entre $n
+3,5
+affiche typede $n + " " + $n
+## An average.
+debut
+10 var $total = 0
+20 var $i = 0
+30 entre $note
+40 var $total += $note
+50 var $i += 1
+60 si $i < 3 vaen 30
+70 affiche "moyenne : " + $total / 3.0
+lance
+12
+15.5
+9
