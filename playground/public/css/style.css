@@ -11,7 +11,8 @@ header nav .brand { text-decoration: none; }
 .editor #code,
 .editor #highlight {
   font-family: var(--pico-font-family-monospace);
-  font-size: 0.95rem;
+  /* At least 16px, or iOS zooms in when the editor is touched */
+  font-size: max(16px, 0.95rem);
   font-weight: normal;
   line-height: 1.5;
   letter-spacing: normal;
@@ -62,6 +63,20 @@ header nav .brand { text-decoration: none; }
 }
 
 .actions { margin-bottom: var(--pico-spacing); }
+/* On a narrow screen, the buttons share the width, a label wrapping if it
+   must, rather than pushing the page wider */
+.actions > button {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .actions > button { padding-inline: 0.5rem; font-size: 0.9rem; }
+}
+/* No keyboard shortcut to tell about on a touch screen */
+@media (hover: none) and (pointer: coarse) {
+  #code-hint { display: none; }
+}
 
 .console-header {
   display: flex;
@@ -124,6 +139,8 @@ header nav .brand { text-decoration: none; }
   color: #9ecbff;
   font: inherit;
   font-size: max(16px, 1em);
+  /* A target of at least 24px, to tap */
+  min-height: 24px;
 }
 #screen #line:disabled { display: none; }
 
