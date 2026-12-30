@@ -1,0 +1,25 @@
+## si jumps when its condition holds, with each operator, on integers and strings.
+var a = 3
+var b = 5
+var $x = "abc"
+var $y = "abd"
+100 affiche "jumped"
+110 affiche
+si a < b vaen 100
+si b < a vaen 100
+si a <= 3 vaen 100
+si a > b vaen 100
+si b >= 5 vaen 100
+si a = 3 vaen 100
+si a <> 3 vaen 100
+si a<>b vaen 100
+si -5 < a vaen 100
+si $x < $y vaen 100
+si $x = "abc" vaen 100
+si "B" < "a" vaen 100
+si "é" > "z" vaen 100
+si $inconnu = "" vaen 100
+si inconnu = 0 vaen 100
+si a < b vaen 99
+si a < b vaen10
+si $x = "vaen" vaen 100

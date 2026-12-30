@@ -109,6 +109,20 @@ impl Program {
         self.running = true;
     }
 
+    /// Goes on at `target`, which must hold a line: replaces the top of the
+    /// stack, and runs again if the run had ended.
+    pub fn jump(&mut self, target: Label) -> Result<(), Error> {
+        if !self.lines.contains_key(&target) {
+            return Err(Error::new(format!(
+                "vaen impossible car l'étiquette {target} ne correspond à aucune instruction"
+            )));
+        }
+        self.stack.pop();
+        self.stack.push(target);
+        self.running = true;
+        Ok(())
+    }
+
     /// Ends the run after the current instruction.
     pub fn stop(&mut self) {
         self.running = false;

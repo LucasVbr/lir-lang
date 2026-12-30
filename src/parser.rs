@@ -11,7 +11,7 @@
 //! operand (`2x`, `5 5`, `"abc`) gets the original's message. The right
 //! operand is checked before the left one, as in the original.
 
-use crate::ast::{Command, Expr, Instruction, IntOperator, Operand};
+use crate::ast::{Command, Condition, Expr, Instruction, IntOperator, Operand, RelOperator};
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{self, Keyword, Spanned, Token};
@@ -50,6 +50,9 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
             no_arguments(arguments, "l'instruction stop n'a pas d'arguments")?;
             Ok(Instruction::Stop)
         }
+        Keyword::Vaen if java::is_blank(arguments) => Err(Error::new("usage vaen <étiquette>")),
+        Keyword::Vaen => Label::parse(arguments).map(Instruction::Vaen),
+        Keyword::Si => parse_si(arguments),
         Keyword::Debut
         | Keyword::Defs
         | Keyword::Efface
@@ -137,6 +140,124 @@ fn parse_var(arguments: &str) -> Result<Instruction, Error> {
         return Err(Error::new("usage var <identificateur> = <expression>"));
     }
     parse_expression(arguments).map(Instruction::Var)
+}
+
+/// `si <condition> vaen <label>`, cut at the last `vaen`, as in the
+/// original: the condition is checked before the label.
+fn parse_si(arguments: &str) -> Result<Instruction, Error> {
+    const USAGE: &str = "usage si <expression_booléenne> vaen <étiquette>";
+    let arguments = java::trim(arguments);
+    let vaen = match arguments.rfind("vaen") {
+        Some(index) if index > 0 => index,
+        _ => return Err(Error::new(USAGE)),
+    };
+    let condition = parse_condition(&arguments[..vaen])?;
+    let label = Label::parse(&arguments[vaen + "vaen".len()..])?;
+    Ok(Instruction::Si(condition, label))
+}
+
+/// Parses a condition, `<operand> <operator> <operand>`.
+///
+/// The original finds the operator with two indexes, over the characters
+/// outside quotes but the last one: the first `<` or `>` (call it G), and the
+/// last `>` or `=` after it, or anywhere when there is no G (call it D). The
+/// operator is the character at G and the one at D, which must be next to
+/// each other and spell `<`, `>`, `<=`, `>=`, `=` or `<>`. Only operator
+/// tokens hold such characters outside quotes, so this goes over their
+/// characters and applies the same rules, which keeps the original's
+/// messages for odd conditions such as `a == b` or `a =< b`.
+pub fn parse_condition(text: &str) -> Result<Condition, Error> {
+    if java::is_blank(text) {
+        return Err(Error::new(EMPTY_EXPRESSION));
+    }
+    let text = java::trim(text);
+    let unknown = || Error::new("opérateur inconnu");
+    let last = text.char_indices().last().map_or(0, |(i, _)| i);
+    let (mut g, mut d): (Option<usize>, Option<usize>) = (None, None);
+    for token in lexer::tokenize(text) {
+        if !matches!(
+            token.token,
+            Token::Lt | Token::Le | Token::Gt | Token::Ge | Token::Eq | Token::Ne
+        ) {
+            continue;
+        }
+        for (offset, c) in text[token.span.clone()].char_indices() {
+            let at = token.span.start + offset;
+            if at == last {
+                continue;
+            }
+            if g.is_none() && (c == '<' || c == '>') {
+                g = Some(at);
+            } else if c == '>' || c == '=' {
+                d = Some(at);
+            }
+        }
+    }
+    if g.is_none() && d.is_none() {
+        return Err(unknown());
+    }
+    // An index of 0, a first character, counts as no index from here on.
+    let (g, d) = (g.filter(|&i| i > 0), d.filter(|&i| i > 0));
+    let symbol: String = [g, d].iter().flatten().map(|&i| &text[i..=i]).collect();
+    let (g, d) = match (g, d) {
+        (None, d) => (d, d),
+        (g, None) => (g, g),
+        both => both,
+    };
+    let operator = RelOperator::from_symbol(&symbol)
+        .filter(|_| match (g, d) {
+            (Some(g), Some(d)) => d <= g + 1,
+            _ => true,
+        })
+        .ok_or_else(unknown)?;
+    let (Some(g), Some(d)) = (g, d) else {
+        return Err(Error::new(format!("{text}{CONDITION_USAGE}")));
+    };
+    let left = java::trim(&text[..g]);
+    let right = java::trim(&text[d + 1..]);
+    let int_like = |s: &str| is_int_identifier(s) || value::is_int_literal(s);
+    let string_like = |s: &str| is_string_identifier(s) || value::is_string_literal(s);
+    if !(int_like(left) && int_like(right) || string_like(left) && string_like(right)) {
+        return Err(Error::new("opérande invalide ou type incompatible"));
+    }
+    let left = condition_operand(left)?;
+    let right = condition_operand(right)?;
+    Ok(Condition {
+        left,
+        operator,
+        right,
+    })
+}
+
+const CONDITION_USAGE: &str = "usage <opérande1> <oprel> <opérande2> \n\
+     avec oprel comme opérateur relationnel un des symboles suivants : \
+     <> < <= > >=et comme opérandes des constantes, ou alors des identificateurs";
+
+/// `IdentificateurEntier.isIdentificateurEntier`.
+fn is_int_identifier(text: &str) -> bool {
+    let mut chars = text.chars();
+    java::len(text) <= value::MAX_IDENTIFIER_LENGTH
+        && chars.next().is_some_and(java::is_letter)
+        && chars.all(java::is_letter_or_digit)
+}
+
+/// `IdentificateurChaine.isIdentificateurChaine`: only the first two
+/// characters are checked here, the rest when the identifier is made.
+fn is_string_identifier(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next() == Some('$') && chars.next().is_some_and(java::is_letter)
+}
+
+fn condition_operand(text: &str) -> Result<Operand, Error> {
+    if is_int_identifier(text) {
+        Identifier::int(text).map(Operand::Variable)
+    } else if is_string_identifier(text) {
+        Identifier::string(text).map(Operand::Variable)
+    } else if value::is_string_literal(text) {
+        value::string_literal(text).map(Operand::Literal)
+    } else {
+        int_operand(text)
+    }
 }
 
 const EMPTY_EXPRESSION: &str = "une expression ne peut être vide";

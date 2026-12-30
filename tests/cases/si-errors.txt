@@ -1,0 +1,27 @@
+## Errors of si, and which one comes first.
+si
+si x < 3
+si vaen 10
+si x < 3 vaen
+si x < 3 vaen 0
+si x vaen 10
+si x == 3 vaen 10
+si x =< 3 vaen 10
+si x >< 3 vaen 10
+si x < > 3 vaen 10
+si x << 3 vaen 10
+si < 3 vaen 10
+si = 3 vaen 10
+si x < vaen 10
+si x <vaen 10
+si x < $s vaen 10
+si $s = 3 vaen 10
+si 2x < 3 vaen 10
+si x = 2147483648 vaen 10
+si $a b = $c vaen 10
+si $s = "12345678901234567890123456789012345678901234567890123456789012345678901" vaen 10
+si a = b = c vaen 10
+si "a" = "b vaen 10
+si x < 3 vaen x
+10 si x == 3 vaen 20
+10 si x < 3 vaen 0

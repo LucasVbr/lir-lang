@@ -45,6 +45,39 @@ pub enum Expr {
     },
 }
 
+/// A relational operator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RelOperator {
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    Eq,
+    Ne,
+}
+
+impl RelOperator {
+    pub fn from_symbol(symbol: &str) -> Option<RelOperator> {
+        Some(match symbol {
+            "<" => RelOperator::Lt,
+            "<=" => RelOperator::Le,
+            ">" => RelOperator::Gt,
+            ">=" => RelOperator::Ge,
+            "=" => RelOperator::Eq,
+            "<>" => RelOperator::Ne,
+            _ => return None,
+        })
+    }
+}
+
+/// A condition of `si`: two operands of the same type and an operator.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Condition {
+    pub left: Operand,
+    pub operator: RelOperator,
+    pub right: Operand,
+}
+
 /// An instruction: what a program line holds. It can also be run at once.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Instruction {
@@ -54,6 +87,10 @@ pub enum Instruction {
     Var(Expr),
     /// Ends the run of the program.
     Stop,
+    /// Goes on at a label.
+    Vaen(Label),
+    /// Goes on at a label if the condition holds.
+    Si(Condition, Label),
 }
 
 /// What can be typed at the prompt without a label.
@@ -140,6 +177,27 @@ impl fmt::Display for Instruction {
             Instruction::Affiche(Some(expr)) => write!(f, "affiche {expr}"),
             Instruction::Var(expr) => write!(f, "var {expr}"),
             Instruction::Stop => f.write_str("stop"),
+            Instruction::Vaen(label) => write!(f, "vaen {label}"),
+            Instruction::Si(condition, label) => write!(f, "si {condition} vaen {label}"),
         }
+    }
+}
+
+impl fmt::Display for RelOperator {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            RelOperator::Lt => "<",
+            RelOperator::Le => "<=",
+            RelOperator::Gt => ">",
+            RelOperator::Ge => ">=",
+            RelOperator::Eq => "=",
+            RelOperator::Ne => "<>",
+        })
+    }
+}
+
+impl fmt::Display for Condition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {} {}", self.left, self.operator, self.right)
     }
 }
