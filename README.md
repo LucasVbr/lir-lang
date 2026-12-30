@@ -15,6 +15,11 @@ ok
 Bonjour LIR
 ```
 
+The user guide is in [`docs/`](docs/src/SUMMARY.md): plain Markdown, laid out
+as an [mdBook](https://rust-lang.github.io/mdBook/), so that
+`mdbook build docs` makes a static site in `docs/book/` to serve with any web
+server.
+
 ## Getting started
 
 Requires a recent Rust toolchain.

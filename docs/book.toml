@@ -1,0 +1,11 @@
+[book]
+title = "LIR user guide"
+description = "The LIR language (Langage IUT de Rodez) and its Rust interpreter"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+git-repository-url = "https://github.com/LucasVbr/lir-lang"
