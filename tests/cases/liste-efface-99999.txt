@@ -1,0 +1,9 @@
+## Kept from the original: liste fails on a line at 99999, and efface deletes
+## it, then fails.
+10 affiche 1
+99999 affiche 2
+liste
+liste 1:99998
+liste 99999:99999
+efface 5:99999
+liste

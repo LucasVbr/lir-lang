@@ -1,0 +1,17 @@
+## efface deletes the lines between two labels, included.
+10 affiche 1
+20 affiche 2
+30 affiche 3
+40 affiche 4
+efface 20:30
+liste
+efface 25:25
+efface 50:40
+efface 10
+efface
+efface 10:20:30
+efface 0:10
+efface x:10
+efface 1:99999
+liste
+10 efface 1:2

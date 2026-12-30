@@ -10,6 +10,10 @@ use crate::java;
 pub const MIN_LABEL: u32 = 1;
 pub const MAX_LABEL: u32 = 99999;
 
+fn invalid_label() -> Error {
+    Error::new("valeur invalide pour une étiquette")
+}
+
 /// A line number, from 1 to 99999.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Label(u32);
@@ -20,10 +24,11 @@ impl Label {
             .and_then(|n| u32::try_from(n).ok())
             .filter(|n| (MIN_LABEL..=MAX_LABEL).contains(n))
             .map(Label)
-            .ok_or_else(|| Error::new("valeur invalide pour une étiquette"))
+            .ok_or_else(invalid_label)
     }
 
     pub const MIN: Label = Label(MIN_LABEL);
+    pub const MAX: Label = Label(MAX_LABEL);
 
     pub fn value(self) -> u32 {
         self.0
@@ -53,6 +58,42 @@ impl Program {
     /// Adds a line, or replaces the line with the same label.
     pub fn insert(&mut self, label: Label, instruction: Instruction) {
         self.lines.insert(label, instruction);
+    }
+
+    /// The listing of `liste`: the lines from `start` to `end`.
+    ///
+    /// Kept from the original: it fails when it gets to a line at 99999,
+    /// since it cannot make the label after it.
+    pub fn listing(&self, start: Label, end: Label) -> Result<String, Error> {
+        let mut text = String::new();
+        for (label, instruction) in self.lines.range(start..=end) {
+            text += &format!("{label} {instruction}\n");
+            if *label == Label::MAX {
+                return Err(invalid_label());
+            }
+        }
+        if text.is_empty() {
+            text = "aucune ligne à afficher\n".to_owned();
+        }
+        Ok(text)
+    }
+
+    /// Deletes the lines from `start` to `end`.
+    ///
+    /// Kept from the original: when the line at 99999 is among them, it is
+    /// deleted with the others, then the command fails.
+    pub fn erase(&mut self, start: Label, end: Label) -> Result<(), Error> {
+        if end < start {
+            return Err(Error::new("erreur dans l'intervalle d'étiquettes"));
+        }
+        let labels: Vec<Label> = self.lines.range(start..=end).map(|(&l, _)| l).collect();
+        for label in &labels {
+            self.lines.remove(label);
+        }
+        if labels.last() == Some(&Label::MAX) {
+            return Err(invalid_label());
+        }
+        Ok(())
     }
 
     /// Forgets the lines and the state of the run.

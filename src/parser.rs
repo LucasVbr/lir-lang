@@ -35,6 +35,8 @@ pub fn parse_command(keyword: Keyword, arguments: &str) -> Result<Command, Error
         }
         Keyword::Lance if java::is_blank(arguments) => Ok(Command::Lance(None)),
         Keyword::Lance => Label::parse(arguments).map(|label| Command::Lance(Some(label))),
+        Keyword::Liste => parse_liste(arguments),
+        Keyword::Efface => parse_efface(arguments),
         _ => parse_instruction(keyword, arguments).map(Command::Instruction),
     }
 }
@@ -48,10 +50,59 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
             no_arguments(arguments, "l'instruction stop n'a pas d'arguments")?;
             Ok(Instruction::Stop)
         }
-        Keyword::Debut | Keyword::Defs | Keyword::Fin | Keyword::Lance => {
+        Keyword::Debut
+        | Keyword::Defs
+        | Keyword::Efface
+        | Keyword::Fin
+        | Keyword::Lance
+        | Keyword::Liste => {
             unreachable!("{keyword:?} is not an instruction")
         }
     }
+}
+
+/// `liste`, or `liste <start>:<end>` with start <= end. A third part is
+/// ignored, as in the original.
+fn parse_liste(arguments: &str) -> Result<Command, Error> {
+    const USAGE: &str = "usage liste <étiquette_début>:<étiquette_fin> \
+                         avec <étiquette_début> <= <étiquette_fin> ";
+    if java::is_blank(arguments) {
+        return Ok(Command::Liste(Label::MIN, Label::MAX));
+    }
+    let parts = split_colons(arguments);
+    if parts.len() < 2 {
+        return Err(Error::new(USAGE));
+    }
+    let (start, end) = (Label::parse(parts[0])?, Label::parse(parts[1])?);
+    if start > end {
+        return Err(Error::new(USAGE));
+    }
+    Ok(Command::Liste(start, end))
+}
+
+/// `efface <start>:<end>`. A start after the end is an error when it runs.
+fn parse_efface(arguments: &str) -> Result<Command, Error> {
+    let parts = split_colons(arguments);
+    if parts.len() != 2 {
+        return Err(Error::new("usage efface <étiquette_début>:<étiquette_fin>"));
+    }
+    Ok(Command::Efface(
+        Label::parse(parts[0])?,
+        Label::parse(parts[1])?,
+    ))
+}
+
+/// Java's `split(":")`: the text when there is no colon, otherwise the
+/// parts without the empty ones at the end.
+fn split_colons(text: &str) -> Vec<&str> {
+    if !text.contains(':') {
+        return vec![text];
+    }
+    let mut parts: Vec<&str> = text.split(':').collect();
+    while parts.last() == Some(&"") {
+        parts.pop();
+    }
+    parts
 }
 
 fn no_arguments(arguments: &str, message: &str) -> Result<(), Error> {

@@ -124,6 +124,15 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.run_program()?;
                 Ok(Outcome::Continue)
             }
+            Command::Liste(start, end) => {
+                let listing = self.program.listing(*start, *end)?;
+                self.print(&listing)?;
+                Ok(Outcome::Continue)
+            }
+            Command::Efface(start, end) => {
+                self.program.erase(*start, *end)?;
+                Ok(Outcome::Ok)
+            }
             Command::Instruction(instruction) => self.execute(instruction),
         }
     }
