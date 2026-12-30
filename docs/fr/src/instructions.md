@@ -43,8 +43,8 @@ affiche un saut de ligne. `\n` dans une chaîne est aussi un saut de ligne.
 10 affiche "x vaut " + $x + "\n"
 ```
 
-Un `=` ne peut pas figurer dans l’expression : `affiche $x = 3` donne
-`affectation impossible avec la commande affiche`.
+Un `=` dans l’expression compare : `affiche $x = 3` affiche `vrai` ou
+`faux`.
 
 ## entre
 
@@ -84,12 +84,13 @@ impossible car l'étiquette 50 ne correspond à aucune instruction`).
 ## si
 
 ```
-si <expression> <opérateur> <expression> vaen <étiquette>
+si <expression> vaen <étiquette>
 ```
 
-Continue à l’étiquette si la condition est vraie, sinon à la ligne suivante.
-Les deux expressions doivent être de même type quand la ligne s’exécute ;
-voir [Conditions](values.md#conditions).
+Continue à l’étiquette si l’expression vaut `vrai`, sinon à la ligne
+suivante. L’expression doit être un booléen quand la ligne s’exécute, sinon
+l’erreur est `la condition doit être un booléen` ; voir
+[Conditions](values.md#conditions).
 
 ```
 10 var $i = 0

@@ -29,7 +29,8 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `une expression ne peut être vide` | `var $x =` sans rien après le `=` |
 | `« <n> » dépasse les limites d'un entier` | une constante entière hors limites |
 | `expression trop imbriquée` / `expression trop longue` | plus de 200 niveaux d’imbrication, ou plus de 500 opérateurs |
-| `opérande invalide ou type incompatible` | un autre opérateur que `+` sur une chaîne, ou une comparaison entre une chaîne et un entier |
+| `comparaisons enchaînées dans « <e> » : reliez-les avec et` | deux comparaisons à la suite, comme `1 < $x < 5` |
+| `opérande invalide ou type incompatible` | un opérateur sur le mauvais type, comme `-` sur une chaîne, `et` sur un entier, ou une comparaison entre une chaîne et un entier |
 | `« <s> » ne peut pas être converti en entier` | `entier` sur un texte qui n’est pas un entier |
 | `longueur maximale d'une chaîne dépassée` | une chaîne de plus de 70 caractères |
 | `division par 0` | `/` ou `%` par zéro |
@@ -39,13 +40,12 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | Message | Instruction |
 |---|---|
 | `usage var <identificateur> = <expression>` | `var` |
-| `affectation impossible avec la commande affiche` | `affiche` avec un `=` |
 | `usage entre <identificateur>` | `entre` sans une variable après lui |
 | `type saisi et type demandé incompatibles` | `entre` : une ligne saisie de plus de 70 caractères |
 | `usage vaen <étiquette>` | `vaen` sans rien après |
 | `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | saut vers une ligne qui n’existe pas |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` sans `vaen` |
-| `opérateur inconnu` | opérateur de comparaison autre que `=` `<>` `<` `<=` `>` `>=` |
+| `la condition doit être un booléen` | `si` sur une expression dont la valeur n’est ni `vrai` ni `faux` |
 | `usage procedure <étiquette>` | `procedure` sans rien après |
 | `retour nécessite un appel de procédure au préalable` | `retour` sans appel dont revenir |
 

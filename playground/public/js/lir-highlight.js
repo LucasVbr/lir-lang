@@ -10,6 +10,9 @@
   ];
   // Words that work as unary operators in expressions.
   var CONVERSIONS = ['typede', 'entier', 'chaine'];
+  // Words that combine booleans.
+  var LOGIC = ['et', 'ou', 'non'];
+  var BOOLEANS = ['vrai', 'faux'];
   var label = /^(\s*)(\d+)(?=\s)/;
   var word = /^[\p{L}\p{N}_]+/u;
   var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
@@ -17,7 +20,7 @@
   var operator = /^(<=|>=|<>|[=<>+\-*\/%:()])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,
-   * string, escape, variable, number, operator or text. A string comes in
+   * string, escape, variable, number, boolean, operator or text. A string comes in
    * pieces, with its escapes (\n, \" and \\) apart. */
   function tokenizeLine(line) {
     var tokens = [];
@@ -61,9 +64,10 @@
       } else if ((m = rest.match(word))) {
         var isKeyword = first
           ? KEYWORDS.indexOf(m[0]) >= 0
-          : m[0] === 'vaen' || CONVERSIONS.indexOf(m[0]) >= 0;
+          : m[0] === 'vaen' || CONVERSIONS.indexOf(m[0]) >= 0 || LOGIC.indexOf(m[0]) >= 0;
+        var isBoolean = !first && BOOLEANS.indexOf(m[0]) >= 0;
         // A name without $ is not a variable.
-        push(isKeyword ? 'keyword' : /^\d+$/.test(m[0]) ? 'number' : 'text', m[0]);
+        push(isKeyword ? 'keyword' : isBoolean ? 'boolean' : /^\d+$/.test(m[0]) ? 'number' : 'text', m[0]);
       } else if ((m = rest.match(operator))) {
         push('operator', m[0]);
       } else {
@@ -98,5 +102,5 @@
     return Boolean(tokens[i] && tokens[i].type === 'keyword');
   }
 
-  globalThis.lirHighlight = {KEYWORDS: KEYWORDS, CONVERSIONS: CONVERSIONS, tokenizeLine: tokenizeLine, toHtml: toHtml, isLirLine: isLirLine};
+  globalThis.lirHighlight = {KEYWORDS: KEYWORDS, CONVERSIONS: CONVERSIONS, LOGIC: LOGIC, BOOLEANS: BOOLEANS, tokenizeLine: tokenizeLine, toHtml: toHtml, isLirLine: isLirLine};
 })();

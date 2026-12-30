@@ -29,7 +29,8 @@ adds.
 | `une expression ne peut être vide` | `var $x =` with nothing after the `=` |
 | `« <n> » dépasse les limites d'un entier` | an integer literal out of range |
 | `expression trop imbriquée` / `expression trop longue` | over 200 nested levels, or over 500 operators |
-| `opérande invalide ou type incompatible` | an operator other than `+` on a string, or a comparison between a string and an integer |
+| `comparaisons enchaînées dans « <e> » : reliez-les avec et` | two comparisons in a row, such as `1 < $x < 5` |
+| `opérande invalide ou type incompatible` | an operator on the wrong type, such as `-` on a string, `et` on an integer, or a comparison between a string and an integer |
 | `« <s> » ne peut pas être converti en entier` | `entier` on a text that is not an integer |
 | `longueur maximale d'une chaîne dépassée` | a string over 70 characters |
 | `division par 0` | `/` or `%` by zero |
@@ -39,13 +40,12 @@ adds.
 | Message | Instruction |
 |---|---|
 | `usage var <identificateur> = <expression>` | `var` |
-| `affectation impossible avec la commande affiche` | `affiche` with an `=` |
 | `usage entre <identificateur>` | `entre` without one variable after it |
 | `type saisi et type demandé incompatibles` | `entre`: a typed line over 70 characters |
 | `usage vaen <étiquette>` | `vaen` with nothing after it |
 | `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | jump to a missing line |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` without `vaen` |
-| `opérateur inconnu` | comparison operator not one of `=` `<>` `<` `<=` `>` `>=` |
+| `la condition doit être un booléen` | `si` on an expression whose value is not `vrai` or `faux` |
 | `usage procedure <étiquette>` | `procedure` with nothing after it |
 | `retour nécessite un appel de procédure au préalable` | `retour` with no call to return from |
 

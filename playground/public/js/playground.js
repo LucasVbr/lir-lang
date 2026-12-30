@@ -177,6 +177,7 @@ const CLASSES = {
   escape: 'tok-escape',
   variable: 'tok-variable',
   number: 'tok-number',
+  boolean: 'tok-boolean',
   operator: 'tok-operator',
 };
 

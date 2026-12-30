@@ -32,6 +32,24 @@ test('splits a line into labels, keywords, strings, variables, numbers and opera
   assert.deepEqual(kinds('liste 10:20'), ['keyword:liste', 'number:10', 'operator::', 'number:20']);
 });
 
+test('booleans and logic words', () => {
+  assert.deepEqual(kinds('si $a > 0 et non $b ou vrai vaen 5'), [
+    'keyword:si',
+    'variable:$a',
+    'operator:>',
+    'number:0',
+    'keyword:et',
+    'keyword:non',
+    'variable:$b',
+    'keyword:ou',
+    'boolean:vrai',
+    'keyword:vaen',
+    'number:5',
+  ]);
+  assert.deepEqual(kinds('var $f = faux'), ['keyword:var', 'variable:$f', 'operator:=', 'boolean:faux']);
+  assert.deepEqual(kinds('affiche "vrai et faux"'), ['keyword:affiche', 'string:"vrai et faux"']);
+});
+
 test('a keyword is only one as the first word, vaen after si, or a conversion', () => {
   assert.deepEqual(kinds('10 var $affiche = 1'), ['label:10', 'keyword:var', 'variable:$affiche', 'operator:=', 'number:1']);
   assert.deepEqual(kinds('30 affiche "si vaen"'), ['label:30', 'keyword:affiche', 'string:"si vaen"']);

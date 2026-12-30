@@ -34,6 +34,7 @@
     escape: "hljs-regexp",
     variable: "hljs-variable",
     number: "hljs-number",
+    boolean: "hljs-literal",
     operator: "hljs-operator",
   };
   if (lir) {

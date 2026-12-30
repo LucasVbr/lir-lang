@@ -87,7 +87,7 @@ Entrez un entier : 5
 | `affiche [<expr>]`              | Print a value, or a line break           |
 | `entre $x`                      | Read a value typed by the user           |
 | `vaen <label>`                  | Go to a label                            |
-| `si <expr> <op> <expr> vaen <label>` | Go to a label if the condition holds |
+| `si <expr> vaen <label>` | Go to a label if the expression is `vrai` |
 | `procedure <label>`, `retour`   | Call a procedure, and return from it     |
 | `stop`                          | End the program                          |
 
@@ -105,13 +105,16 @@ LIR 2 changes the language on purpose:
   integer becomes its text: `"n = " + $n`.
 - **Escapes:** in strings, `\n` is a line break, `\"` a quote and `\\` a
   backslash.
-- **Variables:** every variable is written `$x`, and holds an integer or a
-  string. Types are checked when a line runs, and reading a variable never
+- **Variables:** every variable is written `$x`, and holds an integer, a
+  string or a boolean. Types are checked when a line runs, and reading a variable never
   assigned is an error.
 - **`entre`:** stores an integer when the typed line is one, and the text
   otherwise.
 - **Conversions:** `typede`, `entier` and `chaine` inspect or convert a value.
 - **Compound assignment:** `var $x += 1`, and `-=`, `*=`, `/=`, `%=`.
+- **Booleans:** `vrai` and `faux`; comparisons are expressions
+  (`var $majeur = $age >= 18`), combined with `et`, `ou` and `non`; `si`
+  takes any boolean expression, and only a boolean.
 
 LIR 1 programs with integer variables no longer load, until their variables
 are written with `$`.

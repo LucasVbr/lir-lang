@@ -42,8 +42,8 @@ prints a line break. `\n` in a string is a line break too.
 10 affiche "x vaut " + $x + "\n"
 ```
 
-An `=` cannot appear in the expression: `affiche $x = 3` gives `affectation
-impossible avec la commande affiche`.
+An `=` in the expression compares: `affiche $x = 3` prints `vrai` or
+`faux`.
 
 ## entre
 
@@ -83,12 +83,12 @@ car l'étiquette 50 ne correspond à aucune instruction`).
 ## si
 
 ```
-si <expression> <operator> <expression> vaen <label>
+si <expression> vaen <label>
 ```
 
-Goes on at the label if the condition holds, otherwise at the next line.
-Both expressions must have the same type when the line runs; see
-[Conditions](values.md#conditions).
+Goes on at the label if the expression is `vrai`, otherwise at the next
+line. The expression must be a boolean when the line runs, or the error is
+`la condition doit être un booléen`; see [Conditions](values.md#conditions).
 
 ```
 10 var $i = 0
