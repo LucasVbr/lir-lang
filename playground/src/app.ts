@@ -5,11 +5,11 @@ import {Hono, type Context} from 'hono';
 import {allDemos, defaultDemo} from './demos.ts';
 import {pickLanguage, strings} from './i18n.ts';
 
-/** Path of the playground on its domain, such as "/lir-lang/playground". Empty at the root of a domain. */
+/** Path of the playground on its domain, such as "/lir/playground". Empty at the root of a domain. */
 const base = (process.env.BASE_PATH ?? '').replace(/\/+$/, '');
 const home = `${base}/`;
 /** The user guide, next to the playground */
-const guide = process.env.GUIDE_URL ?? '/lir-lang';
+const guide = process.env.GUIDE_URL ?? '/lir';
 
 const root = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 

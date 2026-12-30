@@ -1,7 +1,7 @@
 # LIR interpreter, in Rust
 
 [![CI](https://github.com/LucasVbr/lir-lang/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasVbr/lir-lang/actions/workflows/ci.yml)
-[![User guide](https://img.shields.io/badge/user%20guide-en%20%7C%20fr-blue)](https://projects.lucasvbr.dev/lir-lang/)
+[![User guide](https://img.shields.io/badge/user%20guide-en%20%7C%20fr-blue)](https://projects.lucasvbr.dev/lir/)
 
 An interpreter for LIR (*Langage IUT de Rodez*), a small BASIC-like language
 with French keywords. This is a Rust port of the Java
@@ -9,9 +9,9 @@ with French keywords. This is a Rust port of the Java
 works with the original gives the same output here, error messages included,
 except for the few differences listed below.
 
-📖 **[User guide](https://projects.lucasvbr.dev/lir-lang/)**, in English and
-French ([guide en français](https://projects.lucasvbr.dev/lir-lang/fr/)).
-▶️ **[Playground](https://projects.lucasvbr.dev/lir-lang/playground/)**: try
+📖 **[User guide](https://projects.lucasvbr.dev/lir/)**, in English and
+French ([guide en français](https://projects.lucasvbr.dev/lir/fr/)).
+▶️ **[Playground](https://projects.lucasvbr.dev/lir/playground/)**: try
 LIR in a browser, with nothing to install.
 
 ```
@@ -24,15 +24,15 @@ Bonjour LIR
 ```
 
 The user guide, in English and French, is online at
-[projects.lucasvbr.dev/lir-lang](https://projects.lucasvbr.dev/lir-lang/).
+[projects.lucasvbr.dev/lir](https://projects.lucasvbr.dev/lir/).
 Its sources are in `docs/`: plain Markdown ([English](docs/en/src/SUMMARY.md),
 [French](docs/fr/src/SUMMARY.md)), laid out as two
 [mdBooks](https://rust-lang.github.io/mdBook/). `docs/Dockerfile` builds both
-and serves them with nginx under `/lir-lang/`:
+and serves them with nginx under `/lir/`:
 
 ```
 docker build -f docs/Dockerfile -t lir-docs .
-docker run -p 8080:80 lir-docs     # http://localhost:8080/lir-lang/
+docker run -p 8080:80 lir-docs     # http://localhost:8080/lir/
 ```
 
 ## Getting started
@@ -149,7 +149,7 @@ npm run dev     # http://localhost:3000/
 ```
 
 `playground/Dockerfile` builds both, to serve the playground under
-`/lir-lang/playground/`.
+`/lir/playground/`.
 
 ## Tests
 
