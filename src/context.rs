@@ -46,6 +46,7 @@ impl Context {
 fn shown(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
+        Value::Bool(_) => value.literal(),
         Value::Str(s) => format!("\"{}\"", s.replace('\n', "\\n")),
     }
 }
@@ -53,6 +54,13 @@ fn shown(value: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listing_shows_booleans() {
+        let mut context = Context::default();
+        context.set(&Identifier::new("$m").unwrap(), Value::Bool(true));
+        assert_eq!(context.listing(), "$m = vrai\n");
+    }
 
     /// As in LIR 1, `defs` shows strings as they are, quotes and backslashes
     /// included; only a line break, which no LIR 1 value can hold, is

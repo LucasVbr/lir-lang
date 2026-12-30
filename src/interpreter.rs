@@ -299,13 +299,14 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             Expr::Neg(operand) => Value::Int(self.eval_int(operand)?.wrapping_neg()),
             Expr::Convert(conversion, operand) => convert(*conversion, self.eval(operand)?)?,
             Expr::Binary { op, left, right } => combine(*op, self.eval(left)?, self.eval(right)?)?,
+            Expr::Not(_) | Expr::Compare { .. } | Expr::Logic { .. } => return Err(incompatible()),
         })
     }
 
     fn eval_int(&self, expr: &Expr) -> Result<i32, Error> {
         match self.eval(expr)? {
             Value::Int(n) => Ok(n),
-            Value::Str(_) => Err(incompatible()),
+            _ => Err(incompatible()),
         }
     }
 
