@@ -97,7 +97,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         }
         // The original ends the line after `lance` and after an `affiche`
         // with arguments, which print without a line break.
-        if line.keyword == "affiche" && !java::is_blank(line.arguments) {
+        if line.keyword == "lance" || line.keyword == "affiche" && !java::is_blank(line.arguments) {
             self.print("\n")?;
         }
         Ok(outcome)
@@ -119,11 +119,25 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.print(&listing)?;
                 Ok(Outcome::Continue)
             }
+            Command::Lance(start) => {
+                self.program.start(start.unwrap_or(Label::MIN));
+                self.run_program()?;
+                Ok(Outcome::Continue)
+            }
             Command::Instruction(instruction) => self.execute(instruction),
         }
     }
 
-    /// Runs an instruction.
+    /// Runs the program until it ends, stops or fails.
+    fn run_program(&mut self) -> Result<(), Error> {
+        while let Some(instruction) = self.program.next_instruction() {
+            self.execute(&instruction)?;
+        }
+        Ok(())
+    }
+
+    /// Runs an instruction. The outcome matters only when it is typed at the
+    /// prompt.
     fn execute(&mut self, instruction: &Instruction) -> Result<Outcome, Error> {
         match instruction {
             Instruction::Affiche(None) => {
@@ -137,6 +151,10 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             }
             Instruction::Var(expr) => {
                 self.evaluate(expr)?;
+                Ok(Outcome::Ok)
+            }
+            Instruction::Stop => {
+                self.program.stop();
                 Ok(Outcome::Ok)
             }
         }

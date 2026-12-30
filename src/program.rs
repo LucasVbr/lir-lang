@@ -1,6 +1,7 @@
-//! Labels and program lines.
+//! Labels, program lines, and where the program is when it runs.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
 use crate::ast::Instruction;
 use crate::error::Error;
@@ -22,15 +23,30 @@ impl Label {
             .ok_or_else(|| Error::new("valeur invalide pour une étiquette"))
     }
 
+    pub const MIN: Label = Label(MIN_LABEL);
+
     pub fn value(self) -> u32 {
         self.0
     }
 }
 
-/// The program being edited: instructions sorted by label.
+impl fmt::Display for Label {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+/// The program: instructions sorted by label, and the state of its run.
+///
+/// As in the original, the run is a stack of labels whose top is where to
+/// go on: the next line at or after it. `procedure` pushes, `retour` pops.
+/// The stack outlives the run (until `lance`, `debut` or `charge` clears it),
+/// so commands typed afterwards see what the run left on it.
 #[derive(Debug, Default)]
 pub struct Program {
     lines: BTreeMap<Label, Instruction>,
+    stack: Vec<Label>,
+    running: bool,
 }
 
 impl Program {
@@ -39,8 +55,44 @@ impl Program {
         self.lines.insert(label, instruction);
     }
 
+    /// Forgets the lines and the state of the run.
     pub fn clear(&mut self) {
         self.lines.clear();
+        self.stack.clear();
+    }
+
+    /// Starts a run at the first line at or after `start`.
+    pub fn start(&mut self, start: Label) {
+        self.stack.clear();
+        self.stack.push(start);
+        self.running = true;
+    }
+
+    /// Ends the run after the current instruction.
+    pub fn stop(&mut self) {
+        self.running = false;
+    }
+
+    /// The next instruction of the run, if any. Moves past it first, so that
+    /// the instruction can change where the run goes on.
+    ///
+    /// Kept from the original: the line at label 99999 is never run, the run
+    /// ends when it gets there.
+    pub fn next_instruction(&mut self) -> Option<Instruction> {
+        if !self.running {
+            return None;
+        }
+        let at = self.stack.pop().expect("a running program has a place");
+        match self.lines.range(at..).next() {
+            Some((&label, instruction)) if label.0 < MAX_LABEL => {
+                self.stack.push(Label(label.0 + 1));
+                Some(instruction.clone())
+            }
+            _ => {
+                self.running = false;
+                None
+            }
+        }
     }
 }
 
@@ -60,5 +112,19 @@ mod tests {
                 "{bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn runs_lines_in_order_and_never_99999() {
+        let mut program = Program::default();
+        for label in [30, 10, 99999, 20] {
+            program.insert(Label(label), Instruction::Stop);
+        }
+        program.start(Label(15));
+        let mut ran = Vec::new();
+        while program.next_instruction().is_some() {
+            ran.push(program.stack.last().unwrap().0 - 1);
+        }
+        assert_eq!(ran, [20, 30]);
     }
 }

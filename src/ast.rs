@@ -1,5 +1,6 @@
 //! The syntax tree.
 
+use crate::program::Label;
 use crate::value::{Identifier, Value};
 
 /// An operand: a literal or a variable.
@@ -44,6 +45,8 @@ pub enum Instruction {
     Affiche(Option<Expr>),
     /// Evaluates an expression, which assigns its value to a variable.
     Var(Expr),
+    /// Ends the run of the program.
+    Stop,
 }
 
 /// What can be typed at the prompt without a label.
@@ -56,4 +59,6 @@ pub enum Command {
     Defs,
     /// Quits the interpreter.
     Fin,
+    /// Runs the program, from its first line or from a label.
+    Lance(Option<Label>),
 }

@@ -16,8 +16,8 @@ Bonjour LIR
 ```
 
 > **Work in progress.** The port is done one keyword at a time. So far:
-> `affiche`, `var`, `defs`, `debut` and `fin`. The other keywords are still
-> reported as unknown.
+> `affiche`, `var`, `lance`, `stop`, `defs`, `debut` and `fin`. The other
+> keywords are still reported as unknown.
 
 ## Getting started
 

@@ -15,6 +15,7 @@ use crate::ast::{Command, Expr, Instruction, IntOperator, Operand};
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{self, Keyword, Spanned, Token};
+use crate::program::Label;
 use crate::value::{self, Identifier, Value};
 
 /// Parses what is typed at the prompt after a keyword.
@@ -32,6 +33,8 @@ pub fn parse_command(keyword: Keyword, arguments: &str) -> Result<Command, Error
             no_arguments(arguments, "la commande fin n'a pas d'arguments")?;
             Ok(Command::Fin)
         }
+        Keyword::Lance if java::is_blank(arguments) => Ok(Command::Lance(None)),
+        Keyword::Lance => Label::parse(arguments).map(|label| Command::Lance(Some(label))),
         _ => parse_instruction(keyword, arguments).map(Command::Instruction),
     }
 }
@@ -41,7 +44,11 @@ pub fn parse_instruction(keyword: Keyword, arguments: &str) -> Result<Instructio
     match keyword {
         Keyword::Affiche => parse_affiche(arguments),
         Keyword::Var => parse_var(arguments),
-        Keyword::Debut | Keyword::Defs | Keyword::Fin => {
+        Keyword::Stop => {
+            no_arguments(arguments, "l'instruction stop n'a pas d'arguments")?;
+            Ok(Instruction::Stop)
+        }
+        Keyword::Debut | Keyword::Defs | Keyword::Fin | Keyword::Lance => {
             unreachable!("{keyword:?} is not an instruction")
         }
     }

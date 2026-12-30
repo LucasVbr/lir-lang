@@ -1,0 +1,10 @@
+## Kept from the original: the line at label 99999 is never run.
+99998 affiche "99998 runs"
+99999 affiche "99999 never runs"
+lance
+lance 99999
+debut
+99999 affiche "alone"
+lance
+1 affiche "1 runs"
+lance
