@@ -2,3 +2,6 @@ target
 reference
 docs/*/book
 .git
+web/target
+playground/node_modules
+playground/public/lir.wasm

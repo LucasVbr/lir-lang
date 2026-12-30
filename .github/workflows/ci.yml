@@ -38,3 +38,46 @@ jobs:
 
       - name: Test
         run: cargo test
+
+  playground:
+    name: Playground
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: web
+
+      - name: Check the WebAssembly module's formatting
+        run: cargo fmt --check --manifest-path web/Cargo.toml
+
+      - name: Clippy on the WebAssembly module
+        run: cargo clippy --manifest-path web/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
+
+      - name: Install
+        working-directory: playground
+        run: npm ci
+
+      - name: Build the WebAssembly module
+        working-directory: playground
+        run: npm run wasm
+
+      - name: Type-check
+        working-directory: playground
+        run: npm run check
+
+      - name: Test
+        working-directory: playground
+        run: npm test

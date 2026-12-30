@@ -2,6 +2,7 @@
 
 [Introduction](introduction.md)
 
+- [Essayer en ligne](playground.md)
 - [Prise en main](getting-started.md)
 - [Sessions et programmes](sessions.md)
 - [Valeurs et expressions](values.md)

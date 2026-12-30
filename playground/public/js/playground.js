@@ -1,0 +1,239 @@
+// The playground: a code editor, and a console on a LIR session that runs in
+// WebAssembly, in worker.js.
+
+const WAITING = 1;
+const READY = 2;
+const BUFFER_BYTES = 64 * 1024;
+// The console keeps at most this many characters, dropping the oldest.
+const MAX_SCREEN = 200_000;
+// Where the editor's own program is kept between visits
+const MINE = 'lir-playground:mine';
+
+const t = JSON.parse(document.getElementById('strings').textContent);
+const demos = JSON.parse(document.getElementById('demos').textContent);
+
+const select = document.getElementById('demo');
+const code = document.getElementById('code');
+const runButton = document.getElementById('run');
+const stopButton = document.getElementById('stop');
+const shareButton = document.getElementById('share');
+const screen = document.getElementById('screen');
+const output = document.getElementById('output');
+const line = document.getElementById('line');
+const status = document.getElementById('status');
+
+const scriptUrl = new URL(import.meta.url);
+const workerUrl = new URL('worker.js', scriptUrl);
+const wasmUrl = new URL('../lir.wasm', scriptUrl).href;
+
+let worker;
+let control;
+let incoming;
+let queue = [];
+let alive = false;
+const history = [];
+let historyIndex = 0;
+
+// --- Console ---
+
+function append(text, kind) {
+  const last = output.lastChild;
+  if (last && last.dataset.kind === kind) last.textContent += text;
+  else {
+    const span = document.createElement('span');
+    span.dataset.kind = kind;
+    span.textContent = text;
+    output.appendChild(span);
+  }
+  // Drop the oldest text beyond the limit, cutting into the first span if
+  // need be: a program printing in a loop may fill a single one.
+  let excess = output.textContent.length - MAX_SCREEN;
+  while (excess > 0 && output.firstChild) {
+    const first = output.firstChild;
+    const length = first.textContent.length;
+    if (length <= excess) {
+      first.remove();
+      excess -= length;
+    } else {
+      first.textContent = first.textContent.slice(excess);
+      excess = 0;
+    }
+  }
+  screen.scrollTop = screen.scrollHeight;
+}
+
+/** Gives the interpreter the next typed line, if it is waiting for one. */
+function deliver() {
+  if (!alive || queue.length === 0 || Atomics.load(control, 0) !== WAITING) return;
+  const text = queue.shift();
+  // Shown when read, as a terminal shows it: after what came before
+  append(text + '\n', 'echo');
+  const bytes = new TextEncoder().encode(text + '\n').subarray(0, BUFFER_BYTES);
+  incoming.set(bytes);
+  Atomics.store(control, 1, bytes.length);
+  Atomics.store(control, 0, READY);
+  Atomics.notify(control, 0);
+}
+
+/** Types a line in the console, as the user would. */
+function type(text) {
+  queue.push(text);
+  deliver();
+}
+
+/** Starts a new session, whose programme.lir is the editor's code. */
+function start() {
+  if (worker) worker.terminate();
+  queue = [];
+  const buffer = new SharedArrayBuffer(8 + BUFFER_BYTES);
+  control = new Int32Array(buffer, 0, 2);
+  incoming = new Uint8Array(buffer, 8);
+  worker = new Worker(workerUrl);
+  alive = true;
+  line.disabled = false;
+  stopButton.disabled = true;
+  status.textContent = t.loading;
+  worker.onmessage = ({data}) => {
+    switch (data.type) {
+      case 'output':
+        for (const {stream, text} of data.chunks) append(text, stream === 2 ? 'err' : 'out');
+        break;
+      case 'running':
+        stopButton.disabled = false;
+        status.textContent = t.running;
+        break;
+      case 'waiting':
+        stopButton.disabled = true;
+        status.textContent = t.waiting;
+        deliver();
+        break;
+      case 'exit':
+        end(t.ended);
+        break;
+      case 'crash':
+        end(`${t.crashed} ${data.message}`);
+        break;
+    }
+  };
+  worker.postMessage({type: 'start', buffer, program: code.value, wasm: wasmUrl});
+}
+
+function end(message) {
+  alive = false;
+  line.disabled = true;
+  stopButton.disabled = true;
+  status.textContent = '';
+  append(`\n${message}\n`, 'note');
+}
+
+/** Runs the editor's program in a new session. */
+function run() {
+  output.textContent = '';
+  start();
+  type('charge programme.lir');
+  type('lance');
+  line.focus();
+}
+
+line.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const text = line.value;
+    line.value = '';
+    if (text.trim() && history[history.length - 1] !== text) history.push(text);
+    historyIndex = history.length;
+    type(text);
+  } else if (event.key === 'ArrowUp' && historyIndex > 0) {
+    event.preventDefault();
+    line.value = history[--historyIndex];
+  } else if (event.key === 'ArrowDown' && historyIndex < history.length) {
+    event.preventDefault();
+    historyIndex++;
+    line.value = history[historyIndex] ?? '';
+  }
+});
+
+screen.addEventListener('click', () => {
+  if (!window.getSelection().toString() && !line.disabled) line.focus();
+});
+
+document.getElementById('clear').addEventListener('click', () => {
+  output.textContent = '';
+  if (!line.disabled) line.focus();
+});
+
+// --- Editor ---
+
+const isDemoCode = (text) => Object.values(demos).includes(text);
+
+select.addEventListener('change', () => {
+  const id = select.value;
+  const next = id === 'mine' ? (localStorage.getItem(MINE) ?? '') : demos[id];
+  if (code.value !== next && !isDemoCode(code.value) && code.value.trim() && !confirm(t.replace)) {
+    select.value = 'mine';
+    return;
+  }
+  code.value = next;
+  window.history.replaceState(null, '', addressFor(id));
+});
+
+function addressFor(id) {
+  const url = new URL(location.href);
+  url.hash = '';
+  if (id === 'mine') url.searchParams.delete('demo');
+  else url.searchParams.set('demo', id);
+  return url;
+}
+
+code.addEventListener('input', () => {
+  if (select.value !== 'mine') {
+    select.value = 'mine';
+    window.history.replaceState(null, '', addressFor('mine'));
+  }
+  localStorage.setItem(MINE, code.value);
+});
+
+code.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    run();
+  }
+});
+
+runButton.addEventListener('click', run);
+
+stopButton.addEventListener('click', () => {
+  start();
+  append(`\n${t.stopped}\n`, 'note');
+  line.focus();
+});
+
+shareButton.addEventListener('click', async () => {
+  const url = new URL(location.href);
+  url.searchParams.delete('demo');
+  url.hash = new URLSearchParams({program: code.value}).toString();
+  try {
+    await navigator.clipboard.writeText(url.href);
+    shareButton.textContent = t.copied;
+    setTimeout(() => (shareButton.textContent = t.share), 2000);
+  } catch {
+    prompt(t.share, url.href);
+  }
+});
+
+// --- Start ---
+
+// A program given in the address, by a shared link or a "try it" link of
+// the guide, goes in the editor.
+const given = new URLSearchParams(location.hash.slice(1)).get('program');
+if (given !== null) {
+  code.value = given;
+  select.value = isDemoCode(given) ? Object.keys(demos).find((id) => demos[id] === given) : 'mine';
+}
+
+if (!window.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
+  append(t.isolation, 'err');
+} else {
+  for (const button of [runButton, shareButton]) button.disabled = false;
+  start();
+}

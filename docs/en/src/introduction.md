@@ -26,6 +26,8 @@ with this one, error messages included; the few exceptions are listed in
 The interpreter's own messages are in French, as in the original. This guide
 quotes them as they appear, with a translation where it helps.
 
+You can [try it online](playground.md), with nothing to install.
+
 ## At a glance
 
 | Instructions (in a program or at the prompt) | |

@@ -11,6 +11,8 @@ except for the few differences listed below.
 
 📖 **[User guide](https://projects.lucasvbr.dev/lir-lang/)**, in English and
 French ([guide en français](https://projects.lucasvbr.dev/lir-lang/fr/)).
+▶️ **[Playground](https://projects.lucasvbr.dev/lir-lang/playground/)**: try
+LIR in a browser, with nothing to install.
 
 ```
 ? 10 affiche "Bonjour " + $nom
@@ -132,6 +134,22 @@ where the original cuts strings by hand. This shows only in a few cases:
 
 Where the original crashes with a Java stack trace, this port does not
 promise the same: for instance, at the end of its input it ends quietly.
+
+## Playground
+
+The playground runs the interpreter in a browser. `web/` compiles it to
+WebAssembly, and `playground/` serves it, behind a code editor and a
+console, with [Hono](https://hono.dev), Pug and [Pico CSS](https://picocss.com):
+
+```
+cd playground
+npm install
+npm run wasm    # builds public/lir.wasm (needs the wasm32-unknown-unknown target)
+npm run dev     # http://localhost:3000/
+```
+
+`playground/Dockerfile` builds both, to serve the playground under
+`/lir-lang/playground/`.
 
 ## Tests
 

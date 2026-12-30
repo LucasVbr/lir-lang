@@ -1,0 +1,9 @@
+10 affiche "Entrez un entier : "
+20 entre premier
+30 affiche "Entrez un entier : "
+40 entre deuxieme
+50 si premier <= deuxieme vaen 80
+60 affiche premier
+70 stop
+80 affiche deuxieme
+90 affiche

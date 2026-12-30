@@ -8,4 +8,5 @@ src = "src"
 git-repository-url = "https://github.com/LucasVbr/lir-lang"
 # Où le site est servi, pour les liens de la page 404.
 site-url = "/lir-lang/fr/"
-additional-js = ["lang.js"]
+additional-js = ["extras.js"]
+additional-css = ["extras.css"]

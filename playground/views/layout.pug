@@ -1,0 +1,28 @@
+block vars
+doctype html
+html(lang=lang)
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    meta(name='description' content=t.intro)
+    link(rel='icon' href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231e1f22'/><text x='5' y='22' font-family='monospace' font-size='16' fill='%239ecbff'>?_</text></svg>")
+    title #{title ? `${title} · ` : ''}#{t.title}
+    link(rel='stylesheet' href=`${base}/vendor/pico.css`)
+    link(rel='stylesheet' href=`${base}/public/css/style.css`)
+    block head
+  body
+    header.container
+      nav
+        ul
+          li
+            a.brand(href=`${home}?lang=${lang}`)
+              strong LIR
+        ul
+          li
+            a(href=guide)= t.guide
+          li
+            a(href=`${home}?lang=${lang === 'fr' ? 'en' : 'fr'}${demo ? `&demo=${demo.id}` : ''}` lang=lang === 'fr' ? 'en' : 'fr')= t.otherLanguage
+          li
+            a(href='https://github.com/LucasVbr/lir-lang') GitHub
+    main.container
+      block content

@@ -1,0 +1,24 @@
+[package]
+name = "lir-web"
+version = "1.0.0"
+edition = "2021"
+description = "The LIR interpreter compiled to WebAssembly, for the online playground"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+lir = { path = ".." }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Built on its own, for wasm32-unknown-unknown: not a member of the
+# interpreter's package.
+[workspace]

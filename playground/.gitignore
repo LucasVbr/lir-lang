@@ -1,0 +1,3 @@
+node_modules/
+# Built by npm run wasm, or by the Dockerfile
+public/lir.wasm
