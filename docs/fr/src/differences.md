@@ -19,6 +19,9 @@ autres différences sont des corrections et des entrées rares.
 | `entre $x` | la ligne, en chaîne | un entier quand la ligne en est un, la ligne sinon |
 | Conversions | aucune | `typede`, `entier`, `chaine` |
 | Affectation composée | aucune | `var $x += 1`, et `-=`, `*=`, `/=`, `%=` |
+| Booléens | aucun | `vrai` et `faux`, avec `et`, `ou`, `non` |
+| Comparaisons | seulement dans `si` | des expressions : `var $m = $age >= 18`, `affiche $a = 3` |
+| `si` | une comparaison | toute expression booléenne, variable comprise |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
 écrivez leurs variables avec `$`. Les chaînes et le reste du langage se
