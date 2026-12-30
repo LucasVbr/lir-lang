@@ -15,10 +15,17 @@ ok
 Bonjour LIR
 ```
 
-The user guide is in [`docs/`](docs/src/SUMMARY.md): plain Markdown, laid out
-as an [mdBook](https://rust-lang.github.io/mdBook/), so that
-`mdbook build docs` makes a static site in `docs/book/` to serve with any web
-server.
+The user guide, in English and French, is online at
+[projects.lucasvbr.dev/lir-lang](https://projects.lucasvbr.dev/lir-lang/).
+Its sources are in `docs/`: plain Markdown ([English](docs/en/src/SUMMARY.md),
+[French](docs/fr/src/SUMMARY.md)), laid out as two
+[mdBooks](https://rust-lang.github.io/mdBook/). `docs/Dockerfile` builds both
+and serves them with nginx under `/lir-lang/`:
+
+```
+docker build -f docs/Dockerfile -t lir-docs .
+docker run -p 8080:80 lir-docs     # http://localhost:8080/lir-lang/
+```
 
 ## Getting started
 
