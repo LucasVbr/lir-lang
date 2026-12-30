@@ -1,0 +1,65 @@
+/* The playground, on top of Pico CSS */
+
+header nav .brand { text-decoration: none; }
+
+#code {
+  font-family: var(--pico-font-family-monospace);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 4;
+  resize: vertical;
+}
+
+.actions { margin-bottom: var(--pico-spacing); }
+
+.console-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.console-header h2 { margin: 0; font-size: 1.2rem; }
+.console-header #status {
+  flex: 1;
+  color: var(--pico-muted-color);
+  font-size: 0.9rem;
+}
+.console-header button { width: auto; margin: 0; padding: 0.25rem 0.75rem; }
+
+#screen {
+  height: 22rem;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+  border-radius: var(--pico-border-radius);
+  background: #1e1f22;
+  color: #e6e6e6;
+  font: 0.95rem/1.45 var(--pico-font-family-monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+#output [data-kind='err'] { color: #ff8a80; }
+#output [data-kind='echo'] { color: #9ecbff; }
+#output [data-kind='note'] { color: #a0a0a0; font-style: italic; }
+
+/* The line being typed, right after the prompt, as in a terminal */
+#screen #line {
+  display: inline;
+  width: 60%;
+  min-width: 10ch;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: #9ecbff;
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+#screen #line:disabled { display: none; }
+
+.notice { color: var(--pico-del-color); }
