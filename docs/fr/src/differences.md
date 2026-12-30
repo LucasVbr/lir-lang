@@ -12,6 +12,12 @@ centaines de lignes d’entrée. Les différences sont :
 - **La fin de l’entrée.** À la fin de l’entrée, l’original plante ; celui-ci
   s’arrête sans bruit, et `entre` lit une ligne vide.
 
+## Ajouté
+
+- **Exécuter un fichier** : `lir programme.lir` exécute un programme puis
+  s’arrête. L’original n’avait que la session interactive, que celui-ci
+  garde quand il est lancé sans fichier.
+
 ## Conservé
 
 - **L’étiquette 99999** : ne s’exécute jamais, fait échouer `liste`, et fait

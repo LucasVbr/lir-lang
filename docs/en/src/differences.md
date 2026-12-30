@@ -12,6 +12,12 @@ lines. The differences are:
 - **End of input.** At the end of the input, the original crashes; this one
   ends quietly, and `entre` reads an empty line.
 
+## Added
+
+- **Running a file**: `lir program.lir` runs a program and quits. The
+  original only had the interactive session, which this one keeps when
+  started without a file.
+
 ## Kept
 
 - **Label 99999**: never runs, makes `liste` fail, and makes `efface` report

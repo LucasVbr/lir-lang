@@ -86,6 +86,26 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         }
     }
 
+    /// Runs the program of a file, as `charge` then `lance` would, without
+    /// the prompt: no welcome, no `ok`. `entre` reads the input. Returns
+    /// whether it went to its end without an error, which is then reported.
+    pub fn run_file(&mut self, path: &str) -> io::Result<bool> {
+        let result = self.load(path).and_then(|()| {
+            self.program.start(Label::MIN);
+            self.run_program()
+        });
+        match result {
+            Ok(()) => {
+                self.out.flush()?;
+                Ok(true)
+            }
+            Err(error) => {
+                self.report(&error)?;
+                Ok(false)
+            }
+        }
+    }
+
     fn report(&mut self, error: &Error) -> io::Result<()> {
         self.out.flush()?;
         writeln!(self.err, "nok : {error}")?;

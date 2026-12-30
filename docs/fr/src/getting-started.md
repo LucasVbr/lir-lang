@@ -87,14 +87,27 @@ ok
 x = 3
 ```
 
-## Depuis un fichier
+## Exécuter un fichier
 
-L’interpréteur lit l’entrée standard, une session peut donc venir d’un
-fichier :
+Avec un fichier de programme, l’interpréteur l’exécute puis s’arrête, comme
+le feraient `charge` puis `lance`, sans l’invite :
 
 ```
-./target/release/lir < session.txt
+lir examples/factorielle.lir
 ```
 
-Pour charger un programme sauvegardé avec `sauve`, utilisez plutôt
-[`charge`](files.md).
+Ce que demande `entre` est lu sur l’entrée, qui peut donc venir d’un tube :
+`echo 5 | lir examples/factorielle.lir`. Le code de sortie vaut 0 quand le
+programme se termine, par sa dernière ligne ou `stop`, et 1 quand il ne peut
+pas être chargé ou qu’il échoue, avec l’erreur sur la sortie d’erreur.
+
+`lir --help` résume les options, et `lir --version` donne la version.
+
+## Une session depuis un fichier
+
+L’interpréteur lit l’entrée standard, une session entière peut donc venir
+d’un fichier :
+
+```
+lir < session.txt
+```
