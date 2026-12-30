@@ -1,7 +1,8 @@
 # Messages d’erreur
 
 Les erreurs s’affichent sur la sortie d’erreur sous la forme
-`nok : <message>`. Ce sont les messages de l’interpréteur d’origine.
+`nok : <message>`. Ce sont les messages de l’interpréteur d’origine, avec
+de nouveaux messages pour ce qu’ajoute LIR 2.
 
 ## Lignes
 
@@ -15,14 +16,22 @@ Les erreurs s’affichent sur la sortie d’erreur sous la forme
 
 ## Valeurs et expressions
 
-| Message | Cause |
+| Message | Signification |
 |---|---|
-| `<x> n'est pas un identificateur d'entier` | pas une constante ou une variable entière là où il en faut une |
-| `<x> n'est pas un identificateur de chaine` | pas une constante ou une variable chaîne là où il en faut une |
-| `<x> n'est pas une constante de type chaîne` | chaîne mal délimitée par ses guillemets |
-| `<x> produit un résultat inattendu` | expression mal formée, par exemple deux opérateurs ou des parenthèses |
-| `<e> attend un opérande droit` | opérateur sans rien après |
-| `longueur maximale d'une chaîne dépassée` | chaîne de plus de 70 caractères |
+| `<x> n'est pas une variable : une variable commence par $ (écrire $<x>)` | un nom sans `$` là où une variable est attendue |
+| `<x> produit un résultat inattendu` | un nom de variable de plus de 25 caractères |
+| `la variable <x> n'est pas définie` | une variable lue avant d’être affectée |
+| `« <w> » n'est pas un opérande valide dans « <e> »` | un mot mal formé dans une expression, comme `2x` ou `$2` |
+| `guillemet fermant attendu dans « <e> » …` | une chaîne jamais fermée |
+| `parenthèse fermante attendue dans « <e> »` | une `(` jamais fermée |
+| `opérande attendu après « <op> » dans « <e> »` | un opérateur sans rien après lui |
+| `« <t> » inattendu dans « <e> »` | quelque chose de mal placé, comme deux opérandes à la suite |
+| `une expression ne peut être vide` | `var $x =` sans rien après le `=` |
+| `« <n> » dépasse les limites d'un entier` | une constante entière hors limites |
+| `expression trop imbriquée` / `expression trop longue` | plus de 200 niveaux d’imbrication, ou plus de 500 opérateurs |
+| `opérande invalide ou type incompatible` | un autre opérateur que `+` sur une chaîne, ou une comparaison entre une chaîne et un entier |
+| `« <s> » ne peut pas être converti en entier` | `entier` sur un texte qui n’est pas un entier |
+| `longueur maximale d'une chaîne dépassée` | une chaîne de plus de 70 caractères |
 | `division par 0` | `/` ou `%` par zéro |
 
 ## Instructions
@@ -31,14 +40,12 @@ Les erreurs s’affichent sur la sortie d’erreur sous la forme
 |---|---|
 | `usage var <identificateur> = <expression>` | `var` |
 | `affectation impossible avec la commande affiche` | `affiche` avec un `=` |
-| `usage entre <identificateur>` | `entre` sans rien après |
-| `type saisi et type demandé incompatibles` | `entre` : la ligne saisie ne convient pas à la variable |
+| `usage entre <identificateur>` | `entre` sans une variable après lui |
+| `type saisi et type demandé incompatibles` | `entre` : une ligne saisie de plus de 70 caractères |
 | `usage vaen <étiquette>` | `vaen` sans rien après |
 | `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | saut vers une ligne qui n’existe pas |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` sans `vaen` |
 | `opérateur inconnu` | opérateur de comparaison autre que `=` `<>` `<` `<=` `>` `>=` |
-| `opérande invalide ou type incompatible` | opérandes de la condition invalides ou de types différents |
-| `usage <opérande1> <oprel> <opérande2> …` | condition à laquelle il manque un opérande |
 | `usage procedure <étiquette>` | `procedure` sans rien après |
 | `retour nécessite un appel de procédure au préalable` | `retour` sans appel dont revenir |
 

@@ -81,10 +81,10 @@ them in order. Without a number, a line runs at once:
 ```
 ? affiche 6 * 7
 42
-? var x = 3
+? var $x = 3
 ok
 ? defs
-x = 3
+$x = 3
 ```
 
 ## Running a file

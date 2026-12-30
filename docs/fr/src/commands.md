@@ -26,10 +26,10 @@ est réécrite sous une forme normalisée : espaces réduites, entiers écrits
 simplement.
 
 ```
-? 10 var x=+05
+? 10 var $x=+05
 ok
 ? liste
-10 var x = 5
+10 var $x = 5
 ```
 
 Une sélection vide affiche `aucune ligne à afficher`.
@@ -52,7 +52,7 @@ Liste les variables et leurs valeurs, par nom, les chaînes entre guillemets :
 
 ```
 $nom = "Ada"
-x = 3
+$x = 3
 ```
 
 S’il n’y en a aucune : `aucune variable n'est définie`.

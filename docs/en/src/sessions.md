@@ -30,7 +30,7 @@ Commands (`lance`, `liste`, `efface`, `charge`, `sauve`, `defs`, `debut`,
   is changed. See [Error messages](errors.md).
 
 ```
-? var x = 1 / 0
+? var $x = 1 / 0
 nok : division par 0
 ```
 
@@ -47,13 +47,15 @@ Variables are shared between the prompt and the program, and are kept after
 a run.
 
 ```
-? 10 var i = i + 1
+? var $i = 0
 ok
-? 20 si i < 3 vaen 10
+? 10 var $i = $i + 1
+ok
+? 20 si $i < 3 vaen 10
 ok
 ? lance
 
-? affiche i
+? affiche $i
 3
 ```
 

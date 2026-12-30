@@ -1,7 +1,8 @@
 # Error messages
 
 Errors are printed on standard error as `nok : <message>`. The messages are
-those of the original interpreter, in French.
+those of the original interpreter, in French, with new ones for what LIR 2
+adds.
 
 ## Lines
 
@@ -17,12 +18,20 @@ those of the original interpreter, in French.
 
 | Message | Meaning |
 |---|---|
-| `<x> n'est pas un identificateur d'entier` | not an integer literal or integer variable where one is needed |
-| `<x> n'est pas un identificateur de chaine` | not a string literal or string variable where one is needed |
-| `<x> n'est pas une constante de type chaîne` | badly quoted string |
-| `<x> produit un résultat inattendu` | malformed expression, for instance two operators or parentheses |
-| `<e> attend un opérande droit` | operator with nothing after it |
-| `longueur maximale d'une chaîne dépassée` | string over 70 characters |
+| `<x> n'est pas une variable : une variable commence par $ (écrire $<x>)` | a name without `$` where a variable is needed |
+| `<x> produit un résultat inattendu` | a variable name over 25 characters |
+| `la variable <x> n'est pas définie` | a variable read before it is assigned |
+| `« <w> » n'est pas un opérande valide dans « <e> »` | a malformed word in an expression, such as `2x` or `$2` |
+| `guillemet fermant attendu dans « <e> » …` | a string that is never closed |
+| `parenthèse fermante attendue dans « <e> »` | a `(` that is never closed |
+| `opérande attendu après « <op> » dans « <e> »` | an operator with nothing after it |
+| `« <t> » inattendu dans « <e> »` | something out of place, such as two operands in a row |
+| `une expression ne peut être vide` | `var $x =` with nothing after the `=` |
+| `« <n> » dépasse les limites d'un entier` | an integer literal out of range |
+| `expression trop imbriquée` / `expression trop longue` | over 200 nested levels, or over 500 operators |
+| `opérande invalide ou type incompatible` | an operator other than `+` on a string, or a comparison between a string and an integer |
+| `« <s> » ne peut pas être converti en entier` | `entier` on a text that is not an integer |
+| `longueur maximale d'une chaîne dépassée` | a string over 70 characters |
 | `division par 0` | `/` or `%` by zero |
 
 ## Instructions
@@ -31,14 +40,12 @@ those of the original interpreter, in French.
 |---|---|
 | `usage var <identificateur> = <expression>` | `var` |
 | `affectation impossible avec la commande affiche` | `affiche` with an `=` |
-| `usage entre <identificateur>` | `entre` with nothing after it |
-| `type saisi et type demandé incompatibles` | `entre`: the typed line does not fit the variable |
+| `usage entre <identificateur>` | `entre` without one variable after it |
+| `type saisi et type demandé incompatibles` | `entre`: a typed line over 70 characters |
 | `usage vaen <étiquette>` | `vaen` with nothing after it |
 | `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | jump to a missing line |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` without `vaen` |
 | `opérateur inconnu` | comparison operator not one of `=` `<>` `<` `<=` `>` `>=` |
-| `opérande invalide ou type incompatible` | condition operands invalid or of different types |
-| `usage <opérande1> <oprel> <opérande2> …` | condition with an operand missing |
 | `usage procedure <étiquette>` | `procedure` with nothing after it |
 | `retour nécessite un appel de procédure au préalable` | `retour` with no call to return from |
 

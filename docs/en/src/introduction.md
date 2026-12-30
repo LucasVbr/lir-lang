@@ -32,11 +32,11 @@ You can [try it online](playground.md), with nothing to install.
 
 | Instructions (in a program or at the prompt) | |
 |---|---|
-| `var x = <expression>` | assign a variable |
+| `var $x = <expression>` | assign a variable |
 | `affiche [<expression>]` | print a value, or a line break |
-| `entre x` | read a value typed by the user |
+| `entre $x` | read a value typed by the user |
 | `vaen <label>` | go to a label |
-| `si <a> <operator> <b> vaen <label>` | go to a label if a condition holds |
+| `si <expression> <operator> <expression> vaen <label>` | go to a label if a condition holds |
 | `procedure <label>` / `retour` | call a procedure / return from it |
 | `stop` | end the program |
 

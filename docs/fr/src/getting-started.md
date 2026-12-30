@@ -81,10 +81,10 @@ exécute dans l’ordre. Sans nombre, une ligne s’exécute tout de suite :
 ```
 ? affiche 6 * 7
 42
-? var x = 3
+? var $x = 3
 ok
 ? defs
-x = 3
+$x = 3
 ```
 
 ## Exécuter un fichier

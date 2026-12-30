@@ -4,10 +4,11 @@
 [![User guide](https://img.shields.io/badge/user%20guide-en%20%7C%20fr-blue)](https://projects.lucasvbr.dev/lir/)
 
 An interpreter for LIR (*Langage IUT de Rodez*), a small BASIC-like language
-with French keywords. This is a Rust port of the Java
-[lir-interpreter](https://github.com/LucasVbr/lir-interpreter): anything that
-works with the original gives the same output here, error messages included,
-except for the few differences listed below.
+with French keywords. It started as a Rust port of the Java
+[lir-interpreter](https://github.com/LucasVbr/lir-interpreter), with the same
+output, error messages included. LIR 2 then grows the language: full
+expressions with precedence, concatenation of any value, escapes in strings,
+and variables that hold either type (see [LIR 2](#lir-2)).
 
 📖 **[User guide](https://projects.lucasvbr.dev/lir/)**, in English and
 French ([guide en français](https://projects.lucasvbr.dev/lir/fr/)).
@@ -15,12 +16,12 @@ French ([guide en français](https://projects.lucasvbr.dev/lir/fr/)).
 LIR in a browser, with nothing to install.
 
 ```
-? 10 affiche "Bonjour " + $nom
+? 10 affiche "Bonjour " + $nom + ", " + 6 * 7 + " ans\n"
 ok
 ? var $nom = "LIR"
 ok
 ? lance
-Bonjour LIR
+Bonjour LIR, 42 ans
 ```
 
 The user guide, in English and French, is online at
@@ -55,7 +56,8 @@ cargo run --release
 from the input (`echo 5 | lir examples/factorielle.lir`); without a file,
 `lir` starts an interactive session.
 
-`examples/` holds the original's example programs:
+`examples/` holds the original's example programs, rewritten in LIR 2, and
+the playground's short programs:
 
 ```
 ? charge examples/factorielle.lir
@@ -81,28 +83,45 @@ Entrez un entier : 5
 
 | Instructions                    | Role                                     |
 |---------------------------------|------------------------------------------|
-| `var x = <expr>`                | Assign a variable: `x` integer, `$x` string |
+| `var $x = <expr>`               | Assign a variable, integer or string     |
 | `affiche [<expr>]`              | Print a value, or a line break           |
-| `entre x`                       | Read a value typed by the user           |
+| `entre $x`                      | Read a value typed by the user           |
 | `vaen <label>`                  | Go to a label                            |
-| `si <a> <op> <b> vaen <label>`  | Go to a label if the condition holds     |
+| `si <expr> <op> <expr> vaen <label>` | Go to a label if the condition holds |
 | `procedure <label>`, `retour`   | Call a procedure, and return from it     |
 | `stop`                          | End the program                          |
 
 A line that starts with a label (1 to 99999) is added to the program; any
-other line runs at once. The full reference is the original's
-[user manual](https://github.com/LucasVbr/lir-interpreter/blob/main/docs/manuel-utilisateur.pdf)
-(in French).
+other line runs at once. The full reference is the
+[user guide](https://projects.lucasvbr.dev/lir/).
+
+## LIR 2
+
+LIR 2 changes the language on purpose:
+
+- **Expressions:** any number of operators, with `* / %` before `+ -`, and
+  parentheses: `affiche (1 + 2) * 3`.
+- **Concatenation:** `+` with a string on either side joins them, and an
+  integer becomes its text: `"n = " + $n`.
+- **Escapes:** in strings, `\n` is a line break, `\"` a quote and `\\` a
+  backslash.
+- **Variables:** every variable is written `$x`, and holds an integer or a
+  string. Types are checked when a line runs, and reading a variable never
+  assigned is an error.
+- **`entre`:** stores an integer when the typed line is one, and the text
+  otherwise.
+- **Conversions:** `typede`, `entier` and `chaine` inspect or convert a value.
+
+LIR 1 programs with integer variables no longer load, until their variables
+are written with `$`.
 
 ## Faithful to the original
 
-The behaviours of the original that a program or a command can rely on are
-kept, odd ones included:
+Otherwise, the behaviours of the original that a program or a command can
+rely on are kept, odd ones included:
 
 - integers are 32-bit and wrap around on overflow; division truncates toward
   zero;
-- an expression has at most one operator, so there is no precedence;
-- an undefined variable is 0, or `""` for a string variable;
 - strings hold at most 70 characters and identifiers at most 25;
 - letters, digits and blanks are those of Java's `Character` class: a label
   can be written `١٠`, and `ſi` works as `si`;
@@ -176,14 +195,17 @@ cargo test
 `tests/reference.rs` runs each session of `tests/cases` through both the
 original jar (it needs Java 15 or later) and this port, and compares their
 standard output, standard error, exit status, and the files they leave in
-their working directory, which starts with `examples/` and `tests/fixtures`. It sends the input through
+their working directory, which starts with the original's examples (from
+`tests/fixtures/examples-lir1`) and `tests/fixtures`. It sends the input through
 a pseudo-terminal one line at a time, the way a user types: the original reads
 `entre` with a second `Scanner`, which misses lines the first one has already
 buffered, from a pipe or from a terminal when lines come too fast. Set
 `LIR_SKIP_REFERENCE=1` to skip it.
 
-The cases that differ on purpose are left out of `tests/cases` and covered by
-unit tests instead.
+What LIR 2 does differently is left out of `tests/cases`.
+`tests/sessions.rs` covers it instead, by comparing each session of
+`tests/sessions` with its recorded transcript (`LIR_BLESS=1` rewrites the
+transcripts).
 
 `src/unicode_tables.rs` is generated from the JDK by
 `java tools/GenUnicodeTables.java > src/unicode_tables.rs`.

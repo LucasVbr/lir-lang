@@ -8,14 +8,13 @@ Instructions run inside a program, or at once when typed without a label.
 var <variable> = <expression>
 ```
 
-Assigns the value of the expression to the variable. Both must have the
-same type.
+Assigns the value of the expression to the variable, integer or string.
 
 ```
-var x = 5
-var x = x + 1
+var $x = 5
+var $x = $x * 2 + 1
 var $nom = "Ada"
-var $salut = "Bonjour " + $nom
+var $salut = "Bonjour " + $nom + ", tu as " + $x + " ans"
 ```
 
 ## affiche
@@ -26,15 +25,13 @@ affiche <expression>
 ```
 
 With an expression, prints its value, with no line break after it. Alone,
-prints a line break.
+prints a line break. `\n` in a string is a line break too.
 
 ```
-10 affiche "x vaut "
-20 affiche x
-30 affiche
+10 affiche "x vaut " + $x + "\n"
 ```
 
-An `=` cannot appear in the expression: `affiche x = 3` gives `affectation
+An `=` cannot appear in the expression: `affiche $x = 3` gives `affectation
 impossible avec la commande affiche`.
 
 ## entre
@@ -45,18 +42,22 @@ entre <variable>
 
 Reads a line typed by the user into the variable.
 
-- For an integer variable, the line, spaces around it removed, must be an
-  integer within range.
-- For a string variable, the line is kept as typed, spaces included, and
-  must hold at most 70 characters.
+- When the line, spaces around it removed, is an integer within range, the
+  variable gets that integer.
+- Otherwise it gets the line as typed, spaces included, as a string. A line
+  of more than 70 characters gives `type saisi et type demandé
+  incompatibles`, and the variable keeps its value.
 
-Otherwise the error is `type saisi et type demandé incompatibles` and the
-variable keeps its value. `entre` prints no prompt of its own: print one
-with `affiche` first.
+`entre` prints no prompt of its own: print one with `affiche` first. To
+check what was typed, use `typede`:
 
 ```
 10 affiche "Ton âge : "
-20 entre age
+20 entre $age
+30 si typede $age = "entier" vaen 60
+40 affiche "un nombre, s'il te plaît\n"
+50 vaen 10
+60 affiche "dans 10 ans : " + ($age + 10) + "\n"
 ```
 
 ## vaen
@@ -71,19 +72,18 @@ car l'étiquette 50 ne correspond à aucune instruction`).
 ## si
 
 ```
-si <operand> <operator> <operand> vaen <label>
+si <expression> <operator> <expression> vaen <label>
 ```
 
 Goes on at the label if the condition holds, otherwise at the next line.
-Operands are literals or variables of the same type; see
+Both expressions must have the same type when the line runs; see
 [Conditions](values.md#conditions).
 
 ```
-10 var i = 0
-20 var i = i + 1
-30 affiche i
-40 affiche " "
-50 si i < 5 vaen 20
+10 var $i = 0
+20 var $i = $i + 1
+30 affiche $i + " "
+50 si $i < 5 vaen 20
 60 affiche
 ```
 

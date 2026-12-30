@@ -1,7 +1,7 @@
 # Examples
 
 The repository's `examples/` directory holds the original's example
-programs. Start the interpreter from the repository and load one:
+programs, rewritten in LIR 2. Start the interpreter from the repository and load one:
 
 ```
 ? charge examples/factorielle.lir
@@ -20,42 +20,60 @@ Entrez un entier : 5
 | `demo.lir` | asks for a name and a birth year, and gives an age |
 | `etatCivil.lir` | the same with a first name, using procedures |
 
+It also holds the short programs below, which the playground offers too:
+`compte-a-rebours.lir`, `plus-grand.lir`, `etoiles.lir`, `calculs.lir` and
+`bonjour.lir`.
+
 ## Countdown
 
 ```
-10 entre n
-20 si n <= 0 vaen 70
-30 affiche n
-40 affiche " "
-50 var n = n - 1
-60 vaen 20
-70 affiche "partez !"
-80 affiche
+10 affiche "Partir de : "
+20 entre $n
+30 si $n <= 0 vaen 90
+40 affiche $n + " "
+50 var $n = $n - 1
+60 vaen 30
+90 affiche "partez !\n"
 ```
 
 ## Largest of two numbers
 
 ```
 10 affiche "Entrez un entier : "
-20 entre premier
+20 entre $premier
 30 affiche "Entrez un entier : "
-40 entre deuxieme
-50 si premier <= deuxieme vaen 80
-60 affiche premier
-70 stop
-80 affiche deuxieme
+40 entre $deuxieme
+50 var $grand = $premier
+60 si $premier >= $deuxieme vaen 80
+70 var $grand = $deuxieme
+80 affiche "Le plus grand est " + $grand + "\n"
 ```
 
-## Repeating a string
+## Growing a string
 
-Strings grow with `+`, up to 70 characters:
+Strings grow with `+`, up to 70 characters; `"\n"` ends each line:
 
 ```
 10 var $ligne = ""
-20 var i = 0
+20 var $i = 0
 30 var $ligne = $ligne + "*"
-40 var i = i + 1
-50 si i < 10 vaen 30
-60 affiche $ligne
-70 affiche
+40 var $i = $i + 1
+50 affiche $ligne + "\n"
+60 si $i < 10 vaen 30
+```
+
+## Calculations and types
+
+`entre` gives an integer when the line is one, and a string otherwise, which
+`typede` tells apart. Integers become text inside a concatenation, and `*`
+binds tighter than `+`:
+
+```
+10 affiche "Entrez un entier : "
+20 entre $n
+30 si typede $n = "entier" vaen 60
+40 affiche "« " + $n + " » n'est pas un entier\n"
+50 vaen 10
+60 affiche $n + " au carré : " + $n * $n + "\n"
+70 affiche "(" + $n + " + 1) * 2 = " + ($n + 1) * 2 + "\n"
 ```

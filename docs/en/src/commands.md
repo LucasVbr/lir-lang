@@ -23,10 +23,10 @@ Lists the program, or its lines from `start` to `end` included. Each line is
 shown normalised: spaces reduced, integers written plainly.
 
 ```
-? 10 var x=+05
+? 10 var $x=+05
 ok
 ? liste
-10 var x = 5
+10 var $x = 5
 ```
 
 An empty selection prints `aucune ligne à afficher`.
@@ -49,7 +49,7 @@ Lists the variables and their values, by name, strings between quotes:
 
 ```
 $nom = "Ada"
-x = 3
+$x = 3
 ```
 
 With none: `aucune variable n'est définie`.

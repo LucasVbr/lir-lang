@@ -35,7 +35,7 @@ une instruction.
   [Messages d’erreur](errors.md).
 
 ```
-? var x = 1 / 0
+? var $x = 1 / 0
 nok : division par 0
 ```
 
@@ -53,13 +53,15 @@ Les variables sont partagées entre l’invite et le programme, et sont
 conservées après une exécution.
 
 ```
-? 10 var i = i + 1
+? var $i = 0
 ok
-? 20 si i < 3 vaen 10
+? 10 var $i = $i + 1
+ok
+? 20 si $i < 3 vaen 10
 ok
 ? lance
 
-? affiche i
+? affiche $i
 3
 ```
 
