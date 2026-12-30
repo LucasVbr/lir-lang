@@ -5,3 +5,5 @@
 10  affiche 5
 ## malformed line: a new message
 10 affiche "a" + 5
+## divergence: = compares in affiche, so the label is what is wrong (booleans)
+0 affiche $a = 1

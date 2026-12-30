@@ -4,4 +4,5 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : « 2x » n'est pas un opérande valide dans « 2x »
 ? ok
 ? ok
+? nok : valeur invalide pour une étiquette
 ? Au revoir, à bientôt !
