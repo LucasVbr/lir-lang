@@ -48,8 +48,10 @@ pub enum Keyword {
     Affiche,
     Debut,
     Defs,
+    Efface,
     Fin,
     Lance,
+    Liste,
     Stop,
     Var,
 }
@@ -58,7 +60,12 @@ impl Keyword {
     pub fn is_instruction(self) -> bool {
         match self {
             Keyword::Affiche | Keyword::Stop | Keyword::Var => true,
-            Keyword::Debut | Keyword::Defs | Keyword::Fin | Keyword::Lance => false,
+            Keyword::Debut
+            | Keyword::Defs
+            | Keyword::Efface
+            | Keyword::Fin
+            | Keyword::Lance
+            | Keyword::Liste => false,
         }
     }
 }
@@ -70,8 +77,10 @@ pub fn command_keyword(word: &str) -> Result<Keyword, Error> {
         "affiche" => Ok(Keyword::Affiche),
         "debut" => Ok(Keyword::Debut),
         "defs" => Ok(Keyword::Defs),
+        "efface" => Ok(Keyword::Efface),
         "fin" => Ok(Keyword::Fin),
         "lance" => Ok(Keyword::Lance),
+        "liste" => Ok(Keyword::Liste),
         "stop" => Ok(Keyword::Stop),
         "var" => Ok(Keyword::Var),
         _ => Err(unknown()),

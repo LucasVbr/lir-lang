@@ -1,0 +1,32 @@
+## liste shows the lines as the original prints them back.
+liste
+10 affiche
+20 affiche   "  a  b "
+30 affiche +05
+40 affiche 5--3
+50 var x=x+1
+60 var $s   =   "a"+$b
+70 var "a" = "b"
+80 affiche \u{661}\u{662} % -0
+90 stop
+100 var $t = $u
+110 affiche $v
+120 var y = 2147483647*2
+5 affiche "le premier"
+liste
+liste 20:50
+liste 50:50
+liste 51:59
+liste 1:99999
+liste 50:20
+liste 20
+liste 20:
+liste :20
+liste 20:30:40
+liste 0:20
+liste 20:abc
+liste  10 : 30
+liste 10:20 x
+10 liste
+20 var x = 3
+liste

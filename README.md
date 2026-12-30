@@ -16,8 +16,8 @@ Bonjour LIR
 ```
 
 > **Work in progress.** The port is done one keyword at a time. So far:
-> `affiche`, `var`, `lance`, `stop`, `defs`, `debut` and `fin`. The other
-> keywords are still reported as unknown.
+> `affiche`, `var`, `lance`, `stop`, `liste`, `efface`, `defs`, `debut` and
+> `fin`. The other keywords are still reported as unknown.
 
 ## Getting started
 
@@ -68,8 +68,9 @@ where the original cuts strings by hand. This shows only in a few cases:
   `StackOverflowError`. Here a jump is a jump, and loops can run for as long
   as they need.
 - **Kept: line 99999.** The original never runs the instruction at label
-  99999 (the program ends there instead), and `liste` fails with `nok : valeur
-  invalide pour une étiquette` when that line exists. This port does the same.
+  99999 (the program ends there instead), `liste` fails with `nok : valeur
+  invalide pour une étiquette` when that line is in the range, and `efface`
+  deletes it, then fails the same way. This port does the same.
 
 Where the original crashes with a Java stack trace, this port does not
 promise the same: for instance, at the end of its input it ends quietly.
