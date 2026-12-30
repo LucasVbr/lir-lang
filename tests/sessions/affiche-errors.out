@@ -1,0 +1,24 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? nok : « 2147483648 » dépasse les limites d'un entier
+? nok : « 2147483649 » dépasse les limites d'un entier
+? nok : « 5 » inattendu dans « 5 5 »
+? nok : opérande attendu après « + » dans « 5 + »
+? nok : opérande attendu après « + » dans « 5+ »
+? nok : opérande attendu après « - » dans « - »
+? -5
+? 6
+? nok : « 2x » n'est pas un opérande valide dans « x + 2x »
+? nok : « 2x » n'est pas un opérande valide dans « 2x + 3y »
+? nok : opérande attendu après « + » dans « "a" + »
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : guillemet fermant attendu dans « "abc »
+? nok : guillemet fermant attendu dans « " »
+? nok : « $ » n'est pas un opérande valide dans « $ »
+? nok : « $1 » n'est pas un opérande valide dans « $1 »
+? x
+? nok : « a😀 » n'est pas un opérande valide dans « a😀 »
+? nok : « a_b » n'est pas un opérande valide dans « a_b »
+? Au revoir, à bientôt !

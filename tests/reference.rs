@@ -2,6 +2,10 @@
 //! release (`scripts/fetch-reference.sh` downloads it to `reference/`, or set
 //! `LIR_REFERENCE_JAR`).
 //!
+//! Only what LIR 2 still does as LIR 1 is compared here. What it does
+//! differently on purpose (full expressions, new messages for malformed lines,
+//! the divergences listed in the guide) is checked by `tests/sessions.rs`.
+//!
 //! Each file of `tests/cases` is a session: one line of input per line, with
 //! `\u{...}` escapes, and `##` starting a comment line. A last `fin` is added.
 //! Both interpreters get the same lines, and must give the same standard

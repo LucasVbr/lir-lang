@@ -1,0 +1,23 @@
+## Lines moved from tests/cases/var-errors.txt, where LIR 2 differs from LIR 1 on purpose.
+## malformed line: a new message
+var x =
+var x = = 3
+var x = "texte"
+var $s = 3
+var x = $a
+var $s = x
+var 2x = 3
+var $2 = "a"
+var -x = 3
+var x = 2147483648
+var x = 5 +
+## now accepted: full expressions, and blanks that separate tokens
+var x = 1 + 2 + 3
+## malformed line: a new message
+var x = a b
+var $s = "a" + 5
+var $s = 5 + "a"
+## divergence: LIR 1 read "a" - "b" as one string literal; a quote inside a string is now written \"
+var $s = "a" - "b"
+## malformed line: a new message
+var x = "a=b"

@@ -1,0 +1,3 @@
+## Lines moved from tests/cases/affiche-integers.txt, where LIR 2 differs from LIR 1 on purpose.
+## now accepted: full expressions, and blanks that separate tokens
+affiche 3 -- 2

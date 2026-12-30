@@ -1,0 +1,18 @@
+## Lines moved from tests/cases/si-errors.txt, where LIR 2 differs from LIR 1 on purpose.
+## malformed line: a new message
+si x < 3 vaen
+si x == 3 vaen 10
+si x =< 3 vaen 10
+si x >< 3 vaen 10
+si x < > 3 vaen 10
+si x << 3 vaen 10
+si < 3 vaen 10
+si = 3 vaen 10
+si x < vaen 10
+si x <vaen 10
+si 2x < 3 vaen 10
+si x = 2147483648 vaen 10
+si $a b = $c vaen 10
+si a = b = c vaen 10
+si "a" = "b vaen 10
+10 si x == 3 vaen 20

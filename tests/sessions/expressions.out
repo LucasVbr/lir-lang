@@ -1,0 +1,32 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? 7
+? 9
+? 3
+? -14
+? ok
+? -2147483648
+? -2147483648
+? nok : division par 0
+? nok : division par 0
+? ok
+? ok
+? ok
+? ok
+? ok
+? oui
+? ok
+? ok
+? 50 var y = (x + 1) * 2
+60 var z = x + y * 2
+? ok
+? ok
+? ok
+? 10 si x * 2 > 5 vaen 40
+20 affiche "non"
+30 stop
+40 affiche "oui"
+50 var y = (x + 1) * 2
+60 var z = x + y * 2
+? Au revoir, à bientôt !

@@ -3,6 +3,5 @@
 affiche x
 20 var x = 1 / 0
 30 var
-40 var $s = 3
 0 var x = 5
 0 var

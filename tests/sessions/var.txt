@@ -1,0 +1,7 @@
+## Lines moved from tests/cases/var.txt, where LIR 2 differs from LIR 1 on purpose.
+## divergence: LIR 1 read "x" = "y" as one string literal; a quote inside a string is now written \"
+var $a = "x" = "y"
+## malformed line: a new message
+var x = 1 = 2
+## divergence: a string literal is not an identifier: LIR 1 accepted this line and assigned nothing
+var "a" = "b"

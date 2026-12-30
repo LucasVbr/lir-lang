@@ -1,0 +1,26 @@
+## Lines moved from tests/cases/affiche-errors.txt, where LIR 2 differs from LIR 1 on purpose.
+## malformed line: a new message
+affiche 2147483648
+affiche -2147483649
+affiche 5 5
+affiche 5 +
+affiche 5+
+affiche -
+## now accepted: full expressions, and blanks that separate tokens
+affiche +-5
+affiche 1+2+3
+## malformed line: a new message
+affiche x + 2x
+affiche 2x + 3y
+affiche "a" +
+affiche "a" + 5
+affiche "a" + x
+affiche "abc
+affiche "
+affiche $
+affiche $1
+## now accepted: full expressions, and blanks that separate tokens
+affiche $a + "x" + $b
+## malformed line: a new message
+affiche a😀
+affiche a_b

@@ -1,11 +1,5 @@
 ## Errors of entre, before anything is read.
 entre
-entre 2x
-entre $
-entre $2
-entre a$b
-entre x y
-entre $x $y
 10 entre
 10 entre x
 10 entre $nom

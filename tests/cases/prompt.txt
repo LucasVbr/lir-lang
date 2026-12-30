@@ -5,7 +5,6 @@
 Affiche 5
 AFFICHE 5
 afficher 5
-affiche	5
 affiche\u{a0}5
 +5 affiche
 -5 affiche

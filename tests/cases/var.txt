@@ -20,11 +20,8 @@ var z = inconnu
 affiche z
 var Accentué = 3
 affiche Accentué
-var $a = "x" = "y"
 affiche $a
-var x = 1 = 2
 affiche x
-var "a" = "b"
 var x = 10 / 0
 affiche x
 var $long = "1234567890123456789012345678901234567890"

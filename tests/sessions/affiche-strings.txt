@@ -1,0 +1,5 @@
+## Lines moved from tests/cases/affiche-strings.txt, where LIR 2 differs from LIR 1 on purpose.
+## divergence: "a" + "b" + "c" is now a chain of concatenations
+affiche "a" + "b" + "c"
+## divergence: a quote inside a string is now written \"
+affiche "a"b"

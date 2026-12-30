@@ -1,0 +1,7 @@
+## Lines moved from tests/cases/charge-errors.txt, where LIR 2 differs from LIR 1 on purpose.
+## malformed line: a new message
+charge \u{2003}
+## now accepted: full expressions, and blanks that separate tokens
+charge double-espace.lir
+charge espace-devant.lir
+charge tabulation.lir

@@ -1,0 +1,7 @@
+## Lines moved from tests/cases/program-lines.txt, where LIR 2 differs from LIR 1 on purpose.
+## malformed line: a new message
+0 affiche 2x
+## now accepted: full expressions, and blanks that separate tokens
+10  affiche 5
+## malformed line: a new message
+10 affiche "a" + 5
