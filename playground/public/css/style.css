@@ -44,6 +44,21 @@ header nav .brand { text-decoration: none; }
 #output [data-kind='echo'] { color: #9ecbff; }
 #output [data-kind='note'] { color: #a0a0a0; font-style: italic; }
 
+/* The input has no outline of its own: the console shows the focus */
+#screen:focus-visible,
+#screen:focus-within {
+  outline: 3px solid #9ecbff;
+  outline-offset: 2px;
+}
+
+/* Pico's primary blue is too light behind white text in the dark theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --pico-primary-background: #0172ad;
+    --pico-primary-hover-background: #015887;
+  }
+}
+
 /* The line being typed, right after the prompt, as in a terminal */
 #screen #line {
   display: inline;

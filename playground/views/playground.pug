@@ -22,7 +22,8 @@ block content
       option(value='mine')= t.mine
 
     label(for='code')= t.editor
-    textarea#code(rows='14' spellcheck='false' autocapitalize='off' autocomplete='off' wrap='off')= demo.code
+    textarea#code(rows='14' spellcheck='false' autocapitalize='off' autocomplete='off' wrap='off' aria-describedby='code-hint' aria-keyshortcuts='Control+Enter Meta+Enter')= demo.code
+    small#code-hint= t.codeHint
 
     .actions(role='group')
       button#run(type='button' disabled)= t.run
@@ -31,13 +32,15 @@ block content
 
   section#console
     .console-header
-      h2= t.console
+      h2#console-title= t.console
       span#status(role='status')
       button#clear.outline.secondary(type='button')= t.clear
-    #screen
-      span#output
-      input#line(type='text' aria-label=t.lineLabel autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false' disabled)
-    small= t.consoleHint
+    //- Focusable, so the console can be scrolled with the keyboard even when
+    //- there is nothing to type
+    #screen(role='region' aria-labelledby='console-title' tabindex='0')
+      span#output(role='log' aria-live='polite')
+      input#line(type='text' aria-label=t.lineLabel aria-describedby='console-hint' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false' disabled)
+    small#console-hint= t.consoleHint
 
   script#strings(type='application/json')!= json(t)
   script#demos(type='application/json')!= json(Object.fromEntries(demos.map((d) => [d.id, d.code])))
