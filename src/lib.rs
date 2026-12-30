@@ -8,6 +8,7 @@
 pub mod ast;
 pub mod context;
 pub mod error;
+pub mod files;
 pub mod input;
 pub mod interpreter;
 pub mod java;

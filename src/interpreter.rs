@@ -5,6 +5,7 @@ use std::io::{self, BufRead, Write};
 use crate::ast::{Command, Condition, Expr, Instruction, IntOperator, Operand, RelOperator};
 use crate::context::Context;
 use crate::error::Error;
+use crate::files::{Disk, Files};
 use crate::input::LineReader;
 use crate::java;
 use crate::lexer::{self, Line};
@@ -38,6 +39,8 @@ pub struct Interpreter<R, W, E> {
     /// Whether instructions come from a run of the program, rather than
     /// from the prompt.
     in_run: bool,
+    /// Where `charge` and `sauve` find files.
+    files: Box<dyn Files>,
 }
 
 impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
@@ -49,7 +52,15 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             context: Context::default(),
             program: Program::default(),
             in_run: false,
+            files: Box::new(Disk),
         }
+    }
+
+    /// The same session, with `charge` and `sauve` working on `files`
+    /// rather than on the disk.
+    pub fn with_files(mut self, files: impl Files + 'static) -> Self {
+        self.files = Box::new(files);
+        self
     }
 
     /// Runs the session until `fin`, or the end of the input.
@@ -138,7 +149,8 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Command::Sauve(path) => {
-                std::fs::write(path, self.program.source()).map_err(|_| {
+                let source = self.program.source();
+                self.files.write(path, source.as_bytes()).map_err(|_| {
                     Error::new(
                         "impossible de sauvegarder le programme dans le fichier \
                          (le chemin est peut-être invalide)",
@@ -159,9 +171,10 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
     /// none. Blank lines are skipped and not counted.
     fn load(&mut self, path: &str) -> Result<(), Error> {
         self.program.clear();
-        let absolute = absolute_path(path);
-        let bytes =
-            std::fs::read(path).map_err(|_| Error::new(format!("{absolute} est introuvable")))?;
+        let bytes = self
+            .files
+            .read(path)
+            .map_err(|_| Error::new(format!("{} est introuvable", self.files.absolute(path))))?;
         let text = String::from_utf8_lossy(&bytes);
         let mut count = 0;
         for line in file_lines(&text) {
@@ -362,23 +375,6 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
     }
 }
 
-/// The path as Java's `File.getAbsolutePath` shows it: joined to the working
-/// directory unless absolute, with repeated slashes collapsed, and not
-/// otherwise resolved (`./` stays).
-fn absolute_path(path: &str) -> String {
-    let mut normal = String::new();
-    for c in path.chars() {
-        if !(c == '/' && normal.ends_with('/')) {
-            normal.push(c);
-        }
-    }
-    if normal.starts_with('/') {
-        return normal;
-    }
-    let cwd = std::env::current_dir().unwrap_or_default();
-    format!("{}/{normal}", cwd.to_string_lossy())
-}
-
 /// The lines of a file, as `BufferedReader.readLine` cuts them: at `\n`,
 /// `\r` or `\r\n`.
 fn file_lines(text: &str) -> Vec<&str> {
@@ -477,6 +473,34 @@ mod tests {
         assert!(
             out.ends_with("? 200000\n? Au revoir, à bientôt !\n"),
             "{out}"
+        );
+    }
+
+    #[test]
+    fn charge_and_sauve_work_in_memory() {
+        let mut files = crate::files::Memory::new();
+        files.insert("examples/a.lir", "10 affiche \"a\"\n\n20 affiche 1 + 1\n");
+        files.insert("dossier.lir/.keep", "");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let input = "charge ./examples//a.lir\nlance\nsauve b.lir\ndebut\ncharge /b.lir\n\
+                     liste\ncharge c.lir\nsauve dossier.lir\nfin\n";
+        Interpreter::new(input.as_bytes(), &mut out, &mut err)
+            .with_files(files)
+            .run()
+            .unwrap();
+        let (out, err) = (
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        );
+        assert!(
+            out.contains("? ok\n? a2\n? ok\n? ok\n? ok\n? 10 affiche \"a\"\n20 affiche 1 + 1\n"),
+            "{out}"
+        );
+        assert_eq!(
+            err,
+            "nok : /c.lir est introuvable\n\
+             nok : impossible de sauvegarder le programme dans le fichier \
+             (le chemin est peut-être invalide)\n"
         );
     }
 }
