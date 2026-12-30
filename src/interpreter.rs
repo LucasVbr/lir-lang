@@ -255,6 +255,12 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.context.set(target, value);
                 Ok(Outcome::Ok)
             }
+            Instruction::Update(target, op, expr) => {
+                let current = self.context.get(target)?;
+                let value = combine(*op, current, self.eval(expr)?)?;
+                self.context.set(target, value);
+                Ok(Outcome::Ok)
+            }
             Instruction::Stop => {
                 self.program.stop();
                 Ok(Outcome::Ok)
@@ -292,12 +298,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             Expr::Variable(id) => self.context.get(id)?,
             Expr::Neg(operand) => Value::Int(self.eval_int(operand)?.wrapping_neg()),
             Expr::Convert(conversion, operand) => convert(*conversion, self.eval(operand)?)?,
-            Expr::Binary { op, left, right } => match (*op, self.eval(left)?, self.eval(right)?) {
-                (op, Value::Int(a), Value::Int(b)) => Value::Int(apply(op, a, b)?),
-                // A concatenation: an integer on either side becomes its text.
-                (BinOp::Add, a, b) => Value::string(format!("{a}{b}"))?,
-                _ => return Err(incompatible()),
-            },
+            Expr::Binary { op, left, right } => combine(*op, self.eval(left)?, self.eval(right)?)?,
         })
     }
 
@@ -391,6 +392,16 @@ fn apply(operator: BinOp, left: i32, right: i32) -> Result<i32, Error> {
     })
 }
 
+/// A binary operation on two values.
+fn combine(op: BinOp, left: Value, right: Value) -> Result<Value, Error> {
+    match (op, left, right) {
+        (op, Value::Int(a), Value::Int(b)) => Ok(Value::Int(apply(op, a, b)?)),
+        // A concatenation: an integer on either side becomes its text.
+        (BinOp::Add, a, b) => Value::string(format!("{a}{b}")),
+        _ => Err(incompatible()),
+    }
+}
+
 fn incompatible() -> Error {
     Error::new("opérande invalide ou type incompatible")
 }
@@ -457,6 +468,23 @@ mod tests {
         let (out, err) = run("var $x = 6 * 7\nvar $s = \"x=\"\naffiche $s + $x\n");
         assert_eq!(out, "ok\nok\nx=42\n");
         assert_eq!(err, "");
+    }
+
+    #[test]
+    fn compound_assignment() {
+        let (out, err) = run(
+            "var $x = 10\nvar $x += 5\nvar $x -= 1\nvar $x *= 2 + 1\nvar $x /= 4\nvar $x %= 4\n\
+             affiche $x\nvar $s = \"n=\"\nvar $s += $x\nvar $s += 1 + 1\naffiche $s\n",
+        );
+        assert_eq!(out, "ok\nok\nok\nok\nok\nok\n2\nok\nok\nok\nn=22\n");
+        assert_eq!(err, "");
+        let (_, err) = run("var $y += 1\nvar $s = \"a\"\nvar $s -= 1\nvar $x = 1\nvar $x /= 0\n");
+        assert_eq!(
+            err,
+            "nok : la variable $y n'est pas définie\n\
+             nok : opérande invalide ou type incompatible\n\
+             nok : division par 0\n"
+        );
     }
 
     #[test]

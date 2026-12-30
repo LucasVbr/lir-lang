@@ -42,3 +42,18 @@ debut
 20 affiche $s % 2
 30 affiche "jamais"
 lance
+## var $x += e is var $x = $x + (e), and -=, *=, /=, %= the same; it prints back as written.
+debut
+10 var $n = 3
+20 var $n *= 2 + 1
+30 var $n -= 1
+40 var $s = "n = "
+50 var $s += $n
+60 affiche $s + "\n"
+liste
+sauve compose.lir
+debut
+charge compose.lir
+lance
+var $x + = 1
+var $inconnu += 1

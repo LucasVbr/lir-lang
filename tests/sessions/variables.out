@@ -37,4 +37,24 @@ Entrez vos commandes et instructions après l’invite ?
 ? ok
 ? ok
 ? nok : opérande invalide ou type incompatible
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? 10 var $n = 3
+20 var $n *= 2 + 1
+30 var $n -= 1
+40 var $s = "n = "
+50 var $s += $n
+60 affiche $s + "\n"
+? ok
+? ok
+? ok
+? n = 8
+
+? nok : usage var <identificateur> = <expression>
+? nok : la variable $inconnu n'est pas définie
 ? Au revoir, à bientôt !

@@ -188,6 +188,8 @@ pub enum Instruction {
     Affiche(Option<Expr>),
     /// Assigns the value of an expression to a variable.
     Var(Identifier, Expr),
+    /// `var $x += e`, and `-=`, `*=`, `/=`, `%=`: `$x = $x op (e)`.
+    Update(Identifier, BinOp, Expr),
     /// Ends the run of the program.
     Stop,
     /// Goes on at a label.
@@ -208,6 +210,9 @@ impl fmt::Display for Instruction {
             Instruction::Affiche(None) => f.write_str("affiche"),
             Instruction::Affiche(Some(expr)) => write!(f, "affiche {expr}"),
             Instruction::Var(target, expr) => write!(f, "var {target} = {expr}"),
+            Instruction::Update(target, op, expr) => {
+                write!(f, "var {target} {}= {expr}", op.symbol())
+            }
             Instruction::Stop => f.write_str("stop"),
             Instruction::Vaen(label) => write!(f, "vaen {label}"),
             Instruction::Si(condition, label) => write!(f, "si {condition} vaen {label}"),
