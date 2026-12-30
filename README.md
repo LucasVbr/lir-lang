@@ -16,7 +16,7 @@ Bonjour LIR
 ```
 
 > **Work in progress.** The port is done one keyword at a time. Still to
-> come: `entre`, `charge` and `sauve`, which are reported as unknown.
+> come: `charge` and `sauve`, which are reported as unknown.
 
 ## Getting started
 
@@ -86,8 +86,9 @@ cargo test
 original jar (it needs Java 15 or later) and this port, and compares their
 standard output, standard error and exit status. It sends the input through
 a pseudo-terminal one line at a time, the way a user types: the original reads
-`entre` with a second `Scanner`, which misses lines already buffered from a
-pipe. Set `LIR_SKIP_REFERENCE=1` to skip it.
+`entre` with a second `Scanner`, which misses lines the first one has already
+buffered, from a pipe or from a terminal when lines come too fast. Set
+`LIR_SKIP_REFERENCE=1` to skip it.
 
 The cases that differ on purpose are left out of `tests/cases` and covered by
 unit tests instead.

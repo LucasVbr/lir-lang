@@ -95,6 +95,8 @@ pub enum Instruction {
     Procedure(Label),
     /// Comes back after the last `procedure`.
     Retour,
+    /// Reads a line into a variable.
+    Entre(Identifier),
 }
 
 /// What can be typed at the prompt without a label.
@@ -184,6 +186,7 @@ impl fmt::Display for Instruction {
             Instruction::Vaen(label) => write!(f, "vaen {label}"),
             Instruction::Procedure(label) => write!(f, "procedure {label}"),
             Instruction::Retour => f.write_str("retour"),
+            Instruction::Entre(id) => write!(f, "entre {id}"),
             Instruction::Si(condition, label) => write!(f, "si {condition} vaen {label}"),
         }
     }
