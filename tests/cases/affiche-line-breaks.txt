@@ -1,0 +1,6 @@
+## affiche alone, or with blank arguments, prints a single line break.
+affiche
+affiche   
+affiche \u{2003}
+affiche 1
+affiche \u{1}5\u{1}

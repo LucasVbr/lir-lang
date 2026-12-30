@@ -1,0 +1,14 @@
+## Keywords and blank lines at the prompt.
+
+   
+\u{2003}
+Affiche 5
+AFFICHE 5
+afficher 5
+affiche	5
+affiche\u{a0}5
++5 affiche
+-5 affiche
+fin 3
+fin \u{2003}
+affiche "never reached"

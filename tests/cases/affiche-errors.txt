@@ -1,0 +1,29 @@
+## Syntax errors, and which one is reported first.
+affiche a = 2
+affiche $a = "x"
+affiche = 2
+affiche "=" = 2
+affiche $a + "="
+affiche a"="
+affiche 2147483648
+affiche -2147483649
+affiche 5 5
+affiche 5 +
+affiche 5+
+affiche -
+affiche +-5
+affiche 1+2+3
+affiche x + 2x
+affiche 2x + 3y
+affiche "a" +
+affiche "a" + 5
+affiche "a" + x
+affiche "abc
+affiche "
+affiche $
+affiche $1
+affiche $a + "x" + $b
+affiche a😀
+affiche aaaaaaaaaaaaaaaaaaaaaaaaaa
+affiche $aaaaaaaaaaaaaaaaaaaaaaaaaa
+affiche a_b
