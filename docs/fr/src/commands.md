@@ -7,11 +7,11 @@ lignes de programme.
 
 ```
 lance
-lance <étiquette>
+lance <étiquette ou nom>
 ```
 
 Exécute le programme depuis sa première ligne, ou depuis la première ligne
-d’étiquette supérieure ou égale. Voir
+d’étiquette supérieure ou égale, ou depuis la ligne qui porte ce nom. Voir
 [Exécuter un programme](sessions.md#exécuter-un-programme).
 
 ## liste
@@ -21,7 +21,9 @@ liste
 liste <début>:<fin>
 ```
 
-Liste le programme, ou ses lignes de `début` à `fin` incluses. Chaque ligne
+Liste le programme, ou ses lignes de `début` à `fin` incluses ; `début` et
+`fin` sont des étiquettes ou des [noms de lignes](instructions.md#noms-de-lignes) :
+`liste debut:fin`. Chaque ligne
 est réécrite sous une forme normalisée : espaces réduites, entiers écrits
 simplement.
 
@@ -40,7 +42,8 @@ Une sélection vide affiche `aucune ligne à afficher`.
 efface <début>:<fin>
 ```
 
-Supprime les lignes du programme de `début` à `fin` incluses.
+Supprime les lignes du programme de `début` à `fin` incluses ; `début` et
+`fin` sont des étiquettes ou des noms de lignes.
 
 ## defs
 

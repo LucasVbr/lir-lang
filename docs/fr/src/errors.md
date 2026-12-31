@@ -10,7 +10,7 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 |---|---|
 | `ligne vide` | rien que des blancs après une étiquette |
 | `mot clé inconnu` | mot-clé inconnu, ou commande utilisée comme ligne de programme |
-| `valeur invalide pour une étiquette` | étiquette qui n’est pas un entier de 1 à 99999 |
+| `valeur invalide pour une étiquette` | étiquette qui n’est ni un entier de 1 à 99999, ni un nom de ligne |
 | `la commande <c> n'a pas d'arguments` | `debut`, `defs` ou `fin` suivi de quelque chose |
 | `l'instruction <i> n'a pas d'arguments` | `stop` ou `retour` suivi de quelque chose |
 
@@ -52,7 +52,8 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `usage var <identificateur> = <expression>` | `var` |
 | `usage entre <identificateur>` | `entre` sans une variable après lui |
 | `usage vaen <étiquette>` | `vaen` sans rien après |
-| `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | saut vers une ligne qui n’existe pas |
+| `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | saut vers une ligne qui n’existe pas, ou vers un nom qu’aucune ligne ne porte |
+| `procedure impossible car l'étiquette <nom> ne correspond à aucune instruction` | un nom qu’aucune ligne ne porte ; `lance`, `liste` et `efface` disent la même chose, avec leur propre mot |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` sans `vaen` |
 | `la condition doit être un booléen` | `si` sur une expression dont la valeur n’est ni `vrai` ni `faux` |
 | `usage procedure <étiquette>` | `procedure` sans rien après |

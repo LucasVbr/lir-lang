@@ -1,6 +1,6 @@
 10 var $ligne = ""
 20 var $i = 0
-30 var $ligne = $ligne + "*"
+30 boucle: var $ligne = $ligne + "*"
 40 var $i = $i + 1
 50 affiche $ligne + "\n"
-60 si $i < 10 vaen 30
+60 si $i < 10 vaen boucle

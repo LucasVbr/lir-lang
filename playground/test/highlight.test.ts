@@ -45,6 +45,37 @@ test('decimals and reel', () => {
   assert.deepEqual(kinds('affiche 3.5 + 0.25'), ['keyword:affiche', 'number:3.5', 'operator:+', 'number:0.25']);
 });
 
+test('line names, == and !=', () => {
+  assert.deepEqual(kinds('20 boucle: si $i != 3 vaen boucle'), [
+    'label:20',
+    'label:boucle:',
+    'keyword:si',
+    'variable:$i',
+    'operator:!=',
+    'number:3',
+    'keyword:vaen',
+    'label:boucle',
+  ]);
+  assert.deepEqual(kinds('30 fin : affiche $i == 3'), [
+    'label:30',
+    'label:fin :',
+    'keyword:affiche',
+    'variable:$i',
+    'operator:==',
+    'number:3',
+  ]);
+  assert.deepEqual(kinds('procedure sp'), ['keyword:procedure', 'label:sp']);
+  assert.deepEqual(kinds('lance debut2'), ['keyword:lance', 'label:debut2']);
+  assert.deepEqual(kinds('liste debut:fin'), [
+    'keyword:liste',
+    'label:debut',
+    'operator::',
+    'label:fin',
+  ]);
+  assert.deepEqual(kinds('vaen 20'), ['keyword:vaen', 'number:20']);
+  assert.deepEqual(kinds('10 affiche "a: b"'), ['label:10', 'keyword:affiche', 'string:"a: b"']);
+});
+
 test('arrays, taille, dans and @', () => {
   assert.deepEqual(kinds('var $t @= [taille $t[0], -1.5]'), [
     'keyword:var',

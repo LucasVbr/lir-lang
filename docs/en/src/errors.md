@@ -10,7 +10,7 @@ adds.
 |---|---|
 | `ligne vide` | only blanks after a label |
 | `mot clé inconnu` | unknown keyword, or a command used as a program line |
-| `valeur invalide pour une étiquette` | label not a whole number from 1 to 99999 |
+| `valeur invalide pour une étiquette` | label not a whole number from 1 to 99999, nor a line name |
 | `la commande <c> n'a pas d'arguments` | `debut`, `defs` or `fin` followed by something |
 | `l'instruction <i> n'a pas d'arguments` | `stop` or `retour` followed by something |
 
@@ -52,7 +52,8 @@ adds.
 | `usage var <identificateur> = <expression>` | `var` |
 | `usage entre <identificateur>` | `entre` without one variable after it |
 | `usage vaen <étiquette>` | `vaen` with nothing after it |
-| `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | jump to a missing line |
+| `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | jump to a missing line, or to a name no line has |
+| `procedure impossible car l'étiquette <nom> ne correspond à aucune instruction` | a name no line has; `lance`, `liste` and `efface` say the same, with their own word |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` without `vaen` |
 | `la condition doit être un booléen` | `si` on an expression whose value is not `vrai` or `faux` |
 | `usage procedure <étiquette>` | `procedure` with nothing after it |

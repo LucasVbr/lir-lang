@@ -80,7 +80,7 @@ De la plus forte à la plus faible :
 | `-` `+` `non` `typede` `entier` `chaine` `reel` `taille` devant un opérande | opérateurs unaires |
 | `*` `/` `%` | multiplication, division, reste |
 | `+` `-` `@` | addition ou concaténation, soustraction, tableaux bout à bout |
-| `<` `<=` `>` `>=` `=` `<>` `dans` | comparaisons |
+| `<` `<=` `>` `>=` `==` `!=` `=` `<>` `dans` | comparaisons |
 | `et` | et |
 | `ou` | ou |
 
@@ -174,8 +174,8 @@ Une comparaison donne un booléen :
 
 | Opérateur | Sens |
 |---|---|
-| `=` | égal |
-| `<>` | différent |
+| `==` | égal |
+| `!=` | différent |
 | `<` `<=` `>` `>=` | comparaison d’ordre |
 | `dans` | une case du tableau de droite est égale au côté gauche, ou la chaîne de gauche se trouve dans celle de droite |
 
@@ -185,14 +185,15 @@ affiche "majeur : " + $majeur
 ```
 
 affiche `majeur : faux` quand `$age` vaut 17. Les deux côtés doivent être de
-même type, entiers et réels comptant pour un seul : `2 = 2.0` vaut `vrai`. Les chaînes se comparent caractère par caractère, dans l’ordre
+même type, entiers et réels comptant pour un seul : `2 == 2.0` vaut `vrai`. Les chaînes se comparent caractère par caractère, dans l’ordre
 Unicode : `"B" < "a"`, et `"é" > "z"`. Deux booléens ne se comparent qu’avec
-`=` et `<>`, comme deux tableaux, case par case (voir [Tableaux](#tableaux)).
+`==` et `!=`, comme deux tableaux, case par case (voir [Tableaux](#tableaux)).
 Tout le reste, comme une chaîne face à un entier, est une
 erreur.
 
-Dans `var $b = $a = 3`, le premier `=` affecte et le second compare : `$b`
-reçoit `vrai` ou `faux`.
+`=` et `<>` sont les anciennes formes de `==` et `!=`, et marchent toujours :
+`affiche $a = 3` compare aussi. `==` se distingue mieux du `=` de `var` :
+dans `var $b = $a == 3`, `$b` reçoit `vrai` ou `faux`.
 
 ### Logique
 
@@ -207,7 +208,7 @@ que si le côté gauche ne suffit pas à décider, si bien que cette ligne ne
 divise jamais par zéro :
 
 ```
-si $b <> 0 et 10 / $b > 1 vaen 100
+si $b != 0 et 10 / $b > 1 vaen 100
 ```
 
 `non` s’applique comme un signe moins, plus fort qu’une comparaison :
@@ -250,9 +251,9 @@ Les chaînes qu’il contient gardent leurs guillemets.
 **Copies.** `var $b = $a` copie le tableau : changer `$b` ensuite ne change
 jamais `$a`.
 
-**Comparaisons.** `=` et `<>` comparent deux tableaux case par case :
-`[2] = [2.0]` vaut `vrai`, et deux cases de types différents sont
-simplement différentes, donc `[1, "a"] = [1, 2]` vaut `faux`. `<` et les
+**Comparaisons.** `==` et `!=` comparent deux tableaux case par case :
+`[2] == [2.0]` vaut `vrai`, et deux cases de types différents sont
+simplement différentes, donc `[1, "a"] == [1, 2]` vaut `faux`. `<` et les
 autres ne marchent pas sur les tableaux.
 
 **Limites.** Un tableau contient au plus 10 000 valeurs, celles des tableaux
@@ -265,9 +266,9 @@ Une boucle parcourt un tableau avec un indice, de `0` à `taille` moins un :
 ```
 10 var $somme = 0.0
 20 var $i = 0
-30 var $somme += $notes[$i]
+30 boucle: var $somme += $notes[$i]
 40 var $i += 1
-50 si $i < taille $notes vaen 30
+50 si $i < taille $notes vaen boucle
 60 affiche "moyenne : " + $somme / taille $notes
 ```
 
@@ -279,7 +280,7 @@ comparaison, une variable booléenne, ou une combinaison avec `et`, `ou` et
 
 ```
 si $n * 2 > $max + 1 vaen 100
-si typede $x = "entier" vaen 200
+si typede $x == "entier" vaen 200
 si $majeur et non $inscrit vaen 300
 ```
 

@@ -78,3 +78,21 @@ liste 10:20
 #             ^^^^^^ keyword.operator.word.lir
 #                           ^ constant.numeric.integer.lir
 #                              ^^^^ keyword.operator.word.lir
+
+90 boucle: si $i != 3 vaen boucle
+#  ^^^^^^^ entity.name.label.lir
+#          ^^ keyword.control.lir
+#             ^^ variable.other.lir
+#                ^^ keyword.operator.comparison.lir
+#                   ^ constant.numeric.integer.lir
+#                     ^^^^ keyword.control.lir
+#                          ^^^^^^ entity.name.label.lir
+
+95 fin : affiche $i == 3
+#  ^^^^^ entity.name.label.lir
+#        ^^^^^^^ keyword.control.lir
+#                   ^^ keyword.operator.comparison.lir
+
+procedure sp
+# <- keyword.control.lir
+#         ^^ entity.name.label.lir

@@ -72,38 +72,64 @@ array; the cell must exist.
 check what was typed, use `typede`:
 
 ```
-10 affiche "Ton âge : "
+10 question: affiche "Ton âge : "
 20 entre $age
-30 si typede $age = "entier" vaen 60
+30 si typede $age == "entier" vaen reponse
 40 affiche "un nombre, s'il te plaît\n"
-50 vaen 10
-60 affiche "dans 10 ans : " + ($age + 10) + "\n"
+50 vaen question
+60 reponse: affiche "dans 10 ans : " + ($age + 10) + "\n"
 ```
+
+## Line names
+
+A program line may have a name, after its label and before a colon:
+
+```
+20 boucle: affiche $i
+```
+
+`vaen`, `si`, `procedure`, `lance`, `liste` and `efface` then take the name
+wherever they take a label: `vaen boucle` says where the run goes, where
+`vaen 20` sends the reader looking for line 20. The label stays, since it
+orders the lines.
+
+- A name is a letter, then letters or digits, at most 25 characters: a
+  variable name without its `$`. Case matters. Any word but `vaen` will do,
+  so `debut` and `fin` can name lines, and `liste debut:fin` reads well.
+- A name is looked up when it is used, so a line may jump to a name given
+  further down.
+- Giving the name to another line moves it there; typing a line again with
+  the same label replaces it, name included; `efface` forgets the names of
+  the lines it deletes.
+- `liste` and `sauve` write the names back, and `charge` reads them.
+- A name no line has is an error, which starts with the word that used it:
+  `vaen impossible car l'étiquette boucle ne correspond à aucune
+  instruction`.
 
 ## vaen
 
 ```
-vaen <label>
+vaen <label or name>
 ```
 
-Goes on at the line with that label. The line must exist (`vaen impossible
-car l'étiquette 50 ne correspond à aucune instruction`).
+Goes on at the line with that label or name. The line must exist (`vaen
+impossible car l'étiquette 50 ne correspond à aucune instruction`).
 
 ## si
 
 ```
-si <expression> vaen <label>
+si <expression> vaen <label or name>
 ```
 
-Goes on at the label if the expression is `vrai`, otherwise at the next
+Goes on at the line if the expression is `vrai`, otherwise at the next
 line. The expression must be a boolean when the line runs, or the error is
 `la condition doit être un booléen`; see [Conditions](values.md#conditions).
 
 ```
 10 var $i = 0
-20 var $i = $i + 1
+20 boucle: var $i = $i + 1
 30 affiche $i + " "
-50 si $i < 5 vaen 20
+50 si $i < 5 vaen boucle
 60 affiche
 ```
 
@@ -113,20 +139,20 @@ original, this interpreter does not run out of stack.
 ## procedure and retour
 
 ```
-procedure <label>
+procedure <label or name>
 retour
 ```
 
-`procedure` goes on at the label, and remembers to come back after itself.
+`procedure` goes on at the line, and remembers to come back after itself.
 `retour` comes back after the last `procedure` not yet returned from.
 Procedures can call others.
 
 ```
-10 procedure 100
+10 procedure saluer
 20 affiche "back"
 30 affiche
 40 stop
-100 affiche "in the procedure, "
+100 saluer: affiche "in the procedure, "
 110 retour
 ```
 
