@@ -11,6 +11,7 @@
     "directory": "editors/vscode"
   },
   "homepage": "https://projects.lucasvbr.dev/lir/",
+  "icon": "icons/lir.png",
   "engines": {
     "vscode": "^1.75.0"
   },
@@ -34,7 +35,11 @@
         "extensions": [
           ".lir"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/lir-light.svg",
+          "dark": "./icons/lir-dark.svg"
+        }
       }
     ],
     "grammars": [

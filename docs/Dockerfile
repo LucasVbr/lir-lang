@@ -8,7 +8,8 @@ RUN wget -qO- "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_V
 COPY docs /docs
 RUN mdbook build /docs/en -d /site/lir/en \
  && mdbook build /docs/fr -d /site/lir/fr \
- && cp /docs/index.html /site/lir/index.html
+ && cp /docs/index.html /site/lir/index.html \
+ && cp /docs/en/theme/favicon.svg /site/lir/favicon.svg
 
 FROM nginx:1.27-alpine
 COPY docs/nginx.conf /etc/nginx/conf.d/default.conf

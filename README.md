@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="editors/vscode/icons/lir-dark.svg">
+  <img src="editors/vscode/icons/lir-light.svg" alt="" width="72" height="72">
+</picture>
+
 # LIR interpreter, in Rust
 
 [![CI](https://github.com/LucasVbr/lir-lang/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasVbr/lir-lang/actions/workflows/ci.yml)
