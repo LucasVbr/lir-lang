@@ -344,8 +344,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         let value = match (java::parse_int(text), parse_decimal(text)) {
             (Some(n), _) => Value::Int(n),
             (None, Some(x)) => Value::Float(x),
-            (None, None) => Value::string(line)
-                .map_err(|_| Error::new("type saisi et type demandé incompatibles"))?,
+            (None, None) => Value::string(line)?,
         };
         self.context.set(id, value);
         Ok(())
@@ -624,8 +623,8 @@ mod tests {
             "ok\nok\nok\nok\n$a = 42\n$b = \"Ada\"\n$c = 0\n$d = \" 4 2\"\n"
         );
         assert_eq!(err, "");
-        let (_, err) = run(&format!("entre $a\n{}\n", "a".repeat(71)));
-        assert_eq!(err, "nok : type saisi et type demandé incompatibles\n");
+        let (_, err) = run(&format!("entre $a\n{}\n", "a".repeat(10_001)));
+        assert_eq!(err, "nok : longueur maximale d'une chaîne dépassée\n");
     }
 
     #[test]
@@ -765,10 +764,12 @@ mod tests {
     }
 
     #[test]
-    fn chaine_keeps_the_length_limit() {
-        let (out, err) = run(&format!("affiche chaine {}.0\n", "9".repeat(80)));
-        assert_eq!(out, "");
-        assert_eq!(err, "nok : longueur maximale d'une chaîne dépassée\n");
+    /// The largest decimal prints in about 310 characters, well within the
+    /// limit; `chaine` still goes through the length check.
+    fn chaine_of_the_largest_decimal() {
+        let (out, err) = run(&format!("affiche chaine {}.0\n", "9".repeat(308)));
+        assert_eq!(err, "");
+        assert!(out.starts_with("1000") && out.ends_with(".0\n"), "{out}");
     }
 
     #[test]
@@ -799,6 +800,58 @@ mod tests {
         assert!(
             out.ends_with("? 200000\n? Au revoir, à bientôt !\n"),
             "{out}"
+        );
+    }
+
+    #[test]
+    fn strings_hold_10000_characters() {
+        let (out, err) = run(&format!(
+            "affiche \"{}\\n\"\naffiche \"{}\"\n",
+            "a".repeat(9_999),
+            "a".repeat(10_001)
+        ));
+        assert_eq!(out, format!("{}\n\n", "a".repeat(9_999)));
+        assert_eq!(err, "nok : longueur maximale d'une chaîne dépassée\n");
+    }
+
+    #[test]
+    fn a_doubling_loop_stops() {
+        let (_, err) = run("10 var $s = \"ab\"\n20 var $s += $s\n30 vaen 20\nlance\n");
+        assert!(
+            err.starts_with("nok : longueur maximale d'une chaîne dépassée"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn entre_keeps_the_length_limit() {
+        let (out, err) = run(&format!(
+            "var $x = 1\nentre $x\n{}\naffiche typede $x\n",
+            "a".repeat(10_000)
+        ));
+        assert_eq!(out, "ok\nok\nchaine\n");
+        assert_eq!(err, "");
+        let (out, err) = run(&format!(
+            "var $x = 1\nentre $x\n{}\naffiche $x\n",
+            "a".repeat(10_001)
+        ));
+        assert_eq!(out, "ok\n1\n");
+        assert_eq!(err, "nok : longueur maximale d'une chaîne dépassée\n");
+    }
+
+    #[test]
+    fn a_file_with_a_string_too_long_does_not_load() {
+        let line = format!("20 affiche \"{}\"", "a".repeat(10_001));
+        let mut files = crate::files::Memory::new();
+        files.insert("a.lir", format!("10 affiche 1\n{line}\n").as_str());
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        Interpreter::new("charge a.lir\nfin\n".as_bytes(), &mut out, &mut err)
+            .with_files(files)
+            .run()
+            .unwrap();
+        assert_eq!(
+            String::from_utf8(err).unwrap(),
+            format!("nok : {line} => ligne 2\n")
         );
     }
 

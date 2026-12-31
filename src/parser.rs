@@ -805,7 +805,7 @@ mod tests {
             format!("${} produit un résultat inattendu", "a".repeat(26))
         );
         assert_eq!(
-            error(&format!("affiche \"{}\"", "a".repeat(71))),
+            error(&format!("affiche \"{}\"", "a".repeat(10_001))),
             "longueur maximale d'une chaîne dépassée"
         );
     }

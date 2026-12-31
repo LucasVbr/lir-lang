@@ -6,12 +6,12 @@ use crate::error::Error;
 use crate::java;
 
 /// Longest string, in characters.
-pub const MAX_STRING_LENGTH: usize = 70;
+pub const MAX_STRING_LENGTH: usize = 10_000;
 
 /// Longest identifier, in characters, `$` not counted.
 pub const MAX_IDENTIFIER_LENGTH: usize = 25;
 
-/// A value: a 32-bit integer, a 64-bit decimal, a string of at most 70
+/// A value: a 32-bit integer, a 64-bit decimal, a string of at most 10,000
 /// characters, or a boolean.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -191,11 +191,12 @@ mod tests {
     }
 
     #[test]
-    fn strings_hold_70_characters() {
-        assert!(Value::string("a".repeat(70)).is_ok());
-        assert!(Value::string("😀".repeat(70)).is_ok());
+    fn strings_hold_10000_characters() {
+        assert!(Value::string("a".repeat(10_000)).is_ok());
+        assert!(Value::string("é".repeat(10_000)).is_ok());
+        assert!(Value::string("😀".repeat(10_000)).is_ok());
         assert_eq!(
-            message(Value::string("a".repeat(71))),
+            message(Value::string("a".repeat(10_001))),
             "longueur maximale d'une chaîne dépassée"
         );
     }
