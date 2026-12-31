@@ -567,6 +567,11 @@ fn apply_decimal(operator: BinOp, left: f64, right: f64) -> Result<f64, Error> {
 /// A comparison: integers as numbers, strings in Unicode order, and
 /// booleans for equality only.
 fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
+    let op = match op {
+        RelOperator::EqEq => RelOperator::Eq,
+        RelOperator::NotEq => RelOperator::Ne,
+        op => op,
+    };
     if op == RelOperator::In {
         return match (left, right) {
             (value, Value::Array(cells)) => Ok(cells.iter().any(|cell| equal(&value, cell))),
@@ -600,7 +605,7 @@ fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
         RelOperator::Ge => ordering.is_ge(),
         RelOperator::Eq => ordering.is_eq(),
         RelOperator::Ne => ordering.is_ne(),
-        RelOperator::In => unreachable!("handled above"),
+        RelOperator::In | RelOperator::EqEq | RelOperator::NotEq => unreachable!("handled above"),
     })
 }
 
@@ -1230,6 +1235,19 @@ mod tests {
             "{out}"
         );
         assert_eq!(String::from_utf8(err).unwrap(), "");
+    }
+
+    #[test]
+    fn double_equals_and_bang_equals() {
+        let (out, err) = run(
+            "affiche 2 == 2.0\naffiche \"a\" != \"b\"\naffiche [1] == [1]\naffiche vrai != faux\n",
+        );
+        assert_eq!(out, "vrai\nvrai\nvrai\nvrai\n");
+        assert_eq!(err, "");
+        let (_, err) = run("affiche 1 == \"1\"\n");
+        let (_, expected) = run("affiche 1 = \"1\"\n");
+        assert_eq!(err, expected);
+        assert!(err.starts_with("nok : "), "{err}");
     }
 
     #[test]

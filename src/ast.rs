@@ -235,6 +235,10 @@ pub enum RelOperator {
     Ge,
     Eq,
     Ne,
+    /// `==`: compares as `=`, and prints as typed.
+    EqEq,
+    /// `!=`: compares as `<>`, and prints as typed.
+    NotEq,
     /// `dans`: a cell of an array equals the value, or a string occurs in
     /// another.
     In,
@@ -249,6 +253,8 @@ impl RelOperator {
             ">=" => RelOperator::Ge,
             "=" => RelOperator::Eq,
             "<>" => RelOperator::Ne,
+            "==" => RelOperator::EqEq,
+            "!=" => RelOperator::NotEq,
             _ => return None,
         })
     }
@@ -263,6 +269,8 @@ impl fmt::Display for RelOperator {
             RelOperator::Ge => ">=",
             RelOperator::Eq => "=",
             RelOperator::Ne => "<>",
+            RelOperator::EqEq => "==",
+            RelOperator::NotEq => "!=",
             RelOperator::In => "dans",
         })
     }

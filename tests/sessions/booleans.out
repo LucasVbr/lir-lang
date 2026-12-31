@@ -57,4 +57,12 @@ Entrez vos commandes et instructions après l’invite ?
 ? ok
 ? chaine
 ? $r = "vrai"
+? vrai
+? faux
+? ok
+? vrai
+? ok
+? ok
+? 10 si $m == vrai vaen 20
+20 si $m != faux vaen 10
 ? Au revoir, à bientôt !

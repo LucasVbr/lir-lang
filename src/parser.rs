@@ -490,6 +490,8 @@ fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra
         Token::Ge => RelOperator::Ge,
         Token::Eq => RelOperator::Eq,
         Token::Ne => RelOperator::Ne,
+        Token::EqEq => RelOperator::EqEq,
+        Token::BangEq => RelOperator::NotEq,
         Token::Ident("dans") => RelOperator::In,
     }
 }
@@ -690,6 +692,8 @@ fn is_relation(token: &Token) -> bool {
             | Token::Ge
             | Token::Eq
             | Token::Ne
+            | Token::EqEq
+            | Token::BangEq
             | Token::Ident("dans")
     )
 }
@@ -907,10 +911,6 @@ mod tests {
             error("affiche 2x"),
             "« 2x » n'est pas un opérande valide dans « 2x »"
         );
-        assert_eq!(
-            error("si $a == $b vaen 10"),
-            "opérande attendu après « = » dans « $a == $b »"
-        );
         same("si $a vaen 10");
         assert_eq!(
             error(r#"affiche "a"b""#),
@@ -981,6 +981,30 @@ mod tests {
         assert_eq!(
             error(&format!("affiche {huge}")),
             format!("« {huge} » dépasse les limites d'un réel")
+        );
+    }
+
+    #[test]
+    fn double_equals_and_bang_equals() {
+        same("si $a == 3 vaen 10");
+        same("var $ok = $a != $b");
+        same("affiche $a = 1");
+        same("affiche $a <> 1");
+        assert_eq!(
+            error("affiche 1 == 2 == 3"),
+            "comparaisons enchaînées dans « 1 == 2 == 3 » : reliez-les avec et"
+        );
+        assert_eq!(
+            error("var $x == 3"),
+            "usage var <identificateur> = <expression>"
+        );
+        assert_eq!(
+            error("var $x != 3"),
+            "usage var <identificateur> = <expression>"
+        );
+        assert_eq!(
+            error("affiche $a === 1"),
+            "opérande attendu après « == » dans « $a === 1 »"
         );
     }
 
