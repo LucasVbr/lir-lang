@@ -1,6 +1,6 @@
 # Essayer en ligne
 
-Le [terrain de jeu](../playground/?lang=fr) fait tourner l’interpréteur dans
+Le [terrain de jeu](../playground/fr/) fait tourner l’interpréteur dans
 votre navigateur, compilé en WebAssembly : rien à installer, sur n’importe
 quel système.
 

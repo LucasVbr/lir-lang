@@ -1,3 +1,5 @@
 node_modules/
-# Built by npm run wasm, or by the Dockerfile
+# Built by npm run wasm, or by the Dockerfile of the guide
 public/lir.wasm
+# Built by npm run build
+dist/

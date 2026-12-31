@@ -1,6 +1,6 @@
 # Try it online
 
-The [playground](../playground/?lang=en) runs the interpreter in your
+The [playground](../playground/en/) runs the interpreter in your
 browser, compiled to WebAssembly: nothing to install, on any system.
 
 - Pick one of the short programs, or the original's examples, or write your own

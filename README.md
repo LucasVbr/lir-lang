@@ -33,8 +33,8 @@ The user guide, in English and French, is online at
 [projects.lucasvbr.dev/lir](https://projects.lucasvbr.dev/lir/).
 Its sources are in `docs/`: plain Markdown ([English](docs/en/src/SUMMARY.md),
 [French](docs/fr/src/SUMMARY.md)), laid out as two
-[mdBooks](https://rust-lang.github.io/mdBook/). `docs/Dockerfile` builds both
-and serves them with nginx under `/lir/`:
+[mdBooks](https://rust-lang.github.io/mdBook/). `docs/Dockerfile` builds both,
+and the [playground](#playground), and serves them with nginx under `/lir/`:
 
 ```
 docker build -f docs/Dockerfile -t lir-docs .
@@ -180,8 +180,9 @@ promise the same: for instance, at the end of its input it ends quietly.
 ## Playground
 
 The playground runs the interpreter in a browser. `web/` compiles it to
-WebAssembly, and `playground/` serves it, behind a code editor and a
-console, with [Hono](https://hono.dev), Pug and [Pico CSS](https://picocss.com):
+WebAssembly, and `playground/` puts it behind a code editor and a console.
+It is a static site: `npm run build` writes its pages, from Pug views and
+[Pico CSS](https://picocss.com), to `playground/dist`.
 
 ```
 cd playground
@@ -190,8 +191,8 @@ npm run wasm    # builds public/lir.wasm (needs the wasm32-unknown-unknown targe
 npm run dev     # http://localhost:3000/
 ```
 
-`playground/Dockerfile` builds both, to serve the playground under
-`/lir/playground/`.
+`docs/Dockerfile` builds both, to serve the playground next to the guide,
+under `/lir/playground/`.
 
 ## VS Code
 

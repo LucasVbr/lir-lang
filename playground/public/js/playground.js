@@ -21,6 +21,7 @@ const screen = document.getElementById('screen');
 const output = document.getElementById('output');
 const line = document.getElementById('line');
 const status = document.getElementById('status');
+const otherLanguage = document.getElementById('other-language');
 
 /** Changes the status, without repeating to screen readers what it says. */
 function setStatus(text) {
@@ -208,22 +209,24 @@ select.addEventListener('change', () => {
   }
   code.value = next;
   paint();
-  window.history.replaceState(null, '', addressFor(id));
+  showAddress(id);
 });
 
-function addressFor(id) {
+/** Puts the program chosen in the address, and in the link to the other language. */
+function showAddress(id) {
   const url = new URL(location.href);
   url.hash = '';
   if (id === 'mine') url.searchParams.delete('demo');
   else url.searchParams.set('demo', id);
-  return url;
+  window.history.replaceState(null, '', url);
+  otherLanguage.search = url.search;
 }
 
 code.addEventListener('input', () => {
   paint();
   if (select.value !== 'mine') {
     select.value = 'mine';
-    window.history.replaceState(null, '', addressFor('mine'));
+    showAddress('mine');
   }
   localStorage.setItem(MINE, code.value);
 });
@@ -259,8 +262,16 @@ shareButton.addEventListener('click', async () => {
 
 // --- Start ---
 
-// A program given in the address, by a shared link or a "try it" link of
-// the guide, goes in the editor.
+// The address may name one of the programs of the list,
+const asked = new URLSearchParams(location.search).get('demo');
+if (asked !== null && Object.hasOwn(demos, asked)) {
+  select.value = asked;
+  code.value = demos[asked];
+  paint();
+  otherLanguage.search = `?demo=${asked}`;
+}
+// or give a whole program, from a shared link or a "try it" link of the
+// guide.
 const given = new URLSearchParams(location.hash.slice(1)).get('program');
 if (given !== null) {
   code.value = given;

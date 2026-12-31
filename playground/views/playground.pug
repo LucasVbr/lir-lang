@@ -48,5 +48,5 @@ block content
 
   script#strings(type='application/json')!= json(t)
   script#demos(type='application/json')!= json(Object.fromEntries(demos.map((d) => [d.id, d.code])))
-  script(src=`${base}/public/js/lir-highlight.js` defer)
-  script(src=`${base}/public/js/playground.js` type='module')
+  script(src='../js/lir-highlight.js' defer)
+  script(src='../js/playground.js' type='module')

@@ -5,4 +5,5 @@ docs/*/book
 web/target
 playground/node_modules
 playground/public/lir.wasm
+playground/dist
 editors/vscode/node_modules
