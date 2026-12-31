@@ -2,7 +2,7 @@ Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
 ? nok : usage si <expression_booléenne> vaen <étiquette>
-? nok : opérande attendu après « = » dans « $x == 3 »
+? nok : la variable $x n'est pas définie
 ? nok : opérande attendu après « = » dans « $x =< 3 »
 ? nok : opérande attendu après « > » dans « $x >< 3 »
 ? nok : opérande attendu après « < » dans « $x < > 3 »
@@ -16,7 +16,7 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : « $b » inattendu dans « $a $b = $c »
 ? nok : comparaisons enchaînées dans « $a = $b = $c » : reliez-les avec et
 ? nok : usage si <expression_booléenne> vaen <étiquette>
-? nok : opérande attendu après « = » dans « $x == 3 »
+? ok
 ? nok : ligne vide
 ? nok : usage si <expression_booléenne> vaen <étiquette>
 ? nok : usage si <expression_booléenne> vaen <étiquette>

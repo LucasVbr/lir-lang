@@ -84,6 +84,10 @@ pub enum Token<'a> {
     At,
     Eq,
     Ne,
+    /// `==`, the same comparison as `=`.
+    EqEq,
+    /// `!=`, the same comparison as `<>`.
+    BangEq,
     Lt,
     Le,
     Gt,
@@ -130,6 +134,10 @@ enum Raw {
     Eq,
     #[token("<>")]
     Ne,
+    #[token("==")]
+    EqEq,
+    #[token("!=")]
+    BangEq,
     #[token("<")]
     Lt,
     #[token("<=")]
@@ -140,7 +148,7 @@ enum Raw {
     Ge,
     #[token(":")]
     Colon,
-    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:]+"#)]
+    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:!]+"#)]
     Word,
 }
 
@@ -166,6 +174,8 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
             Ok(Raw::At) => Token::At,
             Ok(Raw::Eq) => Token::Eq,
             Ok(Raw::Ne) => Token::Ne,
+            Ok(Raw::EqEq) => Token::EqEq,
+            Ok(Raw::BangEq) => Token::BangEq,
             Ok(Raw::Lt) => Token::Lt,
             Ok(Raw::Le) => Token::Le,
             Ok(Raw::Gt) => Token::Gt,
@@ -349,6 +359,16 @@ mod tests {
         let tokens = lex(line);
         assert_eq!(&line[tokens[0].1.clone()], "charge");
         assert_eq!(tokens[1].1.start, 8);
+    }
+
+    #[test]
+    fn lexes_double_equals_and_bang_equals() {
+        use Token::*;
+        assert_eq!(
+            kinds("$a==$b!=3"),
+            [StrIdent("$a"), EqEq, StrIdent("$b"), BangEq, Int("3")]
+        );
+        assert_eq!(kinds(r#""a != b""#), [Str("a != b".into())]);
     }
 
     #[test]

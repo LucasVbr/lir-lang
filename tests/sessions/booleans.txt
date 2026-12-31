@@ -61,3 +61,11 @@ entre $r
 vrai
 affiche typede $r
 defs
+## == and != compare as = and <> (LIR 2.5), and liste writes back what was typed.
+affiche 3 == 3
+affiche 3 != 3
+var $m = (17 >= 18) == faux
+affiche $m
+10 si $m == vrai vaen 20
+20 si $m != faux vaen 10
+liste
