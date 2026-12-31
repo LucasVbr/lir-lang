@@ -12,8 +12,8 @@ use crate::java;
 use crate::parser::{self, Parsed};
 use crate::program::{Label, Program};
 use crate::value::{
-    bool_word, depth, float_text, parse_decimal, too_deep, weight, Value, MAX_ARRAY_DEPTH,
-    MAX_ARRAY_SIZE,
+    bool_word, depth, float_text, inner_weight, parse_decimal, too_big, too_deep, weight, Value,
+    MAX_ARRAY_DEPTH, MAX_ARRAY_SIZE,
 };
 
 const PROMPT: &str = "? ";
@@ -418,7 +418,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 return Err(incompatible());
             };
             if weight(cells) - old + new > MAX_ARRAY_SIZE {
-                return Err(Error::new("taille maximale d'un tableau dépassée"));
+                return Err(too_big());
             }
         }
         let target = indices
@@ -440,7 +440,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             _ => weight(current),
         };
         if total + weight(&added) > MAX_ARRAY_SIZE {
-            return Err(Error::new("taille maximale d'un tableau dépassée"));
+            return Err(too_big());
         }
         let added = Value::Array(added);
         if indices.len() + depth(&added) > MAX_ARRAY_DEPTH {
@@ -637,14 +637,6 @@ fn size(n: usize) -> i32 {
     i32::try_from(n).expect("sizes are bounded")
 }
 
-/// The weight a cell adds beyond itself: the values of a nested array.
-fn inner_weight(value: &Value) -> usize {
-    match value {
-        Value::Array(cells) => weight(cells),
-        _ => 0,
-    }
-}
-
 /// The position of a cell: an integer, from 0 to the size excluded.
 fn position(cells: &[Value], index: &Value) -> Result<usize, Error> {
     let Value::Int(i) = index else {
@@ -746,7 +738,7 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
             })?)
         }
         (Conversion::Str, Value::Int(n)) => Value::Str(n.to_string()),
-        (_, Value::Array(_)) => return Err(incompatible()),
+        (_, Value::Array(_) | Value::Object(_)) => return Err(incompatible()),
         (_, value) => value,
     })
 }
@@ -1149,12 +1141,18 @@ mod tests {
             "var $t = [{full}]\nvar $t @= [1]\naffiche taille $t\n"
         ));
         assert_eq!(out, "ok\n10000\n");
-        assert_eq!(err, "nok : taille maximale d'un tableau dépassée\n");
+        assert_eq!(
+            err,
+            "nok : taille maximale d'un tableau ou d'un objet dépassée\n"
+        );
         let (out, err) = run(&format!(
             "var $t = [{full}]\nvar $u = [0]\nvar $u[0] = $t\naffiche taille $u\n"
         ));
         assert_eq!(out, "ok\nok\n1\n");
-        assert_eq!(err, "nok : taille maximale d'un tableau dépassée\n");
+        assert_eq!(
+            err,
+            "nok : taille maximale d'un tableau ou d'un objet dépassée\n"
+        );
     }
 
     #[test]
@@ -1195,7 +1193,7 @@ mod tests {
     fn arrays_doubling_stops() {
         let (_, err) = run("10 var $t = [0]\n20 var $t @= $t\n30 vaen 20\nlance\n");
         assert!(
-            err.starts_with("nok : taille maximale d'un tableau dépassée"),
+            err.starts_with("nok : taille maximale d'un tableau ou d'un objet dépassée"),
             "{err}"
         );
         let (out, err) = run(&format!(
@@ -1205,7 +1203,7 @@ mod tests {
         assert_eq!(out, "ok\n".repeat(12));
         assert_eq!(
             err,
-            "nok : taille maximale d'un tableau dépassée\n".repeat(3)
+            "nok : taille maximale d'un tableau ou d'un objet dépassée\n".repeat(3)
         );
     }
 
@@ -1219,12 +1217,12 @@ mod tests {
             wrap.repeat(99)
         ));
         assert_eq!(out, format!("{}1\ntableau\n", "ok\n".repeat(100)));
-        assert_eq!(err, "nok : tableau trop imbriqué\n");
+        assert_eq!(err, "nok : tableau ou objet trop imbriqué\n");
         let deep = format!("var $t = []\n{}", wrap.repeat(99));
         let (_, err) = run(&format!("{deep}var $u = [0]\nvar $u[0] = $t\n"));
-        assert_eq!(err, "nok : tableau trop imbriqué\n");
+        assert_eq!(err, "nok : tableau ou objet trop imbriqué\n");
         let (_, err) = run(&format!("{deep}var $u = [[]]\nvar $u[0] @= [$t]\n"));
-        assert_eq!(err, "nok : tableau trop imbriqué\n");
+        assert_eq!(err, "nok : tableau ou objet trop imbriqué\n");
         let (out, err) = run(&format!(
             "{deep}var $u = $t\nvar $u @= [1]\naffiche taille $u\n"
         ));

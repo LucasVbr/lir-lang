@@ -59,7 +59,7 @@ fn undefined(id: &Identifier) -> Error {
 fn shown(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
-        Value::Bool(_) | Value::Float(_) | Value::Array(_) => value.literal(),
+        Value::Bool(_) | Value::Float(_) | Value::Array(_) | Value::Object(_) => value.literal(),
         Value::Str(s) => format!("\"{}\"", s.replace('\n', "\\n")),
     }
 }
@@ -81,6 +81,14 @@ mod tests {
         let t = Value::Array(vec![Value::Int(1), Value::Str("a".into())]);
         context.set(&Identifier::new("$t").unwrap(), t);
         assert_eq!(context.listing(), "$t = [1, \"a\"]\n");
+    }
+
+    #[test]
+    fn listing_shows_objects() {
+        let mut context = Context::default();
+        let e = Value::Object(vec![("a".into(), Value::Int(1))]);
+        context.set(&Identifier::new("$e").unwrap(), e);
+        assert_eq!(context.listing(), "$e = {a: 1}\n");
     }
 
     #[test]

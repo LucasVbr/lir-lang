@@ -29,31 +29,51 @@ pub enum Value {
     Str(String),
     Bool(bool),
     Array(Vec<Value>),
+    /// Named fields, in the order they were added.
+    Object(Vec<(String, Value)>),
 }
 
-/// How deep arrays nest in a value: 0 for anything but an array.
+/// How deep arrays and objects nest in a value: 0 for anything else.
 pub fn depth(value: &Value) -> usize {
     match value {
         Value::Array(cells) => 1 + cells.iter().map(depth).max().unwrap_or(0),
+        Value::Object(fields) => 1 + fields.iter().map(|(_, v)| depth(v)).max().unwrap_or(0),
         _ => 0,
     }
 }
 
-/// The error of an array nested deeper than [`MAX_ARRAY_DEPTH`].
+/// The error of arrays or objects nested deeper than [`MAX_ARRAY_DEPTH`].
 pub fn too_deep() -> Error {
-    Error::new("tableau trop imbriqué")
+    Error::new("tableau ou objet trop imbriqué")
+}
+
+/// The error of an array or an object over [`MAX_ARRAY_SIZE`] values.
+pub fn too_big() -> Error {
+    Error::new("taille maximale d'un tableau ou d'un objet dépassée")
 }
 
 /// How many values the cells hold, counted against [`MAX_ARRAY_SIZE`]: each
-/// cell, plus the values of each nested array.
+/// cell, plus the values inside each array or object.
 pub fn weight(cells: &[Value]) -> usize {
-    cells
-        .iter()
-        .map(|cell| match cell {
-            Value::Array(inner) => 1 + weight(inner),
-            _ => 1,
-        })
-        .sum()
+    cells.iter().map(|cell| 1 + inner_weight(cell)).sum()
+}
+
+/// The values inside an array or an object, nested ones included: 0 for
+/// anything else.
+pub fn inner_weight(value: &Value) -> usize {
+    match value {
+        Value::Array(cells) => weight(cells),
+        Value::Object(fields) => fields.iter().map(|(_, v)| 1 + inner_weight(v)).sum(),
+        _ => 0,
+    }
+}
+
+/// Whether a field name can be written without quotes: a letter, then
+/// letters or digits, at most 25 characters, as a variable without its `$`.
+pub fn is_bare_name(text: &str) -> bool {
+    text.chars().next().is_some_and(java::is_letter)
+        && text.chars().all(java::is_letter_or_digit)
+        && java::len(text) <= MAX_IDENTIFIER_LENGTH
 }
 
 /// A decimal as LIR writes it: the shortest digits that read back as the
@@ -106,14 +126,22 @@ impl Value {
 
     /// An array value, checked against the size limit.
     pub fn array(cells: Vec<Value>) -> Result<Value, Error> {
-        if weight(&cells) > MAX_ARRAY_SIZE {
-            return Err(Error::new("taille maximale d'un tableau dépassée"));
+        Value::Array(cells).checked()
+    }
+
+    /// An object value, checked against the size and depth limits.
+    pub fn object(fields: Vec<(String, Value)>) -> Result<Value, Error> {
+        Value::Object(fields).checked()
+    }
+
+    fn checked(self) -> Result<Value, Error> {
+        if inner_weight(&self) > MAX_ARRAY_SIZE {
+            return Err(too_big());
         }
-        let array = Value::Array(cells);
-        if depth(&array) > MAX_ARRAY_DEPTH {
+        if depth(&self) > MAX_ARRAY_DEPTH {
             return Err(too_deep());
         }
-        Ok(array)
+        Ok(self)
     }
 }
 
@@ -130,6 +158,20 @@ impl Value {
             Value::Array(cells) => {
                 let cells: Vec<String> = cells.iter().map(Value::literal).collect();
                 format!("[{}]", cells.join(", "))
+            }
+            Value::Object(fields) => {
+                let fields: Vec<String> = fields
+                    .iter()
+                    .map(|(name, value)| {
+                        let name = if is_bare_name(name) {
+                            name.clone()
+                        } else {
+                            Value::Str(name.clone()).literal()
+                        };
+                        format!("{name}: {}", value.literal())
+                    })
+                    .collect();
+                format!("{{{}}}", fields.join(", "))
             }
             Value::Str(s) => {
                 let mut text = String::from("\"");
@@ -159,7 +201,7 @@ impl fmt::Display for Value {
             Value::Float(x) => f.write_str(&float_text(*x)),
             Value::Str(s) => f.write_str(s),
             Value::Bool(b) => f.write_str(bool_word(*b)),
-            Value::Array(_) => f.write_str(&self.literal()),
+            Value::Array(_) | Value::Object(_) => f.write_str(&self.literal()),
         }
     }
 }
@@ -256,12 +298,74 @@ mod tests {
         assert_eq!(Value::Array(vec![]).literal(), "[]");
     }
 
+    fn obj(fields: &[(&str, Value)]) -> Value {
+        Value::Object(
+            fields
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.clone()))
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn objects_print_as_literals() {
+        let e = obj(&[
+            ("nom", Value::Str("Ada".into())),
+            ("age", Value::Int(17)),
+            ("notes", Value::Array(vec![Value::Int(12), Value::Int(15)])),
+        ]);
+        assert_eq!(e.literal(), r#"{nom: "Ada", age: 17, notes: [12, 15]}"#);
+        assert_eq!(e.to_string(), e.literal());
+        assert_eq!(obj(&[]).literal(), "{}");
+        assert_eq!(
+            obj(&[("nom de famille", Value::Str("L".into()))]).literal(),
+            r#"{"nom de famille": "L"}"#
+        );
+        assert_eq!(
+            Value::Array(vec![obj(&[("a", Value::Int(1))])]).literal(),
+            "[{a: 1}]"
+        );
+        assert!(is_bare_name("Fin2") && is_bare_name(&"a".repeat(25)));
+        assert!(!is_bare_name("2a") && !is_bare_name("") && !is_bare_name(&"a".repeat(26)));
+    }
+
+    #[test]
+    fn objects_count_toward_the_limits() {
+        let fields = |n: usize| {
+            (0..n)
+                .map(|i| (format!("f{i}"), Value::Int(0)))
+                .collect::<Vec<_>>()
+        };
+        assert!(Value::object(fields(10_000)).is_ok());
+        assert_eq!(
+            message(Value::object(fields(10_001))),
+            "taille maximale d'un tableau ou d'un objet dépassée"
+        );
+        let mut deep = obj(&[]);
+        for _ in 0..99 {
+            deep = Value::object(vec![("a".into(), deep)]).unwrap();
+        }
+        assert_eq!(depth(&deep), 100);
+        assert_eq!(
+            message(Value::object(vec![("a".into(), deep.clone())])),
+            "tableau ou objet trop imbriqué"
+        );
+        assert_eq!(
+            message(Value::array(vec![deep])),
+            "tableau ou objet trop imbriqué"
+        );
+        assert_eq!(
+            weight(&[obj(&[("a", Value::Int(1)), ("b", Value::Int(2))])]),
+            3
+        );
+    }
+
     #[test]
     fn arrays_hold_10000_values() {
         assert!(Value::array(vec![Value::Int(0); 10_000]).is_ok());
         assert_eq!(
             message(Value::array(vec![Value::Int(0); 10_001])),
-            "taille maximale d'un tableau dépassée"
+            "taille maximale d'un tableau ou d'un objet dépassée"
         );
         let grid = |n| vec![Value::Array(vec![Value::Int(0); n]); 100];
         assert_eq!(weight(&grid(99)), 10_000);
