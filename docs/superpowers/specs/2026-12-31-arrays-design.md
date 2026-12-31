@@ -34,8 +34,12 @@ marked *(my call)*.
   - The cell must exist: an assignment never grows an array.
 - **`entre` into a cell:** `entre $t[2]` *(my call)*. It reads the line as
   for a variable, and needs an existing cell.
-- **Adding:** `+` between two arrays puts them end to end, so
-  `var $t += [$n]` appends. There is no new word for it.
+- **Adding:** `@` puts two arrays end to end, and `var $t @= [$n]` appends
+  (owner's choice, after the design: the operator `@` and its compound form
+  `@=`).
+  - `@` binds like `+` and `-`, from left to right *(my call)*.
+  - Both sides must be arrays: `$t @ 5` is an error, write `$t @ [5]` *(my call)*.
+  - `+` between two arrays is an error, so each operator keeps one meaning *(my call)*.
 
 ### Inspecting an array
 
@@ -64,7 +68,7 @@ marked *(my call)*.
 - **Limit:** an array holds at most **10,000 values**, counting the values
   inside nested arrays *(my call: counting only the top level would let
   `var $t = [$t, $t]` double the memory each turn)*.
-  - The check runs wherever an array is made: literals, `+` and assigning a cell.
+  - The check runs wherever an array is made: literals, `@` and assigning a cell.
 - **Errors (new messages, verbatim):**
   - `indice <i> hors du tableau (taille <n>)`: an index below 0 or at least the size;
   - `un indice doit être un entier`: an index that is a decimal, a string, a boolean or an array;
@@ -74,7 +78,8 @@ marked *(my call)*.
   - indexing a non-array (a string included);
   - `taille` on a number or a boolean;
   - `entier`/`reel` on an array, `-` or `non` on an array;
-  - `+` between an array and a number or boolean, and `*`, `/` or `%` on an array;
+  - `+`, `-`, `*`, `/` or `%` with an array (`+` with a string aside, which concatenates the text);
+  - `@` with a side that is not an array;
   - `si` on an array keeps its own message, `la condition doit être un booléen`.
 
 ### Commas and syntax errors
@@ -91,7 +96,7 @@ marked *(my call)*.
 - Indexing a string (`$s[0]`). This is a separate feature, for later.
 - Words to insert, remove, sort or search: students write these as loops,
   which is the exercise.
-- `[0] * 5` to make an array of a given size: a loop with `+=` does it.
+- `[0] * 5` to make an array of a given size: a loop with `@=` does it.
 - Negative indices from the end (Python's `$t[-1]`).
 - Objects (key-value): the next feature on the roadmap.
 
@@ -109,8 +114,9 @@ The owner took the design as one whole; the choices that had alternatives:
 - **Copy, not shared references:**
   - chosen: every assignment copies;
   - rejected: Java and Python share arrays, which brings aliasing surprises and has no use without functions.
-- **Growing with `+`, not a fixed size and not a new word:**
-  - chosen: `+` and `+=` exist already;
+- **Growing with an operator, not a fixed size and not a new word:**
+  - chosen first: `+` and `+=`, which exist already;
+  - then, at the owner's request: a new operator `@` and `@=`, so that `+` stays arithmetic or text and `@` always means arrays;
   - rejected: a fixed size, as in C and Java, needs a creation syntax;
   - rejected: a word like `ajoute` adds a keyword.
 - **`[ ]` literals with commas:** the usual notation. The comma was kept
