@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .b, .f { stroke: none }
+    .b { fill: #1b2a3a } .m { stroke: #fff } .f { fill: #fff }
+    @media (prefers-color-scheme: dark) { .b { fill: #e8edf2 } .m { stroke: #1b2a3a } .f { fill: #1b2a3a } }
+  </style>
+  <path class="b" d="M0 0h32v32H0z"/>
+  <path class="m" d="M6.5 12a5 5 0 1 1 7.5 4.33c-2 1.15-2.5 2.1-2.5 4.17" fill="none" stroke-width="3"/><path class="f" d="M10 23h3v3h-3zM17 23h10v3H17z"/>
+</svg>
