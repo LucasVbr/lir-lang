@@ -55,6 +55,7 @@ header nav .brand { text-decoration: none; }
 .tok-number { color: #b0451e; }
 .tok-boolean { color: #b0451e; font-weight: 600; }
 .tok-operator { color: #6a737d; }
+.tok-comment { color: #6a737d; font-style: italic; }
 @media (prefers-color-scheme: dark) {
   .tok-label { color: #e5c07b; }
   .tok-keyword { color: #d58ce0; }
@@ -64,6 +65,7 @@ header nav .brand { text-decoration: none; }
   .tok-number { color: #f0a070; }
   .tok-boolean { color: #f0a070; font-weight: 600; }
   .tok-operator { color: #9aa4ae; }
+  .tok-comment { color: #9aa4ae; font-style: italic; }
 }
 
 .actions { margin-bottom: var(--pico-spacing); }

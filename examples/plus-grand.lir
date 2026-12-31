@@ -1,3 +1,4 @@
+5 # Le plus grand de deux entiers
 10 affiche "Entrez un entier : "
 20 entre $premier
 30 affiche "Entrez un entier : "

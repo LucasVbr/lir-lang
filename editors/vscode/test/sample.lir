@@ -96,3 +96,7 @@ liste 10:20
 procedure sp
 # <- keyword.control.lir
 #         ^^ entity.name.label.lir
+
+97 affiche "#1" # un commentaire
+#          ^^^^ string.quoted.double.lir
+#               ^^^^^^^^^^^^^^^^^ comment.line.number-sign.lir

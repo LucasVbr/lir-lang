@@ -1,3 +1,4 @@
+5 # Calculs sur un entier saisi, et types des valeurs
 10 saisie: affiche "Entrez un entier : "
 20 entre $n
 30 si typede $n == "entier" vaen carre

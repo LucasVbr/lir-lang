@@ -41,6 +41,11 @@
           "include": "#string"
         },
         {
+          "comment": "# and the rest of the line, outside a string",
+          "match": "#.*$",
+          "name": "comment.line.number-sign.lir"
+        },
+        {
           "comment": "si … vaen <label>, the label a number or a line name",
           "match": "(?<![\\p{L}\\p{N}_$])(vaen)(?![\\p{L}\\p{N}_])(?:\\s+(\\p{L}[\\p{L}\\p{N}]*))?",
           "captures": {

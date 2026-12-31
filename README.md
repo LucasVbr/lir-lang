@@ -119,6 +119,7 @@ LIR 2 changes the language on purpose:
   boucle`, `procedure`, `lance`, `liste` and `efface` can use the name.
 - **`==` and `!=`:** the same comparisons as `=` and `<>`, easier to tell from
   the `=` of `var`.
+- **Comments:** `#` up to the end of the line, kept by `liste` and `sauve`.
 - **Decimals:** `3.5`, a fourth type; as in C, `7 / 2` stays `3` and
   `7.0 / 2` is `3.5`; `entier` cuts a decimal, `reel` converts to one, and
   `entre` reads them.

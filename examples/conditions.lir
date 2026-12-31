@@ -1,3 +1,4 @@
+5 # Accès à un film, selon l'âge et le billet
 10 affiche "Votre âge : "
 20 entre $age
 30 affiche "Avez-vous un billet (oui ou non) ? "

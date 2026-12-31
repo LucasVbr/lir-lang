@@ -27,6 +27,7 @@ autres différences sont des corrections et des entrées rares.
 | Tableaux | aucun | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
 | Noms de lignes | aucun | `20 boucle: affiche $i`, puis `vaen boucle` |
 | Égal et différent | `=` et `<>` | aussi `==` et `!=` |
+| Commentaires | aucun | `#` jusqu’à la fin de la ligne |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
 écrivez leurs variables avec `$`. Les chaînes et le reste du langage se
