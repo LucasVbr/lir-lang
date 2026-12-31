@@ -3,7 +3,9 @@
 use std::borrow::Cow;
 use std::io::{self, BufRead, Write};
 
-use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator};
+use crate::ast::{
+    Access, BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator,
+};
 use crate::context::Context;
 use crate::error::Error;
 use crate::files::{Disk, Files};
@@ -341,6 +343,8 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                     .collect::<Result<_, _>>()?,
             )?,
             Expr::Index { .. } => self.eval_ref(expr)?.into_owned(),
+            // Objects come with the next commit.
+            Expr::Object(_) | Expr::Field { .. } => return Err(incompatible()),
             Expr::Neg(operand) => match self.eval(operand)? {
                 Value::Int(n) => Value::Int(n.wrapping_neg()),
                 Value::Float(x) => Value::Float(-x),
@@ -388,7 +392,14 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
 
     /// The values of the indices of a place, from left to right.
     fn eval_indices(&self, place: &Place) -> Result<Vec<Value>, Error> {
-        place.indices.iter().map(|index| self.eval(index)).collect()
+        place
+            .indices
+            .iter()
+            .map(|access| match access {
+                Access::Index(index) => self.eval(index),
+                Access::Field(_) => Err(incompatible()),
+            })
+            .collect()
     }
 
     /// What a place holds now. Its variable must be defined, and each of its

@@ -82,6 +82,10 @@ pub enum Token<'a> {
     Comma,
     /// `@`, which puts two arrays end to end.
     At,
+    LBrace,
+    RBrace,
+    /// `.`, before the name of a field.
+    Dot,
     Eq,
     Ne,
     /// `==`, the same comparison as `=`.
@@ -132,6 +136,10 @@ enum Raw {
     Comma,
     #[token("@")]
     At,
+    #[token("{")]
+    LBrace,
+    #[token("}")]
+    RBrace,
     #[token("=")]
     Eq,
     #[token("<>")]
@@ -153,7 +161,7 @@ enum Raw {
     /// It takes the rest of the line, on purpose.
     #[regex(r"#[^\n]*", allow_greedy = true)]
     Comment,
-    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:!#]+"#)]
+    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:!#{}]+"#)]
     Word,
 }
 
@@ -177,6 +185,8 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
             Ok(Raw::RBracket) => Token::RBracket,
             Ok(Raw::Comma) => Token::Comma,
             Ok(Raw::At) => Token::At,
+            Ok(Raw::LBrace) => Token::LBrace,
+            Ok(Raw::RBrace) => Token::RBrace,
             Ok(Raw::Eq) => Token::Eq,
             Ok(Raw::Ne) => Token::Ne,
             Ok(Raw::EqEq) => Token::EqEq,
@@ -187,11 +197,41 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
             Ok(Raw::Ge) => Token::Ge,
             Ok(Raw::Colon) => Token::Colon,
             Ok(Raw::Comment) => Token::Comment(text),
+            Ok(Raw::Word) if has_fields(text) => {
+                push_fields(&mut tokens, text, lexer.span().start);
+                continue;
+            }
             Ok(Raw::Word) => word(text),
         };
         tokens.push((token, lexer.span()));
     }
     tokens
+}
+
+/// Whether a word reaches fields, as `$e.nom` or `.nom` after `]` or `)`:
+/// it starts with a variable or with a dot then a letter. Other words with
+/// a point, as `3.5`, stay whole.
+fn has_fields(text: &str) -> bool {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some('$') => chars.next().is_some_and(java::is_letter) && text.contains('.'),
+        Some('.') => chars.next().is_some_and(java::is_letter),
+        _ => false,
+    }
+}
+
+/// Cuts a word at each dot, each dot a token of its own.
+fn push_fields<'a>(tokens: &mut Vec<(Token<'a>, Range<usize>)>, text: &'a str, start: usize) {
+    let mut at = 0;
+    for (i, part) in text.split('.').enumerate() {
+        if i > 0 {
+            tokens.push((Token::Dot, start + at - 1..start + at));
+        }
+        if !part.is_empty() {
+            tokens.push((word(part), start + at..start + at + part.len()));
+        }
+        at += part.len() + 1;
+    }
 }
 
 /// The text of a string literal: `\n` is a line break, `\"` a quote and
@@ -365,6 +405,41 @@ mod tests {
         let tokens = lex(line);
         assert_eq!(&line[tokens[0].1.clone()], "charge");
         assert_eq!(tokens[1].1.start, 8);
+    }
+
+    #[test]
+    fn lexes_braces_and_fields() {
+        use Token::*;
+        assert_eq!(
+            kinds("{a: 1}"),
+            [LBrace, Ident("a"), Colon, Int("1"), RBrace]
+        );
+        assert_eq!(kinds("$e.nom"), [StrIdent("$e"), Dot, Ident("nom")]);
+        assert_eq!(
+            kinds("$c[0].notes[1]"),
+            [
+                StrIdent("$c"),
+                LBracket,
+                Int("0"),
+                RBracket,
+                Dot,
+                Ident("notes"),
+                LBracket,
+                Int("1"),
+                RBracket
+            ]
+        );
+        assert_eq!(
+            kinds("$e.a.b"),
+            [StrIdent("$e"), Dot, Ident("a"), Dot, Ident("b")]
+        );
+        assert_eq!(kinds("$e.2"), [StrIdent("$e"), Dot, Int("2")]);
+        assert_eq!(kinds("$e."), [StrIdent("$e"), Dot]);
+        assert_eq!(kinds("3.5"), [Float("3.5")]);
+        assert_eq!(kinds("3."), [Error("3.")]);
+        assert_eq!(kinds(".5"), [Error(".5")]);
+        assert_eq!(kinds("3.5.1"), [Error("3.5.1")]);
+        assert_eq!(kinds(r#""a.b""#), [Str("a.b".into())]);
     }
 
     #[test]

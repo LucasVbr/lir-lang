@@ -7,7 +7,7 @@
 use std::fmt;
 
 use crate::program::Target;
-use crate::value::{Identifier, Value};
+use crate::value::{is_bare_name, Identifier, Value};
 
 /// A prefix word that converts or inspects a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,8 +20,11 @@ pub enum Conversion {
     Str,
     /// `reel`: an integer or a text read as a decimal.
     Real,
-    /// `taille`: the cells of an array, or the characters of a string.
+    /// `taille`: the cells of an array, the fields of an object, or the
+    /// characters of a string.
     Size,
+    /// `champs`: the names of an object's fields, as an array of strings.
+    Fields,
 }
 
 impl Conversion {
@@ -32,6 +35,7 @@ impl Conversion {
             Conversion::Str => "chaine",
             Conversion::Real => "reel",
             Conversion::Size => "taille",
+            Conversion::Fields => "champs",
         }
     }
 
@@ -42,6 +46,7 @@ impl Conversion {
             "chaine" => Conversion::Str,
             "reel" => Conversion::Real,
             "taille" => Conversion::Size,
+            "champs" => Conversion::Fields,
             _ => return None,
         })
     }
@@ -118,6 +123,13 @@ pub enum Expr {
         array: Box<Expr>,
         index: Box<Expr>,
     },
+    /// `{nom: e}`: an object of the values of its expressions, in order.
+    Object(Vec<(String, Expr)>),
+    /// `e.nom`: a field of an object. It binds as `e[i]`.
+    Field {
+        object: Box<Expr>,
+        name: String,
+    },
     /// A unary minus.
     Neg(Box<Expr>),
     /// `non`, which binds like a unary minus.
@@ -156,9 +168,12 @@ impl Expr {
             Expr::Compare { .. } => COMPARE,
             Expr::Binary { op, .. } => op.precedence(),
             Expr::Neg(_) | Expr::Not(_) | Expr::Convert(..) => PREFIX,
-            Expr::Literal(_) | Expr::Variable(_) | Expr::Array(_) | Expr::Index { .. } => {
-                PREFIX + 1
-            }
+            Expr::Literal(_)
+            | Expr::Variable(_)
+            | Expr::Array(_)
+            | Expr::Index { .. }
+            | Expr::Object(_)
+            | Expr::Field { .. } => PREFIX + 1,
         }
     }
 }
@@ -190,6 +205,20 @@ impl fmt::Display for Expr {
             Expr::Index { array, index } => {
                 write_operand(f, array, PREFIX + 1)?;
                 write!(f, "[{index}]")
+            }
+            Expr::Object(fields) => {
+                f.write_str("{")?;
+                for (i, (name, value)) in fields.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "{}: {value}", field_name(name))?;
+                }
+                f.write_str("}")
+            }
+            Expr::Field { object, name } => {
+                write_operand(f, object, PREFIX + 1)?;
+                write!(f, ".{name}")
             }
             Expr::Neg(operand) => {
                 f.write_str("-")?;
@@ -281,14 +310,39 @@ impl fmt::Display for RelOperator {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Place {
     pub name: Identifier,
-    pub indices: Vec<Expr>,
+    pub indices: Vec<Access>,
+}
+
+/// A step from a value to one inside it: `[e]` or `.nom`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Access {
+    Index(Expr),
+    Field(String),
+}
+
+impl fmt::Display for Access {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Access::Index(index) => write!(f, "[{index}]"),
+            Access::Field(name) => write!(f, ".{name}"),
+        }
+    }
+}
+
+/// A field name as a literal writes it: bare, or between quotes.
+fn field_name(name: &str) -> String {
+    if is_bare_name(name) {
+        name.to_owned()
+    } else {
+        Value::Str(name.to_owned()).literal()
+    }
 }
 
 impl fmt::Display for Place {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.name)?;
-        for index in &self.indices {
-            write!(f, "[{index}]")?;
+        for access in &self.indices {
+            write!(f, "{access}")?;
         }
         Ok(())
     }
@@ -522,7 +576,7 @@ mod tests {
         };
         let place = Place {
             name: Identifier::new("$g").unwrap(),
-            indices: vec![int(1), var("i")],
+            indices: vec![Access::Index(int(1)), Access::Index(var("i"))],
         };
         let set = Instruction::Var(place, Expr::Array(vec![int(1), Expr::Array(vec![])]));
         assert_eq!(set.to_string(), "var $g[1][$i] = [1, []]");
