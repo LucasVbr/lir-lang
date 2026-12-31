@@ -95,20 +95,30 @@ impl fmt::Display for Target {
     }
 }
 
-/// A line of the program.
-#[derive(Debug)]
-struct Line {
-    name: Option<Name>,
-    instruction: Instruction,
+/// A line of the program, without its label.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    pub name: Option<Name>,
+    pub instruction: Instruction,
+    /// `#` and the text after it, as typed, trailing blanks removed.
+    pub comment: Option<String>,
 }
 
 impl Line {
-    /// The line as `liste` and `sauve` write it.
-    fn text(&self, label: Label) -> String {
-        match &self.name {
-            Some(name) => format!("{label} {name}: {}\n", self.instruction),
-            None => format!("{label} {}\n", self.instruction),
+    /// The line as `liste` and `sauve` write it: `20 boucle: affiche $i # x`.
+    pub fn text(&self, label: Label) -> String {
+        let mut text = label.to_string();
+        if let Some(name) = &self.name {
+            text += &format!(" {name}:");
         }
+        let instruction = self.instruction.to_string();
+        if !instruction.is_empty() {
+            text += &format!(" {instruction}");
+        }
+        if let Some(comment) = &self.comment {
+            text += &format!(" {comment}");
+        }
+        text + "\n"
     }
 }
 
@@ -130,18 +140,18 @@ pub struct Program {
 impl Program {
     /// Adds a line, or replaces the line with the same label, name
     /// included. A name another line had moves to this one.
-    pub fn insert(&mut self, label: Label, name: Option<Name>, instruction: Instruction) {
+    pub fn insert(&mut self, label: Label, line: Line) {
         if let Some(old) = self.lines.get(&label).and_then(|line| line.name.clone()) {
             self.names.remove(&old);
         }
-        if let Some(name) = &name {
+        if let Some(name) = &line.name {
             if let Some(other) = self.names.insert(name.clone(), label) {
-                if let Some(line) = self.lines.get_mut(&other) {
-                    line.name = None;
+                if let Some(other) = self.lines.get_mut(&other) {
+                    other.name = None;
                 }
             }
         }
-        self.lines.insert(label, Line { name, instruction });
+        self.lines.insert(label, line);
     }
 
     /// The label a target points to. A name no line has is an error, which
@@ -329,7 +339,12 @@ mod tests {
     fn runs_lines_in_order_and_never_99999() {
         let mut program = Program::default();
         for label in [30, 10, 99999, 20] {
-            program.insert(Label(label), None, Instruction::Stop);
+            let line = Line {
+                name: None,
+                instruction: Instruction::Stop,
+                comment: None,
+            };
+            program.insert(Label(label), line);
         }
         program.start(Label(15));
         let mut ran = Vec::new();

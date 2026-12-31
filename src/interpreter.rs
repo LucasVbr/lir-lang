@@ -77,8 +77,9 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 return Ok(());
             };
             let result = parser::parse_line(&line).and_then(|parsed| match parsed {
-                Parsed::Line(label, name, instruction) => {
-                    self.program.insert(label, name, instruction);
+                Parsed::Comment => Ok(Outcome::Continue),
+                Parsed::Line(label, line) => {
+                    self.program.insert(label, line);
                     self.print("ok\n")?;
                     Ok(Outcome::Continue)
                 }
@@ -209,13 +210,18 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 continue;
             }
             count += 1;
+            // A comment without a label belongs to no line.
+            if java::trim(line).starts_with('#') {
+                continue;
+            }
             // A line without a space cannot hold a label and a keyword.
             if !line.contains(' ') {
                 self.program.clear();
                 return Err(Error::new(format!("{line} n'est pas une ligne valide")));
             }
             match parser::parse_program_line(line) {
-                Ok((label, name, instruction)) => self.program.insert(label, name, instruction),
+                Ok(Some((label, program_line))) => self.program.insert(label, program_line),
+                Ok(None) => {}
                 Err(_) => {
                     self.program.clear();
                     return Err(Error::new(format!("{line} => ligne {count}")));
@@ -298,6 +304,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.program.call(target);
                 Ok(Outcome::Ok)
             }
+            Instruction::Nothing => Ok(Outcome::Continue),
             Instruction::Retour => {
                 self.program.return_from_call()?;
                 Ok(Outcome::Ok)
@@ -1426,5 +1433,51 @@ mod tests {
             out.contains("20 affiche \"a: b\"\n30 var $x = 1\n40 si $x = \"vaen\" vaen 100\n"),
             "{out}"
         );
+    }
+
+    #[test]
+    fn comments_run_as_nothing() {
+        let (out, err) = run("10 # début\n20 affiche 1 # un\n30 # fin\nlance\n");
+        assert_eq!(err, "");
+        assert!(out.starts_with("ok\nok\nok\n1"), "{out:?}");
+    }
+
+    #[test]
+    fn comments_at_the_prompt() {
+        let (out, err) = run("# note\naffiche 2 # deux\n");
+        assert_eq!(err, "");
+        assert_eq!(out, "2\n");
+    }
+
+    #[test]
+    fn comments_are_kept() {
+        let mut files = crate::files::Memory::new();
+        files.insert("titre.lir", "# Titre\n10 affiche 1\n");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let input = "10 # début\n20 affiche 1 # un\n30 saisie: # fin\nsauve c.lir\ndebut\n\
+                     charge c.lir\nliste\ncharge titre.lir\nliste\nfin\n";
+        Interpreter::new(input.as_bytes(), &mut out, &mut err)
+            .with_files(files)
+            .run()
+            .unwrap();
+        let (out, err) = (
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        );
+        assert_eq!(err, "");
+        assert!(
+            out.contains(
+                "? 10 # début\n20 affiche 1 # un\n30 saisie: # fin\n? ok\n? 10 affiche 1\n"
+            ),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn comments_jump_target() {
+        let (out, err) =
+            run("10 vaen suite\n20 affiche \"non\"\n30 suite: # ici\n40 affiche \"oui\"\nlance\n");
+        assert_eq!(err, "");
+        assert!(out.contains("oui") && !out.contains("non"), "{out}");
     }
 }

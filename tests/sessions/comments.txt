@@ -1,0 +1,23 @@
+## Comments (LIR 2.5): # comments up to the end of the line, outside a string.
+# a comment typed alone does nothing
+10 # Compter jusqu'à 3
+20 var $i = 0 # le compteur
+30 boucle: var $i += 1
+40 si $i < 3 vaen boucle # encore un tour
+50 affiche "#" + $i # un # dans une chaîne reste du texte
+lance
+liste
+affiche 1 # après une commande aussi
+60 suite: # une ligne qui ne fait rien peut porter un nom
+vaen suite
+## the comment keeps what was typed, trailing blanks removed
+70 affiche 1    #   plusieurs   espaces   
+liste 70:70
+## only a comment after the label: a line; nothing at all: an error
+80
+80 #
+liste 80:80
+sauve commentaires.lir
+debut
+charge commentaires.lir
+liste

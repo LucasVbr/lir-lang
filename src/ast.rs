@@ -315,6 +315,8 @@ pub enum Instruction {
     Retour,
     /// Reads a line into a variable, or into a cell.
     Entre(Place),
+    /// A line with only a comment: does nothing.
+    Nothing,
 }
 
 impl fmt::Display for Instruction {
@@ -332,6 +334,7 @@ impl fmt::Display for Instruction {
             Instruction::Procedure(label) => write!(f, "procedure {label}"),
             Instruction::Retour => f.write_str("retour"),
             Instruction::Entre(id) => write!(f, "entre {id}"),
+            Instruction::Nothing => Ok(()),
         }
     }
 }

@@ -93,6 +93,8 @@ pub enum Token<'a> {
     Gt,
     Ge,
     Colon,
+    /// `#` and the rest of the line, outside a string.
+    Comment(&'a str),
     /// Anything else up to a blank: `2x`, `"abc`.
     Error(&'a str),
 }
@@ -148,7 +150,10 @@ enum Raw {
     Ge,
     #[token(":")]
     Colon,
-    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:!]+"#)]
+    /// It takes the rest of the line, on purpose.
+    #[regex(r"#[^\n]*", allow_greedy = true)]
+    Comment,
+    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:!#]+"#)]
     Word,
 }
 
@@ -181,6 +186,7 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
             Ok(Raw::Gt) => Token::Gt,
             Ok(Raw::Ge) => Token::Ge,
             Ok(Raw::Colon) => Token::Colon,
+            Ok(Raw::Comment) => Token::Comment(text),
             Ok(Raw::Word) => word(text),
         };
         tokens.push((token, lexer.span()));
@@ -359,6 +365,19 @@ mod tests {
         let tokens = lex(line);
         assert_eq!(&line[tokens[0].1.clone()], "charge");
         assert_eq!(tokens[1].1.start, 8);
+    }
+
+    #[test]
+    fn lexes_comments() {
+        use Token::*;
+        assert_eq!(
+            kinds("affiche 1 # un"),
+            [Ident("affiche"), Int("1"), Comment("# un")]
+        );
+        assert_eq!(
+            kinds(r##"affiche "#1" # deux"##),
+            [Ident("affiche"), Str("#1".into()), Comment("# deux")]
+        );
     }
 
     #[test]
