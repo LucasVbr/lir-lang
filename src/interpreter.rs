@@ -1,5 +1,6 @@
 //! The read-eval-print loop and the execution of instructions.
 
+use std::borrow::Cow;
 use std::io::{self, BufRead, Write};
 
 use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator};
@@ -10,7 +11,7 @@ use crate::input::LineReader;
 use crate::java;
 use crate::parser::{self, Parsed};
 use crate::program::{Label, Program};
-use crate::value::{bool_word, float_text, parse_decimal, Identifier, Value};
+use crate::value::{bool_word, float_text, parse_decimal, weight, Value, MAX_ARRAY_SIZE};
 
 const PROMPT: &str = "? ";
 const WELCOME: &str = "Interpréteur Langage IUT de Rodez, bienvenue !\n\
@@ -251,15 +252,23 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Continue)
             }
             Instruction::Var(target, expr) => {
+                let indices = self.eval_indices(target)?;
                 let value = self.eval(expr)?;
-                self.context.set(variable(target)?, value);
+                self.assign(target, &indices, value)?;
+                Ok(Outcome::Ok)
+            }
+            // Appending changes the array in place, without copying it.
+            Instruction::Update(target, BinOp::Concat, expr) => {
+                let indices = self.eval_indices(target)?;
+                let added = self.eval(expr)?;
+                self.append(target, &indices, added)?;
                 Ok(Outcome::Ok)
             }
             Instruction::Update(target, op, expr) => {
-                let target = variable(target)?;
-                let current = self.context.get(target)?;
+                let indices = self.eval_indices(target)?;
+                let current = self.place(target, &indices)?.clone();
                 let value = combine(*op, current, self.eval(expr)?)?;
-                self.context.set(target, value);
+                self.assign(target, &indices, value)?;
                 Ok(Outcome::Ok)
             }
             Instruction::Stop => {
@@ -267,7 +276,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Instruction::Entre(target) => {
-                self.read_into(variable(target)?)?;
+                self.read_into(target)?;
                 Ok(Outcome::Ok)
             }
             Instruction::Procedure(target) => {
@@ -299,10 +308,22 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         Ok(match expr {
             Expr::Literal(value) => value.clone(),
             Expr::Variable(id) => self.context.get(id)?,
-            Expr::Array(_) | Expr::Index { .. } => return Err(incompatible()),
+            Expr::Array(cells) => Value::array(
+                cells
+                    .iter()
+                    .map(|cell| self.eval(cell))
+                    .collect::<Result<_, _>>()?,
+            )?,
+            Expr::Index { .. } => self.eval_ref(expr)?.into_owned(),
             Expr::Neg(operand) => match self.eval(operand)? {
                 Value::Int(n) => Value::Int(n.wrapping_neg()),
                 Value::Float(x) => Value::Float(-x),
+                _ => return Err(incompatible()),
+            },
+            // `taille` counts without copying an array.
+            Expr::Convert(Conversion::Size, operand) => match &*self.eval_ref(operand)? {
+                Value::Array(cells) => Value::Int(size(cells.len())),
+                Value::Str(text) => Value::Int(size(java::len(text))),
                 _ => return Err(incompatible()),
             },
             Expr::Convert(conversion, operand) => convert(*conversion, self.eval(operand)?)?,
@@ -323,6 +344,81 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         })
     }
 
+    /// The value of an expression, borrowed when it is a variable or one of
+    /// its cells, so that reading a cell does not copy the whole array.
+    fn eval_ref(&self, expr: &Expr) -> Result<Cow<'_, Value>, Error> {
+        match expr {
+            Expr::Variable(id) => Ok(Cow::Borrowed(self.context.lookup(id)?)),
+            Expr::Index { array, index } => {
+                let index = self.eval(index)?;
+                Ok(match self.eval_ref(array)? {
+                    Cow::Borrowed(array) => Cow::Borrowed(cell(array, &index)?),
+                    Cow::Owned(array) => Cow::Owned(cell(&array, &index)?.clone()),
+                })
+            }
+            _ => Ok(Cow::Owned(self.eval(expr)?)),
+        }
+    }
+
+    /// The values of the indices of a place, from left to right.
+    fn eval_indices(&self, place: &Place) -> Result<Vec<Value>, Error> {
+        place.indices.iter().map(|index| self.eval(index)).collect()
+    }
+
+    /// What a place holds now. Its variable must be defined, and each of its
+    /// cells must exist.
+    fn place(&self, place: &Place, indices: &[Value]) -> Result<&Value, Error> {
+        walk(self.context.lookup(&place.name)?, indices)
+    }
+
+    /// Writes a value into a place. A cell must exist already, and on any
+    /// error the variable keeps its value.
+    fn assign(&mut self, place: &Place, indices: &[Value], value: Value) -> Result<(), Error> {
+        if indices.is_empty() {
+            self.context.set(&place.name, value);
+            return Ok(());
+        }
+        let root = self.context.lookup_mut(&place.name)?;
+        // The limit counts every nested value: check it before writing,
+        // only when the cell grows.
+        let old = inner_weight(walk(root, indices)?);
+        let new = inner_weight(&value);
+        if new > old {
+            let Value::Array(cells) = &*root else {
+                return Err(incompatible());
+            };
+            if weight(cells) - old + new > MAX_ARRAY_SIZE {
+                return Err(Error::new("taille maximale d'un tableau dépassée"));
+            }
+        }
+        let target = indices
+            .iter()
+            .try_fold(root, |value, index| cell_mut(value, index))?;
+        *target = value;
+        Ok(())
+    }
+
+    /// `var <place> @= <array>`: the cells of `added` go at the end of the
+    /// array in the place. On any error the variable keeps its value.
+    fn append(&mut self, place: &Place, indices: &[Value], added: Value) -> Result<(), Error> {
+        let (Value::Array(current), Value::Array(added)) = (self.place(place, indices)?, added)
+        else {
+            return Err(incompatible());
+        };
+        let total = match self.context.lookup(&place.name)? {
+            Value::Array(root) if !indices.is_empty() => weight(root),
+            _ => weight(current),
+        };
+        if total + weight(&added) > MAX_ARRAY_SIZE {
+            return Err(Error::new("taille maximale d'un tableau dépassée"));
+        }
+        let root = self.context.lookup_mut(&place.name)?;
+        if let Value::Array(cells) = indices.iter().try_fold(root, |v, i| cell_mut(v, i))? {
+            cells.extend(added);
+        }
+        Ok(())
+    }
+
     fn eval_bool(&self, expr: &Expr) -> Result<bool, Error> {
         match self.eval(expr)? {
             Value::Bool(b) => Ok(b),
@@ -334,7 +430,12 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
     /// blanks around it aside, else a decimal when it is one, otherwise the
     /// line as typed. At the end of the input, where the original
     /// crashes, this reads an empty line.
-    fn read_into(&mut self, id: &Identifier) -> Result<(), Error> {
+    fn read_into(&mut self, target: &Place) -> Result<(), Error> {
+        // A wrong place is reported before anything is read.
+        let indices = self.eval_indices(target)?;
+        if !indices.is_empty() {
+            self.place(target, &indices)?;
+        }
         let io_error = |e: io::Error| Error::new(e.to_string());
         self.out.flush().map_err(io_error)?;
         let line = self
@@ -348,8 +449,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             (None, Some(x)) => Value::Float(x),
             (None, None) => Value::string(line)?,
         };
-        self.context.set(id, value);
-        Ok(())
+        self.assign(target, &indices, value)
     }
 
     fn print(&mut self, text: &str) -> Result<(), Error> {
@@ -403,6 +503,10 @@ fn apply(operator: BinOp, left: i32, right: i32) -> Result<i32, Error> {
 /// A binary operation on two values.
 fn combine(op: BinOp, left: Value, right: Value) -> Result<Value, Error> {
     match (op, left, right) {
+        (BinOp::Concat, Value::Array(mut a), Value::Array(b)) => {
+            a.extend(b);
+            Value::array(a)
+        }
         (op, Value::Int(a), Value::Int(b)) => Ok(Value::Int(apply(op, a, b)?)),
         // A concatenation: the other side becomes its text.
         (BinOp::Add, a, b) if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) => {
@@ -449,7 +553,21 @@ fn apply_decimal(operator: BinOp, left: f64, right: f64) -> Result<f64, Error> {
 /// A comparison: integers as numbers, strings in Unicode order, and
 /// booleans for equality only.
 fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
+    if op == RelOperator::In {
+        return match (left, right) {
+            (value, Value::Array(cells)) => Ok(cells.iter().any(|cell| equal(&value, cell))),
+            (Value::Str(part), Value::Str(text)) => Ok(text.contains(&part)),
+            _ => Err(incompatible()),
+        };
+    }
     let ordering = match (left, right) {
+        (a @ Value::Array(_), b @ Value::Array(_)) => {
+            return match op {
+                RelOperator::Eq => Ok(equal(&a, &b)),
+                RelOperator::Ne => Ok(!equal(&a, &b)),
+                _ => Err(incompatible()),
+            }
+        }
         (Value::Int(a), Value::Int(b)) => a.cmp(&b),
         (a @ (Value::Int(_) | Value::Float(_)), b @ (Value::Int(_) | Value::Float(_))) => {
             let (a, b) = (number(&a).expect("a number"), number(&b).expect("a number"));
@@ -468,15 +586,73 @@ fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
         RelOperator::Ge => ordering.is_ge(),
         RelOperator::Eq => ordering.is_eq(),
         RelOperator::Ne => ordering.is_ne(),
+        RelOperator::In => unreachable!("handled above"),
     })
 }
 
-/// The variable of a place without indices. Cells come with arrays.
-fn variable(place: &Place) -> Result<&Identifier, Error> {
-    if place.indices.is_empty() {
-        Ok(&place.name)
-    } else {
-        Err(incompatible())
+/// A size, at most 10,000, as an integer.
+fn size(n: usize) -> i32 {
+    i32::try_from(n).expect("sizes are bounded")
+}
+
+/// The weight a cell adds beyond itself: the values of a nested array.
+fn inner_weight(value: &Value) -> usize {
+    match value {
+        Value::Array(cells) => weight(cells),
+        _ => 0,
+    }
+}
+
+/// The position of a cell: an integer, from 0 to the size excluded.
+fn position(cells: &[Value], index: &Value) -> Result<usize, Error> {
+    let Value::Int(i) = index else {
+        return Err(Error::new("un indice doit être un entier"));
+    };
+    usize::try_from(*i)
+        .ok()
+        .filter(|&i| i < cells.len())
+        .ok_or_else(|| {
+            Error::new(format!(
+                "indice {i} hors du tableau (taille {})",
+                cells.len()
+            ))
+        })
+}
+
+/// The cell that indices reach from a value.
+fn walk<'v>(root: &'v Value, indices: &[Value]) -> Result<&'v Value, Error> {
+    indices
+        .iter()
+        .try_fold(root, |value, index| cell(value, index))
+}
+
+/// A cell of an array.
+fn cell<'v>(array: &'v Value, index: &Value) -> Result<&'v Value, Error> {
+    let Value::Array(cells) = array else {
+        return Err(incompatible());
+    };
+    Ok(&cells[position(cells, index)?])
+}
+
+fn cell_mut<'v>(array: &'v mut Value, index: &Value) -> Result<&'v mut Value, Error> {
+    let Value::Array(cells) = array else {
+        return Err(incompatible());
+    };
+    let i = position(cells, index)?;
+    Ok(&mut cells[i])
+}
+
+/// Equality between any two values: integers and decimals as numbers,
+/// arrays cell by cell; values of different types are not equal.
+fn equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| equal(a, b))
+        }
+        (a, b) => match (number(a), number(b)) {
+            (Some(x), Some(y)) => x == y,
+            _ => a == b,
+        },
     }
 }
 
@@ -491,6 +667,11 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
         (Conversion::TypeOf, Value::Str(_)) => Value::Str("chaine".into()),
         (Conversion::TypeOf, Value::Bool(_)) => Value::Str("booleen".into()),
         (Conversion::TypeOf, Value::Float(_)) => Value::Str("reel".into()),
+        (Conversion::TypeOf, Value::Array(_)) => Value::Str("tableau".into()),
+        (Conversion::Size, Value::Array(cells)) => Value::Int(size(cells.len())),
+        (Conversion::Size, Value::Str(text)) => Value::Int(size(java::len(&text))),
+        (Conversion::Size, _) => return Err(incompatible()),
+        (Conversion::Str, array @ Value::Array(_)) => Value::string(array.literal())?,
         (Conversion::Int | Conversion::Real, Value::Bool(_)) => return Err(incompatible()),
         (Conversion::Int, Value::Float(x)) => {
             let whole = x.trunc();
@@ -867,6 +1048,172 @@ mod tests {
             String::from_utf8(err).unwrap(),
             format!("nok : {line} => ligne 2\n")
         );
+    }
+
+    const TYPE: &str = "nok : opérande invalide ou type incompatible\n";
+
+    #[test]
+    fn arrays_read() {
+        let (out, err) = run(
+            "var $t = [12, 15.5, 9]\naffiche $t[0]\naffiche $t[2]\naffiche $t\n\
+                              affiche taille $t\naffiche typede $t\n",
+        );
+        assert_eq!(out, "ok\n12\n9\n[12, 15.5, 9]\n3\ntableau\n");
+        assert_eq!(err, "");
+    }
+
+    #[test]
+    fn arrays_index_errors() {
+        let (out, err) = run("var $t = [12, 15.5, 9]\naffiche $t[3]\naffiche $t[-1]\n\
+                              affiche $t[1.0]\naffiche $t[\"0\"]\nvar $n = 5\naffiche $n[0]\n\
+                              affiche \"abc\"[0]\n");
+        assert_eq!(out, "ok\nok\n");
+        assert_eq!(
+            err,
+            format!(
+                "nok : indice 3 hors du tableau (taille 3)\n\
+                 nok : indice -1 hors du tableau (taille 3)\n\
+                 nok : un indice doit être un entier\n\
+                 nok : un indice doit être un entier\n{TYPE}{TYPE}"
+            )
+        );
+    }
+
+    #[test]
+    fn arrays_change() {
+        let (out, err) = run("var $t = [1, 2]\nvar $t[1] = \"b\"\nvar $t[0] += 10\n\
+                              var $t @= [vrai]\naffiche $t\n");
+        assert_eq!(out, "ok\nok\nok\nok\n[11, \"b\", vrai]\n");
+        assert_eq!(err, "");
+        let (out, _) = run("var $g = [[1, 2], [3]]\nvar $g[0][1] = 0\naffiche $g[0]\n");
+        assert_eq!(out, "ok\nok\n[1, 0]\n");
+    }
+
+    #[test]
+    fn arrays_copy() {
+        let (out, _) = run("var $a = [1]\nvar $b = $a\nvar $b[0] = 2\naffiche $a\n");
+        assert_eq!(out, "ok\nok\nok\n[1]\n");
+        let (out, _) = run("var $t = [1]\nvar $t[0] = $t\naffiche $t\n");
+        assert_eq!(out, "ok\nok\n[[1]]\n");
+    }
+
+    #[test]
+    fn arrays_failed_change_keeps_value() {
+        let (out, err) = run("var $t = [1]\nvar $t[5] = 2\naffiche $t\n");
+        assert_eq!(out, "ok\n[1]\n");
+        assert_eq!(err, "nok : indice 5 hors du tableau (taille 1)\n");
+        let full = vec!["0"; 10_000].join(", ");
+        let (out, err) = run(&format!(
+            "var $t = [{full}]\nvar $t @= [1]\naffiche taille $t\n"
+        ));
+        assert_eq!(out, "ok\n10000\n");
+        assert_eq!(err, "nok : taille maximale d'un tableau dépassée\n");
+        let (out, err) = run(&format!(
+            "var $t = [{full}]\nvar $u = [0]\nvar $u[0] = $t\naffiche taille $u\n"
+        ));
+        assert_eq!(out, "ok\nok\n1\n");
+        assert_eq!(err, "nok : taille maximale d'un tableau dépassée\n");
+    }
+
+    #[test]
+    fn arrays_compare() {
+        let (out, err) = run(
+            "affiche [1, [2]] = [1, [2.0]]\naffiche [1, \"a\"] = [1, 2]\n\
+                              affiche [1] <> [1, 1]\naffiche [1] < [2]\naffiche [1] = 1\n",
+        );
+        assert_eq!(out, "vrai\nfaux\nvrai\n");
+        assert_eq!(err, format!("{TYPE}{TYPE}"));
+    }
+
+    #[test]
+    fn arrays_with_strings() {
+        let (out, err) = run("affiche \"t = \" + [1, \"a\"]\naffiche chaine [2.0]\n\
+                              affiche taille \"été\"\n");
+        assert_eq!(out, "t = [1, \"a\"]\n[2.0]\n3\n");
+        assert_eq!(err, "");
+    }
+
+    #[test]
+    fn arrays_type_errors() {
+        let (out, err) = run("affiche [1] + [2]\naffiche [1] @ 1\naffiche 1 @ 2\n\
+                              affiche \"a\" @ [\"b\"]\naffiche [1] + 1\naffiche [1] * 2\n\
+                              affiche -[1]\naffiche entier [1]\naffiche taille 5\n\
+                              si [vrai] vaen 10\n");
+        assert_eq!(out, "");
+        assert_eq!(
+            err,
+            format!(
+                "{}nok : la condition doit être un booléen\n",
+                TYPE.repeat(9)
+            )
+        );
+    }
+
+    #[test]
+    fn arrays_doubling_stops() {
+        let (_, err) = run("10 var $t = [0]\n20 var $t @= $t\n30 vaen 20\nlance\n");
+        assert!(
+            err.starts_with("nok : taille maximale d'un tableau dépassée"),
+            "{err}"
+        );
+        let (out, err) = run(&format!(
+            "var $t = [1]\n{}",
+            "var $t = [$t, $t]\n".repeat(14)
+        ));
+        assert_eq!(out, "ok\n".repeat(12));
+        assert_eq!(
+            err,
+            "nok : taille maximale d'un tableau dépassée\n".repeat(3)
+        );
+    }
+
+    #[test]
+    fn entre_into_a_cell() {
+        let (out, err) = run("var $t = [0, 0]\nentre $t[1]\n12.5\naffiche $t\n");
+        assert_eq!(out, "ok\nok\n[0, 12.5]\n");
+        assert_eq!(err, "");
+        let (out, err) = run("var $t = [0, 0]\nentre $t[2]\naffiche \"suite\"\n");
+        assert_eq!(out, "ok\nsuite\n");
+        assert_eq!(err, "nok : indice 2 hors du tableau (taille 2)\n");
+    }
+
+    #[test]
+    fn arrays_round_trip() {
+        let files = crate::files::Memory::new();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let input = "10 var $t = [\"a, b]\", [1.0], vrai]\nsauve t.lir\ndebut\n\
+                     charge t.lir\nliste\nfin\n";
+        Interpreter::new(input.as_bytes(), &mut out, &mut err)
+            .with_files(files)
+            .run()
+            .unwrap();
+        let out = String::from_utf8(out).unwrap();
+        assert!(
+            out.contains("? 10 var $t = [\"a, b]\", [1.0], vrai]\n"),
+            "{out}"
+        );
+        assert_eq!(String::from_utf8(err).unwrap(), "");
+    }
+
+    #[test]
+    fn dans_finds_a_value() {
+        let (out, err) = run("var $t = [1, 2.5, \"a\", [3]]\naffiche 2.5 dans $t\n\
+                              affiche 2 dans $t\naffiche [3] dans $t\naffiche 1.0 dans $t\n\
+                              affiche \"ou\" dans \"bonjour\"\naffiche \"x\" dans \"bonjour\"\n\
+                              affiche \"\" dans \"abc\"\naffiche 1 dans 5\naffiche 1 dans \"abc\"\n");
+        assert_eq!(out, "ok\nvrai\nfaux\nvrai\nvrai\nvrai\nfaux\nvrai\n");
+        assert_eq!(err, format!("{TYPE}{TYPE}"));
+    }
+
+    #[test]
+    fn summing_10000_cells() {
+        let (out, err) = run(
+            "10 var $t = []\n20 var $t @= [1]\n30 si taille $t < 10000 vaen 20\n\
+                              40 var $s = 0\n50 var $i = 0\n60 var $s += $t[$i]\n\
+                              70 var $i += 1\n80 si $i < 10000 vaen 60\n90 affiche $s\nlance\n",
+        );
+        assert!(out.ends_with("10000\n"), "{out}");
+        assert_eq!(err, "");
     }
 
     #[test]

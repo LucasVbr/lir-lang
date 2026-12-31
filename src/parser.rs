@@ -478,7 +478,8 @@ fn logic(op: LogicOp, left: Expr, right: Expr) -> Expr {
 
 /// The words an expression keeps for itself: they are never variables.
 fn is_reserved(word: &str) -> bool {
-    matches!(word, "vrai" | "faux" | "et" | "ou" | "non") || Conversion::from_word(word).is_some()
+    matches!(word, "vrai" | "faux" | "et" | "ou" | "non" | "dans")
+        || Conversion::from_word(word).is_some()
 }
 
 fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra<'t, 's>> + Clone {
@@ -489,6 +490,7 @@ fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra
         Token::Ge => RelOperator::Ge,
         Token::Eq => RelOperator::Eq,
         Token::Ne => RelOperator::Ne,
+        Token::Ident("dans") => RelOperator::In,
     }
 }
 
@@ -682,7 +684,13 @@ fn is_operator(token: &Token) -> bool {
 fn is_relation(token: &Token) -> bool {
     matches!(
         token,
-        Token::Lt | Token::Le | Token::Gt | Token::Ge | Token::Eq | Token::Ne
+        Token::Lt
+            | Token::Le
+            | Token::Gt
+            | Token::Ge
+            | Token::Eq
+            | Token::Ne
+            | Token::Ident("dans")
     )
 }
 
@@ -1070,6 +1078,19 @@ mod tests {
         ));
         same("affiche ($a @ $b)[0]");
         same("var $t @= [$n]");
+        same("affiche non (3 dans $t)");
+        same("si $x dans [1, 2] vaen 10");
+        assert!(matches!(
+            tree("affiche 3 dans $t"),
+            Expr::Compare {
+                op: RelOperator::In,
+                ..
+            }
+        ));
+        assert_eq!(
+            error("affiche 1 dans $t = vrai"),
+            "comparaisons enchaînées dans « 1 dans $t = vrai » : reliez-les avec et"
+        );
         assert!(matches!(
             parse_line("var $t @= [$n]"),
             Ok(Parsed::Command(Command::Instruction(Instruction::Update(place, BinOp::Concat, _))))

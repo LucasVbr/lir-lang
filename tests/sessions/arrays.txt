@@ -1,0 +1,53 @@
+## Arrays: literals, cells from 0, @ and @= to put arrays end to end, taille,
+## dans, copies, comparisons, and their errors.
+var $notes = [12, 15.5, 9]
+affiche $notes
+affiche $notes[0] + $notes[2]
+affiche taille $notes
+affiche typede $notes
+var $notes @= [17]
+var $notes[1] = 14
+affiche $notes
+affiche "notes : " + $notes
+affiche 14 dans $notes
+affiche non (3 dans $notes)
+affiche "jour" dans "bonjour"
+## The average and the best mark, with a loop.
+10 var $somme = 0.0
+20 var $max = $notes[0]
+30 var $i = 0
+40 var $somme += $notes[$i]
+50 si $notes[$i] <= $max vaen 70
+60 var $max = $notes[$i]
+70 var $i += 1
+80 si $i < taille $notes vaen 40
+90 affiche "moyenne : " + $somme / taille $notes + ", meilleure : " + $max
+lance
+liste
+## A grid, and a copy that does not share its cells.
+var $grille = [[1, 2], [3, 4]]
+var $copie = $grille
+var $copie[1][0] = 0
+affiche $grille
+affiche $copie
+affiche $grille[1][1]
+affiche [1, [2]] = [1, [2.0]]
+affiche [1, "a"] <> [1, 2]
+affiche [] @ [vrai, "x"]
+affiche chaine [2.0, "a\"b"]
+defs
+## Errors.
+affiche $notes[4]
+affiche $notes[-1]
+affiche $notes[1.5]
+affiche $somme[0]
+affiche [1] + [2]
+affiche [1] @ 2
+affiche [1] < [2]
+affiche taille 5
+var $notes[9] = 1
+affiche 1, 2
+affiche 3,5
+affiche [1, 2
+affiche [1, ]
+affiche 1 dans $notes = vrai
