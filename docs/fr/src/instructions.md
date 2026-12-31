@@ -9,10 +9,12 @@ les tape sans étiquette.
 var <variable> = <expression>
 var <variable> += <expression>
 var <variable>[<indice>] = <expression>
+var <variable>.<champ> = <expression>
 ```
 
-Affecte la valeur de l’expression à la variable, quel que soit son type, ou
-à une case du tableau qu’elle contient.
+Affecte la valeur de l’expression à la variable, quel que soit son type, à
+une case du tableau qu’elle contient, ou à un champ de son objet. Un champ
+que l’objet n’a pas est ajouté à la fin ; voir [Objets](values.md#objets).
 
 ```
 var $x = 5
@@ -57,10 +59,12 @@ Un `=` dans l’expression compare : `affiche $x = 3` affiche `vrai` ou
 ```
 entre <variable>
 entre <variable>[<indice>]
+entre <variable>.<champ>
 ```
 
-Lit une ligne saisie par l’utilisateur dans la variable, ou dans une case
-de son tableau ; la case doit exister.
+Lit une ligne saisie par l’utilisateur dans la variable, dans une case de
+son tableau, ou dans un champ de son objet. La case doit exister ; le champ
+est ajouté quand l’objet ne l’a pas.
 
 - Quand la ligne, sans les espaces autour, est un entier dans les bornes, la
   variable reçoit cet entier.

@@ -8,10 +8,12 @@ Instructions run inside a program, or at once when typed without a label.
 var <variable> = <expression>
 var <variable> += <expression>
 var <variable>[<index>] = <expression>
+var <variable>.<field> = <expression>
 ```
 
-Assigns the value of the expression to the variable, whatever its type, or
-to a cell of the array it holds.
+Assigns the value of the expression to the variable, whatever its type, to a
+cell of the array it holds, or to a field of its object. A field the object
+does not have is added at the end; see [Objects](values.md#objects).
 
 ```
 var $x = 5
@@ -55,10 +57,12 @@ An `=` in the expression compares: `affiche $x = 3` prints `vrai` or
 ```
 entre <variable>
 entre <variable>[<index>]
+entre <variable>.<field>
 ```
 
-Reads a line typed by the user into the variable, or into a cell of its
-array; the cell must exist.
+Reads a line typed by the user into the variable, into a cell of its array,
+or into a field of its object. The cell must exist; the field is added when
+the object does not have it.
 
 - When the line, spaces around it removed, is an integer within range, the
   variable gets that integer.

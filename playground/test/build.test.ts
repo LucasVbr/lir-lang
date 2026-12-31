@@ -13,7 +13,7 @@ build(site);
 const read = (path: string) => readFileSync(join(site, path), 'utf8');
 
 test('every demo is a LIR program, with a label in each language', () => {
-  assert.equal(allDemos.length, 12);
+  assert.equal(allDemos.length, 13);
   for (const {id, label, code} of allDemos) {
     assert.ok(label.en && label.fr, id);
     for (const line of code.split('\n').filter((l) => l.trim())) assert.match(line, /^\d+ \S/, `${id}: ${line}`);

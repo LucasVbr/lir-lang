@@ -25,7 +25,11 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `guillemet fermant attendu dans « <e> » …` | une chaîne jamais fermée |
 | `parenthèse fermante attendue dans « <e> »` | une `(` jamais fermée |
 | `crochet fermant attendu dans « <e> »` | un `[` jamais fermé |
-| `virgule hors d'un tableau dans « <e> »` | une virgule qui ne sépare pas les cases d’un tableau |
+| `accolade fermante attendue dans « <e> »` | une `{` jamais fermée |
+| `virgule hors d'un tableau dans « <e> »` | une virgule qui ne sépare pas les cases d’un tableau ni les champs d’un objet |
+| `champ attendu : nom: valeur, dans « <e> »` | un champ d’une constante objet écrit sans son nom ou sans ses deux-points |
+| `nom de champ attendu après « . » dans « <e> »` | un point qui n’est pas suivi d’un nom de champ, comme dans `$e.` ou `$e.2` |
+| `champ <n> écrit deux fois` | une constante objet qui nomme deux fois un champ |
 | `opérande attendu après « <op> » dans « <e> »` | un opérateur sans rien après lui |
 | `« <t> » inattendu dans « <e> »` | quelque chose de mal placé, comme deux opérandes à la suite |
 | `une expression ne peut être vide` | `var $x =` sans rien après le `=` |
@@ -42,8 +46,11 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `division par 0` | `/` ou `%` par zéro, entier ou réel |
 | `indice <i> hors du tableau (taille <n>)` | une case qui n’existe pas : la première est la case `0`, la dernière `taille` moins un |
 | `un indice doit être un entier` | un indice réel, chaîne, booléen ou tableau |
-| `taille maximale d'un tableau dépassée` | un tableau de plus de 10 000 valeurs, tableaux imbriqués compris |
-| `tableau trop imbriqué` | des tableaux imbriqués sur plus de 100 niveaux |
+| `le champ <n> n'existe pas` | la lecture d’un champ que l’objet n’a pas |
+| `seul un objet a des champs` | un champ d’autre chose qu’un objet, comme `$t.nom` sur un tableau |
+| `le nom d'un champ est une chaîne` | un champ atteint par autre chose qu’une chaîne, comme `$e[0]` |
+| `taille maximale d'un tableau ou d'un objet dépassée` | un tableau ou un objet de plus de 10 000 valeurs, valeurs imbriquées comprises |
+| `tableau ou objet trop imbriqué` | des tableaux et des objets imbriqués sur plus de 100 niveaux |
 
 ## Instructions
 
