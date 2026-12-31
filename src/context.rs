@@ -46,7 +46,7 @@ impl Context {
 fn shown(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
-        Value::Bool(_) | Value::Float(_) => value.literal(),
+        Value::Bool(_) | Value::Float(_) | Value::Array(_) => value.literal(),
         Value::Str(s) => format!("\"{}\"", s.replace('\n', "\\n")),
     }
 }
@@ -60,6 +60,14 @@ mod tests {
         let mut context = Context::default();
         context.set(&Identifier::new("$x").unwrap(), Value::Float(2.5));
         assert_eq!(context.listing(), "$x = 2.5\n");
+    }
+
+    #[test]
+    fn listing_shows_arrays() {
+        let mut context = Context::default();
+        let t = Value::Array(vec![Value::Int(1), Value::Str("a".into())]);
+        context.set(&Identifier::new("$t").unwrap(), t);
+        assert_eq!(context.listing(), "$t = [1, \"a\"]\n");
     }
 
     #[test]

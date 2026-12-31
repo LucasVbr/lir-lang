@@ -510,6 +510,7 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
             })?)
         }
         (Conversion::Str, Value::Int(n)) => Value::Str(n.to_string()),
+        (_, Value::Array(_)) => return Err(incompatible()),
         (_, value) => value,
     })
 }
