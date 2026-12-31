@@ -16,7 +16,9 @@ use chumsky::error::RichReason;
 use chumsky::pratt::{infix, left, none};
 use chumsky::prelude::*;
 
-use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator};
+use crate::ast::{
+    Access, BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator,
+};
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
@@ -248,35 +250,60 @@ fn parse_place(line: &str, arguments: &[Spanned]) -> Option<(Result<Place, Error
     let [(Token::Ident(name) | Token::StrIdent(name), _), ..] = arguments else {
         return None;
     };
-    let mut groups = Vec::new();
+    // Each step: the tokens of an index, or the name of a field.
+    let mut steps: Vec<Result<&[Spanned], Option<&str>>> = Vec::new();
     let mut used = 1;
-    while let Some((Token::LBracket, _)) = arguments.get(used) {
-        let mut depth = 0usize;
-        let close = arguments[used..].iter().position(|(token, _)| {
-            match token {
-                Token::LBracket => depth += 1,
-                Token::RBracket => depth -= 1,
-                _ => {}
+    loop {
+        match arguments.get(used) {
+            Some((Token::LBracket, _)) => {
+                let mut depth = 0usize;
+                let close = arguments[used..].iter().position(|(token, _)| {
+                    match token {
+                        Token::LBracket => depth += 1,
+                        Token::RBracket => depth -= 1,
+                        _ => {}
+                    }
+                    depth == 0
+                })? + used;
+                steps.push(Ok(&arguments[used + 1..close]));
+                used = close + 1;
             }
-            depth == 0
-        })? + used;
-        groups.push(&arguments[used + 1..close]);
-        used = close + 1;
-    }
-    let place = Identifier::new(name).and_then(|name| {
-        let indices = groups
-            .into_iter()
-            .map(|group| {
-                if group.is_empty() {
-                    Err(Error::new(EMPTY_EXPRESSION))
-                } else {
-                    expression(line, group)
+            Some((Token::Dot, _)) => match arguments.get(used + 1) {
+                Some((Token::Ident(field), _)) => {
+                    steps.push(Err(Some(field)));
+                    used += 2;
                 }
+                // `$e.2`: the word after the dot is not a name.
+                Some((Token::Int(_) | Token::Float(_) | Token::Error(_), _)) => {
+                    steps.push(Err(None));
+                    used += 2;
+                }
+                _ => {
+                    steps.push(Err(None));
+                    used += 1;
+                }
+            },
+            _ => break,
+        }
+    }
+    let text = raw(line, &arguments[..used]);
+    let place = Identifier::new(name).and_then(|name| {
+        let indices = steps
+            .into_iter()
+            .map(|step| match step {
+                Ok([]) => Err(Error::new(EMPTY_EXPRESSION)),
+                Ok(group) => expression(line, group).map(Access::Index),
+                Err(Some(field)) => Ok(Access::Field(field.to_owned())),
+                Err(None) => Err(missing_field_name(text)),
             })
             .collect::<Result<_, _>>()?;
         Ok(Place { name, indices })
     });
     Some((place, used))
+}
+
+fn missing_field_name(text: &str) -> Error {
+    Error::new(format!("nom de champ attendu après « . » dans « {text} »"))
 }
 
 /// The operator of a compound assignment, before its `=`.
@@ -436,9 +463,33 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
             .collect::<Vec<_>>()
             .delimited_by(just(Token::LBracket), just(Token::RBracket))
             .map(Expr::Array);
-        // Indexing is postfix, folded onto the atom: it binds tighter than
-        // every prefix operator, so `-$t[0]` is `-($t[0])`.
-        let index = expr.delimited_by(just(Token::LBracket), just(Token::RBracket));
+        // The precheck has made sure of each entry's form.
+        let entry = select! {
+            Token::Ident(name) => name.to_owned(),
+            Token::Str(name) => name,
+        }
+        .then_ignore(just(Token::Colon))
+        .then(expr.clone());
+        let object = entry
+            .separated_by(just(Token::Comma))
+            .collect::<Vec<_>>()
+            .delimited_by(just(Token::LBrace), just(Token::RBrace))
+            .try_map(|fields: Vec<(String, Expr)>, span| {
+                for (i, (name, _)) in fields.iter().enumerate() {
+                    if fields[..i].iter().any(|(other, _)| other == name) {
+                        return Err(Rich::custom(span, format!("champ {name} écrit deux fois")));
+                    }
+                }
+                Ok(Expr::Object(fields))
+            });
+        // Indexing and fields are postfix, folded onto the atom: they bind
+        // tighter than every prefix operator, so `-$t[0]` is `-($t[0])`.
+        let index = expr
+            .delimited_by(just(Token::LBracket), just(Token::RBracket))
+            .map(Access::Index);
+        let field = just(Token::Dot)
+            .ignore_then(select! { Token::Ident(name) => name.to_owned() })
+            .map(Access::Field);
         let atom = choice((
             integer,
             decimal,
@@ -447,11 +498,21 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
             variable,
             parenthesised,
             array,
+            object,
         ))
-        .foldl(index.repeated(), |array, index| Expr::Index {
-            array: Box::new(array),
-            index: Box::new(index),
-        });
+        .foldl(
+            choice((index, field)).repeated(),
+            |base, access| match access {
+                Access::Index(index) => Expr::Index {
+                    array: Box::new(base),
+                    index: Box::new(index),
+                },
+                Access::Field(name) => Expr::Field {
+                    object: Box::new(base),
+                    name,
+                },
+            },
+        );
         let unary = recursive(|unary| {
             choice((
                 atom,
@@ -577,19 +638,23 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
                     comma_hint(word)
                 )));
             }
-            Token::LParen | Token::LBracket => {
+            Token::LParen | Token::LBracket | Token::LBrace => {
                 openers.push(token);
                 comparisons.push(0);
             }
-            Token::RParen | Token::RBracket => {
+            Token::RParen | Token::RBracket | Token::RBrace => {
                 openers.pop();
                 if comparisons.len() > 1 {
                     comparisons.pop();
                 }
             }
-            // A comma separates the cells of an array, and nothing else.
-            Token::Comma if openers.last() != Some(&&Token::LBracket) => {
+            // A comma separates the cells of an array or the fields of an
+            // object, and nothing else.
+            Token::Comma if !matches!(openers.last(), Some(Token::LBracket | Token::LBrace)) => {
                 return Err(comma_outside(line, text, tokens, i, span));
+            }
+            Token::Dot if !matches!(tokens.get(i + 1), Some((Token::Ident(_), _))) => {
+                return Err(missing_field_name(text));
             }
             Token::Comma | Token::Ident("et" | "ou") => {
                 *comparisons.last_mut().expect("never empty") = 0
@@ -606,6 +671,21 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
                 }
             }
             _ => {}
+        }
+        // After `{`, or a comma between fields: `name: value`, or the `}`
+        // of an empty object.
+        if matches!(token, Token::LBrace | Token::Comma) && openers.last() == Some(&&Token::LBrace)
+        {
+            let entry = match (tokens.get(i + 1), tokens.get(i + 2)) {
+                (Some((Token::Ident(_) | Token::Str(_), _)), Some((Token::Colon, _))) => true,
+                (Some((Token::RBrace, _)), _) => *token == Token::LBrace,
+                _ => false,
+            };
+            if !entry {
+                return Err(Error::new(format!(
+                    "champ attendu : nom: valeur, dans « {text} »"
+                )));
+            }
         }
         previous = Some(token);
         signs = if is_prefix(token) { signs + 1 } else { 0 };
@@ -681,6 +761,9 @@ fn syntax_error(line: &str, tokens: &[Spanned], errors: &[Rich<Token>]) -> Error
     let (expects_paren, expects_bracket) = (expects(Token::RParen), expects(Token::RBracket));
     match error.found() {
         None if expects_bracket => Error::new(format!("crochet fermant attendu dans « {text} »")),
+        None if expects(Token::RBrace) => {
+            Error::new(format!("accolade fermante attendue dans « {text} »"))
+        }
         None if expects_paren => {
             Error::new(format!("parenthèse fermante attendue dans « {text} »"))
         }
@@ -722,6 +805,8 @@ fn is_operator(token: &Token) -> bool {
                 | Token::At
                 | Token::LParen
                 | Token::LBracket
+                | Token::LBrace
+                | Token::Colon
                 | Token::Comma
                 | Token::Ident("et" | "ou")
         )
@@ -1020,12 +1105,64 @@ mod tests {
             error("affiche 3.5x"),
             "« 3.5x » n'est pas un opérande valide dans « 3.5x »"
         );
-        assert!(error("affiche $x.5").contains("n'est pas un opérande valide"));
+        assert_eq!(
+            error("affiche $x.5"),
+            "nom de champ attendu après « . » dans « $x.5 »"
+        );
         assert_eq!(error("1.5 affiche 1"), "valeur invalide pour une étiquette");
         let huge = format!("{}.0", "9".repeat(400));
         assert_eq!(
             error(&format!("affiche {huge}")),
             format!("« {huge} » dépasse les limites d'un réel")
+        );
+    }
+
+    #[test]
+    fn objects() {
+        same("var $e = {nom: \"Ada\", age: 17}");
+        same("affiche $e.nom");
+        same("affiche $e[\"nom\"]");
+        same("affiche $c[0].notes[1]");
+        same("var $e.age += 1");
+        same("var $e[\"age\"] = 2");
+        same("var $c[0].notes[1] = 2");
+        same("entre $e.nom");
+        same("affiche champs $e");
+        same("affiche taille {}");
+        same("var $e = {\"nom de famille\": 1}");
+        same("affiche (1 + 2).x");
+        same("affiche {a: {b: [1, {c: 2}]}}");
+        same("affiche -$e.x");
+        same("20 boucle: affiche 1");
+        assert!(parse("liste 10:20").is_ok());
+    }
+
+    #[test]
+    fn object_syntax_errors() {
+        assert_eq!(
+            error("affiche {nom: 1"),
+            "accolade fermante attendue dans « {nom: 1 »"
+        );
+        assert_eq!(
+            error("affiche $e."),
+            "nom de champ attendu après « . » dans « $e. »"
+        );
+        assert_eq!(
+            error("affiche $e.2"),
+            "nom de champ attendu après « . » dans « $e.2 »"
+        );
+        assert_eq!(
+            error("affiche {nom 1}"),
+            "champ attendu : nom: valeur, dans « {nom 1} »"
+        );
+        assert_eq!(
+            error("affiche {: 1}"),
+            "champ attendu : nom: valeur, dans « {: 1} »"
+        );
+        assert_eq!(error("affiche {a: 1, a: 2}"), "champ a écrit deux fois");
+        assert_eq!(
+            error("affiche 3,5"),
+            "« 3,5 » n'est pas un opérande valide dans « 3,5 » (un réel s'écrit avec un point : 3.5)"
         );
     }
 
@@ -1190,13 +1327,13 @@ mod tests {
         assert!(matches!(
             parse_line("var $t[0] += 1"),
             Ok(Parsed::Command(Command::Instruction(Instruction::Update(place, BinOp::Add, _))))
-                if place.indices == [int(0)]
+                if place.indices == [Access::Index(int(0))]
         ));
         same("entre $t[2]");
         assert!(matches!(
             parse_line("entre $t[2]"),
             Ok(Parsed::Command(Command::Instruction(Instruction::Entre(place))))
-                if place.indices == [int(2)]
+                if place.indices == [Access::Index(int(2))]
         ));
         same("10 var $t = [\"a\", [1.0]]");
         same("affiche $a @ [1] @ [2] + 3");
