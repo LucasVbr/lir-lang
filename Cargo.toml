@@ -1,6 +1,6 @@
 [package]
 name = "lir"
-version = "2.5.0"
+version = "2.6.0"
 edition = "2021"
 description = "An interpreter for LIR, a small BASIC-like language with French keywords: a Rust port of a Java student project"
 license = "MIT"
