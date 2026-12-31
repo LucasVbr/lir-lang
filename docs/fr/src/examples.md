@@ -29,11 +29,11 @@ Il contient aussi les petits programmes ci-dessous, que le playground propose
 ```
 10 affiche "Partir de : "
 20 entre $n
-30 si $n <= 0 vaen 90
+30 boucle: si $n <= 0 vaen fin
 40 affiche $n + " "
 50 var $n = $n - 1
-60 vaen 30
-90 affiche "partez !\n"
+60 vaen boucle
+90 fin: affiche "partez !\n"
 ```
 
 ## Le plus grand de deux nombres
@@ -44,9 +44,9 @@ Il contient aussi les petits programmes ci-dessous, que le playground propose
 30 affiche "Entrez un entier : "
 40 entre $deuxieme
 50 var $grand = $premier
-60 si $premier >= $deuxieme vaen 80
+60 si $premier >= $deuxieme vaen resultat
 70 var $grand = $deuxieme
-80 affiche "Le plus grand est " + $grand + "\n"
+80 resultat: affiche "Le plus grand est " + $grand + "\n"
 ```
 
 ## Faire grandir une chaîne
@@ -57,10 +57,10 @@ chaque ligne :
 ```
 10 var $ligne = ""
 20 var $i = 0
-30 var $ligne = $ligne + "*"
+30 boucle: var $ligne = $ligne + "*"
 40 var $i = $i + 1
 50 affiche $ligne + "\n"
-60 si $i < 10 vaen 30
+60 si $i < 10 vaen boucle
 ```
 
 ## Calculs et types
@@ -70,11 +70,11 @@ chaque ligne :
 concaténation, et `*` passe avant `+` :
 
 ```
-10 affiche "Entrez un entier : "
+10 saisie: affiche "Entrez un entier : "
 20 entre $n
-30 si typede $n = "entier" vaen 60
+30 si typede $n == "entier" vaen carre
 40 affiche "« " + $n + " » n'est pas un entier\n"
-50 vaen 10
-60 affiche $n + " au carré : " + $n * $n + "\n"
+50 vaen saisie
+60 carre: affiche $n + " au carré : " + $n * $n + "\n"
 70 affiche "(" + $n + " + 1) * 2 = " + ($n + 1) * 2 + "\n"
 ```

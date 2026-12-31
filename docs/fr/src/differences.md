@@ -20,11 +20,13 @@ autres différences sont des corrections et des entrées rares.
 | Conversions | aucune | `typede`, `entier`, `chaine` |
 | Affectation composée | aucune | `var $x += 1`, et `-=`, `*=`, `/=`, `%=` |
 | Booléens | aucun | `vrai` et `faux`, avec `et`, `ou`, `non` |
-| Comparaisons | seulement dans `si` | des expressions : `var $m = $age >= 18`, `affiche $a = 3` |
+| Comparaisons | seulement dans `si` | des expressions : `var $m = $age >= 18`, `affiche $a == 3` |
 | `si` | une comparaison | toute expression booléenne, variable comprise |
 | Longueur des chaînes | 70 caractères au plus | 10 000 caractères au plus |
 | Réels | aucun | `3.5`, avec `reel` ; `7 / 2` reste `3`, `7.0 / 2` vaut `3.5` |
 | Tableaux | aucun | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
+| Noms de lignes | aucun | `20 boucle: affiche $i`, puis `vaen boucle` |
+| Égal et différent | `=` et `<>` | aussi `==` et `!=` |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
 écrivez leurs variables avec `$`. Les chaînes et le reste du langage se

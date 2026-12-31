@@ -77,7 +77,7 @@ From the tightest to the loosest:
 | `-` `+` `non` `typede` `entier` `chaine` `reel` `taille` before an operand | unary operators |
 | `*` `/` `%` | multiplication, division, remainder |
 | `+` `-` `@` | addition or concatenation, subtraction, arrays end to end |
-| `<` `<=` `>` `>=` `=` `<>` `dans` | comparisons |
+| `<` `<=` `>` `>=` `==` `!=` `=` `<>` `dans` | comparisons |
 | `et` | and |
 | `ou` | or |
 
@@ -171,8 +171,8 @@ A comparison gives a boolean:
 
 | Operator | Meaning |
 |---|---|
-| `=` | equal |
-| `<>` | different |
+| `==` | equal |
+| `!=` | different |
 | `<` `<=` `>` `>=` | ordered comparison |
 | `dans` | a cell of the array on the right is equal to the left side, or the string on the left occurs in the string on the right |
 
@@ -182,13 +182,14 @@ affiche "majeur : " + $majeur
 ```
 
 prints `majeur : faux` when `$age` is 17. Both sides must have the same
-type, integers and decimals counting as one: `2 = 2.0` is `vrai`. Strings compare character by character, in Unicode order: `"B" < "a"`,
-and `"é" > "z"`. Two booleans compare only with `=` and `<>`, and so do two arrays, cell by
+type, integers and decimals counting as one: `2 == 2.0` is `vrai`. Strings compare character by character, in Unicode order: `"B" < "a"`,
+and `"é" > "z"`. Two booleans compare only with `==` and `!=`, and so do two arrays, cell by
 cell (see [Arrays](#arrays)). Anything else,
 such as a string against an integer, is an error.
 
-In `var $b = $a = 3`, the first `=` assigns and the second compares: `$b`
-gets `vrai` or `faux`.
+`=` and `<>` are the older forms of `==` and `!=`, and still work: `affiche
+$a = 3` compares too. `==` is easier to tell from the `=` of `var`: in `var
+$b = $a == 3`, `$b` gets `vrai` or `faux`.
 
 ### Logic
 
@@ -202,7 +203,7 @@ They take booleans only. `et` and `ou` evaluate their right side only when
 the left side does not decide, so this never divides by zero:
 
 ```
-si $b <> 0 et 10 / $b > 1 vaen 100
+si $b != 0 et 10 / $b > 1 vaen 100
 ```
 
 `non` binds like a minus sign, tighter than a comparison: `non $age >= 18`
@@ -244,9 +245,9 @@ keep their quotes.
 **Copies.** `var $b = $a` copies the array: changing `$b` afterwards never
 changes `$a`.
 
-**Comparisons.** `=` and `<>` compare two arrays cell by cell: `[2] = [2.0]`
-is `vrai`, and two cells of different types are simply different, so `[1,
-"a"] = [1, 2]` is `faux`. `<` and the like do not work on arrays.
+**Comparisons.** `==` and `!=` compare two arrays cell by cell: `[2] ==
+[2.0]` is `vrai`, and two cells of different types are simply different, so
+`[1, "a"] == [1, 2]` is `faux`. `<` and the like do not work on arrays.
 
 **Limits.** An array holds at most 10,000 values, those of the arrays inside
 it included: past that, the error is `taille maximale d'un tableau
@@ -259,9 +260,9 @@ one:
 ```
 10 var $somme = 0.0
 20 var $i = 0
-30 var $somme += $notes[$i]
+30 boucle: var $somme += $notes[$i]
 40 var $i += 1
-50 si $i < taille $notes vaen 30
+50 si $i < taille $notes vaen boucle
 60 affiche "moyenne : " + $somme / taille $notes
 ```
 
@@ -272,7 +273,7 @@ variable, or a combination with `et`, `ou` and `non`.
 
 ```
 si $n * 2 > $max + 1 vaen 100
-si typede $x = "entier" vaen 200
+si typede $x == "entier" vaen 200
 si $majeur et non $inscrit vaen 300
 ```
 

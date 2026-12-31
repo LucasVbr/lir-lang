@@ -6,11 +6,11 @@ Commands are typed at the prompt only; they cannot be program lines.
 
 ```
 lance
-lance <label>
+lance <label or name>
 ```
 
 Runs the program from its first line, or from the first line at or after the
-label. See [Running a program](sessions.md#running-a-program).
+label, or from the line with that name. See [Running a program](sessions.md#running-a-program).
 
 ## liste
 
@@ -19,7 +19,8 @@ liste
 liste <start>:<end>
 ```
 
-Lists the program, or its lines from `start` to `end` included. Each line is
+Lists the program, or its lines from `start` to `end` included; `start` and
+`end` are labels or [line names](instructions.md#line-names): `liste debut:fin`. Each line is
 shown normalised: spaces reduced, integers written plainly.
 
 ```
@@ -37,7 +38,8 @@ An empty selection prints `aucune ligne à afficher`.
 efface <start>:<end>
 ```
 
-Deletes the program lines from `start` to `end` included.
+Deletes the program lines from `start` to `end` included; `start` and
+`end` are labels or line names.
 
 ## defs
 

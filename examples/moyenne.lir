@@ -6,7 +6,7 @@
 60 entre $c
 70 var $moyenne = ($a + $b + $c) / 3.0
 80 affiche "Moyenne : " + $moyenne + "\n"
-90 si $moyenne >= 10 vaen 120
+90 si $moyenne >= 10 vaen admis
 100 affiche "Pas encore la moyenne.\n"
 110 stop
-120 affiche "Admis !\n"
+120 admis: affiche "Admis !\n"

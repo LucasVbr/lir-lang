@@ -14,10 +14,14 @@
   var LOGIC = ['et', 'ou', 'non', 'dans'];
   var BOOLEANS = ['vrai', 'faux'];
   var label = /^(\s*)(\d+)(?=\s)/;
+  // The name of a line, after its number: 20 boucle: affiche $i
+  var lineName = /^(\s+)(\p{L}[\p{L}\p{N}]*\s*:)/u;
+  // Keywords whose words point to lines: vaen boucle, liste debut:fin
+  var TARGETS = ['vaen', 'procedure', 'lance', 'liste', 'efface'];
   var word = /^[\p{L}\p{N}_]+/u;
   var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
   var number = /^[+-]?\d+(?:\.\d+)?(?![\p{L}\p{N}.])/u;
-  var operator = /^(<=|>=|<>|[=<>+\-*\/%:()@\[\],])/;
+  var operator = /^(<=|>=|<>|==|!=|[=<>+\-*\/%:()@\[\],])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,
    * string, escape, variable, number, boolean, operator or text. A string comes in
@@ -35,8 +39,15 @@
       if (m[1]) push('text', m[1]);
       push('label', m[2]);
       rest = rest.slice(m[0].length);
+      if ((m = rest.match(lineName))) {
+        push('text', m[1]);
+        push('label', m[2]);
+        rest = rest.slice(m[0].length);
+      }
     }
     var first = true;
+    // After vaen, procedure, lance, liste or efface, a word is a line name.
+    var target = false;
     while (rest) {
       var c = rest[0];
       if (/\s/.test(c)) {
@@ -66,8 +77,10 @@
           ? KEYWORDS.indexOf(m[0]) >= 0
           : m[0] === 'vaen' || CONVERSIONS.indexOf(m[0]) >= 0 || LOGIC.indexOf(m[0]) >= 0;
         var isBoolean = !first && BOOLEANS.indexOf(m[0]) >= 0;
+        var isNumber = /^\d+$/.test(m[0]);
         // A name without $ is not a variable.
-        push(isKeyword ? 'keyword' : isBoolean ? 'boolean' : /^\d+$/.test(m[0]) ? 'number' : 'text', m[0]);
+        push(isKeyword ? 'keyword' : isBoolean ? 'boolean' : isNumber ? 'number' : target ? 'label' : 'text', m[0]);
+        if (isKeyword) target = TARGETS.indexOf(m[0]) >= 0;
       } else if ((m = rest.match(operator))) {
         push('operator', m[0]);
       } else {

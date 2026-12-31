@@ -73,39 +73,67 @@ de son tableau ; la case doit exister.
 vérifier ce qui a été tapé, utilisez `typede` :
 
 ```
-10 affiche "Ton âge : "
+10 question: affiche "Ton âge : "
 20 entre $age
-30 si typede $age = "entier" vaen 60
+30 si typede $age == "entier" vaen reponse
 40 affiche "un nombre, s'il te plaît\n"
-50 vaen 10
-60 affiche "dans 10 ans : " + ($age + 10) + "\n"
+50 vaen question
+60 reponse: affiche "dans 10 ans : " + ($age + 10) + "\n"
 ```
+
+## Noms de lignes
+
+Une ligne du programme peut avoir un nom, après son étiquette et avant un
+deux-points :
+
+```
+20 boucle: affiche $i
+```
+
+`vaen`, `si`, `procedure`, `lance`, `liste` et `efface` acceptent alors le
+nom partout où ils acceptent une étiquette : `vaen boucle` dit où va
+l’exécution, là où `vaen 20` oblige à chercher la ligne 20. L’étiquette
+reste, car c’est elle qui range les lignes.
+
+- Un nom est une lettre, puis des lettres ou des chiffres, 25 caractères au
+  plus : un nom de variable sans son `$`. Les majuscules comptent. Tout mot
+  convient sauf `vaen`, donc `debut` et `fin` peuvent nommer des lignes, et
+  `liste debut:fin` se lit bien.
+- Un nom est cherché au moment où il sert, donc une ligne peut sauter vers
+  un nom donné plus bas.
+- Donner le nom à une autre ligne le déplace sur celle-ci ; retaper une
+  ligne avec la même étiquette la remplace, nom compris ; `efface` oublie
+  les noms des lignes qu’il supprime.
+- `liste` et `sauve` réécrivent les noms, et `charge` les relit.
+- Un nom qu’aucune ligne ne porte est une erreur, qui commence par le mot
+  qui l’a utilisé : `vaen impossible car l'étiquette boucle ne correspond à
+  aucune instruction`.
 
 ## vaen
 
 ```
-vaen <étiquette>
+vaen <étiquette ou nom>
 ```
 
-Continue à la ligne de cette étiquette. La ligne doit exister (`vaen
-impossible car l'étiquette 50 ne correspond à aucune instruction`).
+Continue à la ligne de cette étiquette ou de ce nom. La ligne doit exister
+(`vaen impossible car l'étiquette 50 ne correspond à aucune instruction`).
 
 ## si
 
 ```
-si <expression> vaen <étiquette>
+si <expression> vaen <étiquette ou nom>
 ```
 
-Continue à l’étiquette si l’expression vaut `vrai`, sinon à la ligne
+Continue à cette ligne si l’expression vaut `vrai`, sinon à la ligne
 suivante. L’expression doit être un booléen quand la ligne s’exécute, sinon
 l’erreur est `la condition doit être un booléen` ; voir
 [Conditions](values.md#conditions).
 
 ```
 10 var $i = 0
-20 var $i = $i + 1
+20 boucle: var $i = $i + 1
 30 affiche $i + " "
-50 si $i < 5 vaen 20
+50 si $i < 5 vaen boucle
 60 affiche
 ```
 
@@ -116,20 +144,20 @@ pile.
 ## procedure et retour
 
 ```
-procedure <étiquette>
+procedure <étiquette ou nom>
 retour
 ```
 
-`procedure` continue à l’étiquette, et retient de revenir juste après
+`procedure` continue à cette ligne, et retient de revenir juste après
 elle-même. `retour` revient après le dernier `procedure` dont on n’est pas
 encore revenu. Les procédures peuvent en appeler d’autres.
 
 ```
-10 procedure 100
+10 procedure saluer
 20 affiche "retour"
 30 affiche
 40 stop
-100 affiche "dans la procédure, "
+100 saluer: affiche "dans la procédure, "
 110 retour
 ```
 

@@ -115,6 +115,10 @@ LIR 2 changes the language on purpose:
 - **Longer strings:** up to 10,000 characters, where LIR 1 stopped at 70.
 - **Arrays:** `[12, 15.5, 9]`, cells from `$t[0]` as in C, `@` and `@=` to
   add cells, `taille` for the size and `dans` to look for a value.
+- **Line names:** `20 boucle: affiche $i` names line 20, so that `vaen
+  boucle`, `procedure`, `lance`, `liste` and `efface` can use the name.
+- **`==` and `!=`:** the same comparisons as `=` and `<>`, easier to tell from
+  the `=` of `var`.
 - **Decimals:** `3.5`, a fourth type; as in C, `7 / 2` stays `3` and
   `7.0 / 2` is `3.5`; `entier` cuts a decimal, `reel` converts to one, and
   `entre` reads them.
