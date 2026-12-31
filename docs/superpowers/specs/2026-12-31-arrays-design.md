@@ -61,6 +61,11 @@ marked *(my call)*.
   - `=` and `<>` compare two arrays cell by cell. Integers and decimals count as one type there too, so `[2] = [2.0]` is `vrai`.
   - Two arrays of different sizes are not equal. Two cells of different types are not equal either, so `[1, "a"] = [1, 2]` is `faux`, not an error *(my call: an array often mixes types, and comparing it should not fail)*.
   - `<`, `<=`, `>` and `>=` between arrays are an error.
+- **`dans`** (owner's request, after the design): `x dans $t` is `vrai` when a cell of `$t` equals `x`, by the equality above.
+  - It is a comparison: it binds like `=` and does not chain.
+  - On a string it tells whether the left string occurs in it: `"ou" dans "bonjour"` is `vrai` *(my call, as Python's `in`)*.
+  - Any other right side, or a non-string left side with a string right side, is the type error.
+  - `dans` becomes a reserved word.
   - An array compared with a non-array is an error, as for other mixed types.
 
 ### Limit and errors
