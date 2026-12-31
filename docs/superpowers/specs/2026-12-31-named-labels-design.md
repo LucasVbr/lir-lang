@@ -68,6 +68,35 @@ while writing it up are marked *(my call)*.
   call)*.
   - The original's programs (demo, etatCivil, Median3Entiers) stay as their authors wrote them, `$` aside.
 
+## Comments (added 2026-12-31)
+
+The owner asked for comments with `#`, and approved this design, to ship in
+v2.5.0 with names, `==` and `!=`.
+
+- **Why:** to explain a program inside it, and to cut it into parts.
+- **What:** `#` starts a comment up to the end of the line, except inside a
+  string (`"#1"` stays text). `#` outside a string was an error until now,
+  so no older program changes meaning.
+- **After an instruction:** `20 boucle: var $i += 1 # un tour de plus`. The
+  comment stays with the line: `liste` and `sauve` write it back, and
+  `charge` reads it.
+- **A line with only a comment:** `10 # Saisie des notes` is a program line
+  that does nothing when it runs, kept by `liste` and `sauve`. It may have a
+  name: `10 saisie: # Saisie des notes` *(my call)*.
+- **At the prompt, without a label:** `# une note` is ignored, with no `ok`
+  and no error.
+- **In a file:** a line starting with `#` without a label is skipped, where
+  it made `charge` fail. A `sauve` afterwards loses it, since it belongs to
+  no line.
+- **Printing** *(my call)*: the comment is kept as typed from `#` to the end
+  of the line, trailing blanks removed, and written after one space:
+  `20 var $i = $i + 1 # un tour de plus`.
+- **Highlighting:** grey in the playground, the guide and VS Code; in VS
+  Code, Cmd+/ adds or removes `#`.
+- **Examples and guide:** a few comments in the examples written for LIR 2,
+  and a section in the guide.
+- **Anti-goal:** a `#` inside a string read as a comment.
+
 ## Non-goals
 
 - Lines without numbers.
