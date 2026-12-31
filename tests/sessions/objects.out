@@ -1,0 +1,67 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? {nom: "Ada", age: 17}
+? Ada
+? 18
+? ok
+? nom : Ada
+? ok
+? ok
+? ok
+? {nom: "Ada", age: 18, ville: "Rodez", "note du bac": 18.5}
+? 4
+? ["nom", "age", "ville", "note du bac"]
+? objet
+? vrai
+? vrai
+? fiche : {nom: "Ada", age: 18, ville: "Rodez", "note du bac": 18.5}
+? {}
+? 0
+? vrai
+? vrai
+? vrai
+? ok
+? ok
+? Ada Grace
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? Ada : [13, 15]
+Alan : [9, 14]
+
+? 10 var $i = 0
+20 affiche $classe[$i].nom + " : " + $classe[$i].notes
+25 affiche
+30 var $i += 1
+40 si $i < taille $classe vaen 20
+? ok
+? Toulouse
+? nok : le champ pays n'existe pas
+? nok : le nom d'un champ est une chaîne
+? nok : seul un objet a des champs
+? nok : un indice doit être un entier
+? nok : seul un objet a des champs
+? ok
+? nok : seul un objet a des champs
+? nok : la variable $u n'est pas définie
+? nok : le champ pays n'existe pas
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : champ nom écrit deux fois
+? nok : champ attendu : nom: valeur, dans « {nom 1} »
+? nok : accolade fermante attendue dans « {nom: 1 »
+? nok : nom de champ attendu après « . » dans « $e. »
+? nok : nom de champ attendu après « . » dans « $e.2 »
+? nok : division par 0
+? 18
+? Au revoir, à bientôt !

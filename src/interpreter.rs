@@ -343,8 +343,13 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                     .collect::<Result<_, _>>()?,
             )?,
             Expr::Index { .. } => self.eval_ref(expr)?.into_owned(),
-            // Objects come with the next commit.
-            Expr::Object(_) | Expr::Field { .. } => return Err(incompatible()),
+            Expr::Object(fields) => Value::object(
+                fields
+                    .iter()
+                    .map(|(name, value)| Ok((name.clone(), self.eval(value)?)))
+                    .collect::<Result<_, Error>>()?,
+            )?,
+            Expr::Field { .. } => self.eval_ref(expr)?.into_owned(),
             Expr::Neg(operand) => match self.eval(operand)? {
                 Value::Int(n) => Value::Int(n.wrapping_neg()),
                 Value::Float(x) => Value::Float(-x),
@@ -353,6 +358,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             // `taille` counts without copying an array.
             Expr::Convert(Conversion::Size, operand) => match &*self.eval_ref(operand)? {
                 Value::Array(cells) => Value::Int(size(cells.len())),
+                Value::Object(fields) => Value::Int(size(fields.len())),
                 Value::Str(text) => Value::Int(size(java::len(text))),
                 _ => return Err(incompatible()),
             },
@@ -380,76 +386,92 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         match expr {
             Expr::Variable(id) => Ok(Cow::Borrowed(self.context.lookup(id)?)),
             Expr::Index { array, index } => {
-                let index = self.eval(index)?;
-                Ok(match self.eval_ref(array)? {
-                    Cow::Borrowed(array) => Cow::Borrowed(cell(array, &index)?),
-                    Cow::Owned(array) => Cow::Owned(cell(&array, &index)?.clone()),
-                })
+                let step = Step::Index(self.eval(index)?);
+                self.step_ref(array, &step)
             }
+            Expr::Field { object, name } => self.step_ref(object, &Step::Field(name.clone())),
             _ => Ok(Cow::Owned(self.eval(expr)?)),
         }
     }
 
-    /// The values of the indices of a place, from left to right.
-    fn eval_indices(&self, place: &Place) -> Result<Vec<Value>, Error> {
+    /// One step from the value of an expression, borrowed when it can be.
+    fn step_ref(&self, base: &Expr, step: &Step) -> Result<Cow<'_, Value>, Error> {
+        Ok(match self.eval_ref(base)? {
+            Cow::Borrowed(base) => Cow::Borrowed(cell(base, step)?),
+            Cow::Owned(base) => Cow::Owned(cell(&base, step)?.clone()),
+        })
+    }
+
+    /// The steps of a place, its indices evaluated from left to right.
+    fn eval_indices(&self, place: &Place) -> Result<Vec<Step>, Error> {
         place
             .indices
             .iter()
             .map(|access| match access {
-                Access::Index(index) => self.eval(index),
-                Access::Field(_) => Err(incompatible()),
+                Access::Index(index) => Ok(Step::Index(self.eval(index)?)),
+                Access::Field(name) => Ok(Step::Field(name.clone())),
             })
             .collect()
     }
 
     /// What a place holds now. Its variable must be defined, and each of its
-    /// cells must exist.
-    fn place(&self, place: &Place, indices: &[Value]) -> Result<&Value, Error> {
+    /// cells and fields must exist.
+    fn place(&self, place: &Place, indices: &[Step]) -> Result<&Value, Error> {
         walk(self.context.lookup(&place.name)?, indices)
+    }
+
+    /// Checks that a value can be written to a place: every step but the
+    /// last must exist, and the last may be a field the object lacks yet.
+    fn check_place(&self, place: &Place, indices: &[Step]) -> Result<(), Error> {
+        // A variable alone may be new.
+        let Some((last, steps)) = indices.split_last() else {
+            return Ok(());
+        };
+        let root = self.context.lookup(&place.name)?;
+        let parent = walk(root, steps)?;
+        match (parent, last) {
+            (Value::Object(_), step) => field_key(step).map(|_| ()),
+            (parent, step) => cell(parent, step).map(|_| ()),
+        }
     }
 
     /// Writes a value into a place. A cell must exist already, and on any
     /// error the variable keeps its value.
-    fn assign(&mut self, place: &Place, indices: &[Value], value: Value) -> Result<(), Error> {
+    fn assign(&mut self, place: &Place, indices: &[Step], value: Value) -> Result<(), Error> {
         if indices.is_empty() {
             self.context.set(&place.name, value);
             return Ok(());
         }
+        self.check_place(place, indices)?;
         if indices.len() + depth(&value) > MAX_ARRAY_DEPTH {
-            walk(self.context.lookup(&place.name)?, indices)?;
             return Err(too_deep());
         }
         let root = self.context.lookup_mut(&place.name)?;
         // The limit counts every nested value: check it before writing,
-        // only when the cell grows.
-        let old = inner_weight(walk(root, indices)?);
-        let new = inner_weight(&value);
-        if new > old {
-            let Value::Array(cells) = &*root else {
-                return Err(incompatible());
-            };
-            if weight(cells) - old + new > MAX_ARRAY_SIZE {
-                return Err(too_big());
-            }
+        // only when the place grows. A new field adds itself too.
+        let (last, steps) = indices.split_last().expect("not empty");
+        let old = match cell(walk(root, steps)?, last) {
+            Ok(old) => 1 + inner_weight(old),
+            Err(_) => 0,
+        };
+        let new = 1 + inner_weight(&value);
+        if new > old && inner_weight(root) - old + new > MAX_ARRAY_SIZE {
+            return Err(too_big());
         }
-        let target = indices
+        let parent = steps
             .iter()
-            .try_fold(root, |value, index| cell_mut(value, index))?;
-        *target = value;
+            .try_fold(root, |value, step| cell_mut(value, step))?;
+        *cell_or_new_mut(parent, last)? = value;
         Ok(())
     }
 
     /// `var <place> @= <array>`: the cells of `added` go at the end of the
     /// array in the place. On any error the variable keeps its value.
-    fn append(&mut self, place: &Place, indices: &[Value], added: Value) -> Result<(), Error> {
-        let (Value::Array(current), Value::Array(added)) = (self.place(place, indices)?, added)
-        else {
+    fn append(&mut self, place: &Place, indices: &[Step], added: Value) -> Result<(), Error> {
+        let (Value::Array(_), Value::Array(added)) = (self.place(place, indices)?, added) else {
             return Err(incompatible());
         };
-        let total = match self.context.lookup(&place.name)? {
-            Value::Array(root) if !indices.is_empty() => weight(root),
-            _ => weight(current),
-        };
+        let total = inner_weight(self.context.lookup(&place.name)?);
         if total + weight(&added) > MAX_ARRAY_SIZE {
             return Err(too_big());
         }
@@ -481,9 +503,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
     fn read_into(&mut self, target: &Place) -> Result<(), Error> {
         // A wrong place is reported before anything is read.
         let indices = self.eval_indices(target)?;
-        if !indices.is_empty() {
-            self.place(target, &indices)?;
-        }
+        self.check_place(target, &indices)?;
         let io_error = |e: io::Error| Error::new(e.to_string());
         self.out.flush().map_err(io_error)?;
         let line = self
@@ -610,11 +630,15 @@ fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
         return match (left, right) {
             (value, Value::Array(cells)) => Ok(cells.iter().any(|cell| equal(&value, cell))),
             (Value::Str(part), Value::Str(text)) => Ok(text.contains(&part)),
+            (Value::Str(name), Value::Object(fields)) => {
+                Ok(fields.iter().any(|(field, _)| *field == name))
+            }
             _ => Err(incompatible()),
         };
     }
     let ordering = match (left, right) {
-        (a @ Value::Array(_), b @ Value::Array(_)) => {
+        (a @ Value::Array(_), b @ Value::Array(_))
+        | (a @ Value::Object(_), b @ Value::Object(_)) => {
             return match op {
                 RelOperator::Eq => Ok(equal(&a, &b)),
                 RelOperator::Ne => Ok(!equal(&a, &b)),
@@ -664,27 +688,94 @@ fn position(cells: &[Value], index: &Value) -> Result<usize, Error> {
         })
 }
 
-/// The cell that indices reach from a value.
-fn walk<'v>(root: &'v Value, indices: &[Value]) -> Result<&'v Value, Error> {
+/// A step of a place at run time: an index, evaluated, or a field name.
+#[derive(Debug)]
+enum Step {
+    Index(Value),
+    Field(String),
+}
+
+/// The name of the field a step reaches.
+fn field_key(step: &Step) -> Result<&str, Error> {
+    match step {
+        Step::Field(name) | Step::Index(Value::Str(name)) => Ok(name),
+        Step::Index(_) => Err(Error::new("le nom d'un champ est une chaîne")),
+    }
+}
+
+fn not_an_object() -> Error {
+    Error::new("seul un objet a des champs")
+}
+
+fn missing_field(name: &str) -> Error {
+    Error::new(format!("le champ {name} n'existe pas"))
+}
+
+/// The error of a step on a value that has neither cells nor fields.
+fn no_step(step: &Step) -> Error {
+    match step {
+        Step::Field(_) | Step::Index(Value::Str(_)) => not_an_object(),
+        Step::Index(_) => incompatible(),
+    }
+}
+
+/// The value that steps reach from a value.
+fn walk<'v>(root: &'v Value, indices: &[Step]) -> Result<&'v Value, Error> {
     indices
         .iter()
-        .try_fold(root, |value, index| cell(value, index))
+        .try_fold(root, |value, step| cell(value, step))
 }
 
-/// A cell of an array.
-fn cell<'v>(array: &'v Value, index: &Value) -> Result<&'v Value, Error> {
-    let Value::Array(cells) = array else {
-        return Err(incompatible());
-    };
-    Ok(&cells[position(cells, index)?])
+/// A cell of an array, or a field of an object.
+fn cell<'v>(value: &'v Value, step: &Step) -> Result<&'v Value, Error> {
+    match (value, step) {
+        (Value::Array(cells), Step::Index(index)) => Ok(&cells[position(cells, index)?]),
+        (Value::Array(_), Step::Field(_)) => Err(not_an_object()),
+        (Value::Object(fields), step) => {
+            let name = field_key(step)?;
+            fields
+                .iter()
+                .find(|(field, _)| field == name)
+                .map(|(_, value)| value)
+                .ok_or_else(|| missing_field(name))
+        }
+        (_, step) => Err(no_step(step)),
+    }
 }
 
-fn cell_mut<'v>(array: &'v mut Value, index: &Value) -> Result<&'v mut Value, Error> {
-    let Value::Array(cells) = array else {
-        return Err(incompatible());
-    };
-    let i = position(cells, index)?;
-    Ok(&mut cells[i])
+fn cell_mut<'v>(value: &'v mut Value, step: &Step) -> Result<&'v mut Value, Error> {
+    match (value, step) {
+        (Value::Array(cells), Step::Index(index)) => {
+            let i = position(cells, index)?;
+            Ok(&mut cells[i])
+        }
+        (Value::Array(_), Step::Field(_)) => Err(not_an_object()),
+        (Value::Object(fields), step) => {
+            let name = field_key(step)?;
+            fields
+                .iter_mut()
+                .find(|(field, _)| field == name)
+                .map(|(_, value)| value)
+                .ok_or_else(|| missing_field(name))
+        }
+        (_, step) => Err(no_step(step)),
+    }
+}
+
+/// As [`cell_mut`], but a field the object lacks is added at its end.
+fn cell_or_new_mut<'v>(value: &'v mut Value, step: &Step) -> Result<&'v mut Value, Error> {
+    if let Value::Object(fields) = value {
+        let name = field_key(step)?;
+        let i = match fields.iter().position(|(field, _)| field == name) {
+            Some(i) => i,
+            None => {
+                fields.push((name.to_owned(), Value::Int(0)));
+                fields.len() - 1
+            }
+        };
+        return Ok(&mut fields[i].1);
+    }
+    cell_mut(value, step)
 }
 
 /// Equality between any two values: integers and decimals as numbers,
@@ -693,6 +784,13 @@ fn equal(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Array(a), Value::Array(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| equal(a, b))
+        }
+        // Field by field, whatever their order.
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(name, value)| {
+                    b.iter().any(|(other, v)| other == name && equal(value, v))
+                })
         }
         (a, b) => match (number(a), number(b)) {
             (Some(x), Some(y)) => x == y,
@@ -713,10 +811,21 @@ fn convert(conversion: Conversion, value: Value) -> Result<Value, Error> {
         (Conversion::TypeOf, Value::Bool(_)) => Value::Str("booleen".into()),
         (Conversion::TypeOf, Value::Float(_)) => Value::Str("reel".into()),
         (Conversion::TypeOf, Value::Array(_)) => Value::Str("tableau".into()),
+        (Conversion::TypeOf, Value::Object(_)) => Value::Str("objet".into()),
+        (Conversion::Fields, Value::Object(fields)) => Value::array(
+            fields
+                .into_iter()
+                .map(|(name, _)| Value::Str(name))
+                .collect(),
+        )?,
+        (Conversion::Fields, _) => return Err(incompatible()),
+        (Conversion::Size, Value::Object(fields)) => Value::Int(size(fields.len())),
         (Conversion::Size, Value::Array(cells)) => Value::Int(size(cells.len())),
         (Conversion::Size, Value::Str(text)) => Value::Int(size(java::len(&text))),
         (Conversion::Size, _) => return Err(incompatible()),
-        (Conversion::Str, array @ Value::Array(_)) => Value::string(array.literal())?,
+        (Conversion::Str, value @ (Value::Array(_) | Value::Object(_))) => {
+            Value::string(value.literal())?
+        }
         (Conversion::Int | Conversion::Real, Value::Bool(_)) => return Err(incompatible()),
         (Conversion::Int, Value::Float(x)) => {
             let whole = x.trunc();
@@ -1488,5 +1597,180 @@ mod tests {
             run("10 vaen suite\n20 affiche \"non\"\n30 suite: # ici\n40 affiche \"oui\"\nlance\n");
         assert_eq!(err, "");
         assert!(out.contains("oui") && !out.contains("non"), "{out}");
+    }
+
+    const ADA: &str = "var $e = {nom: \"Ada\", age: 17}\n";
+
+    #[test]
+    fn objects_read() {
+        let (out, err) = run(&format!(
+            "{ADA}affiche $e.nom\naffiche $e[\"age\"]\nvar $k = \"nom\"\naffiche $k + \" : \" + $e[$k]\n"
+        ));
+        assert_eq!(err, "");
+        assert_eq!(out, "ok\nAda\n17\nok\nnom : Ada\n");
+    }
+
+    #[test]
+    fn objects_change() {
+        let (out, err) = run(&format!(
+            "{ADA}var $e.age = 18\nvar $e.ville = \"Rodez\"\nvar $e[\"age\"] += 1\naffiche $e\n"
+        ));
+        assert_eq!(err, "");
+        assert!(
+            out.ends_with("{nom: \"Ada\", age: 19, ville: \"Rodez\"}\n"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn objects_errors() {
+        let (_, err) = run(&format!(
+            "{ADA}affiche $e.x\naffiche $e[0]\naffiche [1].x\naffiche [1][\"x\"]\naffiche (3).x\n\
+             var $n = 3\nvar $n.x = 1\nvar $u.x = 1\nvar $e.x.y = 1\n"
+        ));
+        assert_eq!(
+            err,
+            "nok : le champ x n'existe pas\n\
+             nok : le nom d'un champ est une chaîne\n\
+             nok : seul un objet a des champs\n\
+             nok : un indice doit être un entier\n\
+             nok : seul un objet a des champs\n\
+             nok : seul un objet a des champs\n\
+             nok : la variable $u n'est pas définie\n\
+             nok : le champ x n'existe pas\n"
+        );
+    }
+
+    #[test]
+    fn objects_tools() {
+        let (out, err) = run(&format!(
+            "{ADA}affiche taille $e\naffiche champs $e\naffiche \"nom\" dans $e\n\
+             affiche \"x\" dans $e\naffiche typede $e\naffiche taille {{}}\naffiche champs {{}}\n"
+        ));
+        assert_eq!(err, "");
+        assert!(
+            out.ends_with("2\n[\"nom\", \"age\"]\nvrai\nfaux\nobjet\n0\n[]\n"),
+            "{out}"
+        );
+        let (_, err) = run(&format!("{ADA}affiche 3 dans $e\naffiche champs [1]\n"));
+        assert_eq!(err, TYPE.repeat(2));
+    }
+
+    #[test]
+    fn objects_compare_and_convert() {
+        let (out, err) = run(
+            "affiche {a: 1, b: 2} == {b: 2, a: 1}\naffiche {a: 1} != {a: 1.0}\n\
+             affiche {a: 1} == {a: 1, b: 2}\naffiche chaine {a: 1}\n\
+             affiche \"x\" + {a: 1}\n",
+        );
+        assert_eq!(err, "");
+        assert_eq!(out, "vrai\nfaux\nfaux\n{a: 1}\nx{a: 1}\n");
+        let (_, err) = run(
+            "affiche entier {}\naffiche {} @ {}\naffiche {} < {}\naffiche {} + 1\naffiche {a: 1} == [1]\n",
+        );
+        assert_eq!(err, TYPE.repeat(5));
+    }
+
+    #[test]
+    fn records_in_arrays() {
+        let (out, err) = run(
+            "var $c = [{n: 1}, {n: 2}]\nvar $c[1].n += 5\naffiche $c[1].n\naffiche $c[0]\n\
+             var $c[0][\"m\"] = [3]\nvar $c[0].m @= [4]\naffiche $c[0].m[1]\n",
+        );
+        assert_eq!(err, "");
+        assert_eq!(out, "ok\nok\n7\n{n: 1}\nok\nok\n4\n");
+    }
+
+    #[test]
+    fn objects_copy() {
+        let (out, err) =
+            run("var $a = {x: 0}\nvar $b = $a\nvar $b.y = 1\nvar $b.x = 2\naffiche $a\n");
+        assert_eq!(err, "");
+        assert!(out.ends_with("{x: 0}\n"), "{out}");
+    }
+
+    #[test]
+    fn objects_failed_change_keeps_value() {
+        let (out, err) = run(&format!(
+            "{ADA}var $e.age = 1 / 0\nvar $e.x = 1 / 0\nentre $u.nom\naffiche $e\n"
+        ));
+        assert_eq!(
+            err,
+            "nok : division par 0\nnok : division par 0\nnok : la variable $u n'est pas définie\n"
+        );
+        assert!(out.ends_with("{nom: \"Ada\", age: 17}\n"), "{out}");
+    }
+
+    #[test]
+    fn entre_into_a_field() {
+        let (out, err) =
+            session("var $e = {}\nentre $e.nom\nAda\nentre $e[\"age\"]\n17\naffiche $e\nfin\n");
+        assert_eq!(err, "");
+        assert!(out.contains("{nom: \"Ada\", age: 17}"), "{out}");
+    }
+
+    #[test]
+    fn objects_nest_at_most_100_deep() {
+        let wrap = "var $o = {a: $o}\n";
+        let (out, err) = run(&format!(
+            "var $o = {{}}\n{}affiche typede $o.a\n{wrap}",
+            wrap.repeat(99)
+        ));
+        assert!(out.ends_with("objet\n"), "{out}");
+        assert_eq!(err, "nok : tableau ou objet trop imbriqué\n");
+        let deep = format!("var $o = {{}}\n{}", wrap.repeat(99));
+        let (_, err) = run(&format!("{deep}var $p = {{}}\nvar $p.b = $o\n"));
+        assert_eq!(err, "nok : tableau ou objet trop imbriqué\n");
+        let (_, err) = run(&format!("{deep}var $p = [$o]\n"));
+        assert_eq!(err, "nok : tableau ou objet trop imbriqué\n");
+    }
+
+    #[test]
+    fn objects_round_trip() {
+        let mut files = crate::files::Memory::new();
+        files.insert(
+            "e.lir",
+            "10 var $e = {nom: \"Ada\", \"nom de famille\": \"L\"}\n",
+        );
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let input = "charge e.lir\n20 affiche $e[\"nom de famille\"] + $e.nom\nsauve f.lir\n\
+                     debut\ncharge f.lir\nliste\nlance\nfin\n";
+        Interpreter::new(input.as_bytes(), &mut out, &mut err)
+            .with_files(files)
+            .run()
+            .unwrap();
+        let (out, err) = (
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        );
+        assert_eq!(err, "");
+        assert!(
+            out.contains(
+                "10 var $e = {nom: \"Ada\", \"nom de famille\": \"L\"}\n\
+                 20 affiche $e[\"nom de famille\"] + $e.nom\n"
+            ),
+            "{out}"
+        );
+        assert!(out.contains("LAda"), "{out}");
+    }
+
+    #[test]
+    fn summing_10000_fields() {
+        let (out, err) = run(
+            "10 var $e = {}\n20 var $i = 0\n30 var $e[\"f\" + $i] = 1\n40 var $i += 1\n\
+             50 si $i < 10000 vaen 30\n60 var $c = champs $e\n70 var $s = 0\n80 var $i = 0\n\
+             90 var $s += $e[$c[$i]]\n100 var $i += 1\n110 si $i < taille $c vaen 90\n\
+             120 affiche $s\nlance\n",
+        );
+        assert_eq!(err, "");
+        assert!(out.ends_with("10000\n"), "{out}");
+        let (_, err) = run(
+            "10 var $e = {}\n20 var $i = 0\n30 var $e[\"f\" + $i] = 1\n40 var $i += 1\n\
+             50 si $i < 10001 vaen 30\nlance\n",
+        );
+        assert!(
+            err.starts_with("nok : taille maximale d'un tableau ou d'un objet dépassée"),
+            "{err}"
+        );
     }
 }

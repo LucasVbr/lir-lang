@@ -1,0 +1,64 @@
+## Objects: literals, fields by name or by string, adding fields, taille,
+## champs, dans, copies, comparisons, records in arrays, and their errors.
+var $e = {nom: "Ada", age: 17}
+affiche $e
+affiche $e.nom
+affiche $e["age"] + 1
+var $k = "nom"
+affiche $k + " : " + $e[$k]
+var $e.age += 1
+var $e.ville = "Rodez"
+var $e["note du bac"] = 18.5
+affiche $e
+affiche taille $e
+affiche champs $e
+affiche typede $e
+affiche "ville" dans $e
+affiche non ("pays" dans $e)
+affiche "fiche : " + $e
+affiche chaine {}
+affiche taille {}
+## Equal objects have the same fields, in any order.
+affiche {a: 1, b: 2} == {b: 2, a: 1}
+affiche {a: 1} == {a: 1.0}
+affiche {a: [1, {b: 2}]} == {a: [1, {b: 2}]}
+## A copy does not share its fields.
+var $copie = $e
+var $copie.nom = "Grace"
+affiche $e.nom + " " + $copie.nom
+## Records in an array, read and changed in a loop.
+var $classe = [{nom: "Ada", notes: [12, 15]}, {nom: "Alan", notes: [9]}]
+var $classe[1].notes @= [14]
+var $classe[0].notes[0] = 13
+10 var $i = 0
+20 affiche $classe[$i].nom + " : " + $classe[$i].notes
+25 affiche
+30 var $i += 1
+40 si $i < taille $classe vaen 20
+lance
+liste
+entre $e.ville
+Toulouse
+affiche $e.ville
+## Errors.
+affiche $e.pays
+affiche $e[0]
+affiche $classe.nom
+affiche $classe["nom"]
+affiche (3).x
+var $n = 3
+var $n.x = 1
+var $u.x = 1
+var $e.pays.ville = 1
+affiche 3 dans $e
+affiche champs [1]
+affiche entier {}
+affiche {} @ {}
+affiche {} < {}
+affiche {nom: 1, nom: 2}
+affiche {nom 1}
+affiche {nom: 1
+affiche $e.
+affiche $e.2
+var $e.age = 1 / 0
+affiche $e.age
