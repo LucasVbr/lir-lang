@@ -2,7 +2,7 @@
 
 ## Types
 
-LIR a quatre types :
+LIR a cinq types :
 
 - les **entiers**, signés sur 32 bits : de -2147483648 à 2147483647. Un
   dépassement fait le tour (`2147483647 + 1` vaut `-2147483648`).
@@ -10,6 +10,8 @@ LIR a quatre types :
   15 chiffres significatifs.
 - les **chaînes** d’au plus 10 000 caractères.
 - les **booléens** : `vrai` et `faux`.
+- les **tableaux** (`tableau`) : des listes de valeurs, de tous types, voir
+  [Tableaux](#tableaux).
 
 ## Constantes
 
@@ -21,6 +23,8 @@ LIR a quatre types :
   limite de 10 000 caractères ne compte pas les guillemets, et compte un
   échappement pour un caractère.
 - Un booléen : `vrai` ou `faux`.
+- Un tableau : des valeurs entre crochets, séparées par des virgules :
+  `[12, 15.5, "a"]`, `[]`.
 
 Dans une chaîne, une barre oblique inverse commence un échappement :
 
@@ -72,10 +76,11 @@ De la plus forte à la plus faible :
 | Opérateurs | Sens |
 |---|---|
 | `( )` | parenthèses |
-| `-` `+` `non` `typede` `entier` `chaine` devant un opérande | opérateurs unaires |
+| `[ ]` après un opérande | une case d’un tableau : `$t[0]` |
+| `-` `+` `non` `typede` `entier` `chaine` `reel` `taille` devant un opérande | opérateurs unaires |
 | `*` `/` `%` | multiplication, division, reste |
-| `+` `-` | addition ou concaténation, soustraction |
-| `<` `<=` `>` `>=` `=` `<>` | comparaisons |
+| `+` `-` `@` | addition ou concaténation, soustraction, tableaux bout à bout |
+| `<` `<=` `>` `>=` `=` `<>` `dans` | comparaisons |
 | `et` | et |
 | `ou` | ou |
 
@@ -139,15 +144,16 @@ variable peut contenir n’importe quel type.
 
 ### Types et conversions
 
-Quatre mots, écrits devant un opérande comme un signe moins, examinent ou
+Cinq mots, écrits devant un opérande comme un signe moins, examinent ou
 convertissent une valeur :
 
-| Mot | Sur un entier | Sur un réel | Sur une chaîne | Sur un booléen |
-|---|---|---|---|---|
-| `typede` | `"entier"` | `"reel"` | `"chaine"` | `"booleen"` |
-| `entier` | le même entier | coupé vers zéro : `entier 3.7` vaut `3`, `entier -3.7` vaut `-3` | le texte lu comme un entier, sans les espaces autour | une erreur |
-| `reel` | le même, en réel : `reel 7` vaut `7.0` | le même réel | le texte lu comme un réel ou un entier | une erreur |
-| `chaine` | son texte | son texte | la même chaîne | `"vrai"` ou `"faux"` |
+| Mot | Sur un entier | Sur un réel | Sur une chaîne | Sur un booléen | Sur un tableau |
+|---|---|---|---|---|---|
+| `typede` | `"entier"` | `"reel"` | `"chaine"` | `"booleen"` | `"tableau"` |
+| `entier` | le même entier | coupé vers zéro : `entier 3.7` vaut `3`, `entier -3.7` vaut `-3` | le texte lu comme un entier, sans les espaces autour | une erreur | une erreur |
+| `reel` | le même, en réel : `reel 7` vaut `7.0` | le même réel | le texte lu comme un réel ou un entier | une erreur | une erreur |
+| `chaine` | son texte | son texte | la même chaîne | `"vrai"` ou `"faux"` | son texte : `"[1, 2]"` |
+| `taille` | une erreur | une erreur | son nombre de caractères | une erreur | son nombre de cases |
 
 Pour arrondir un réel positif à l’entier le plus proche, écrivez
 `entier ($x + 0.5)`.
@@ -171,6 +177,7 @@ Une comparaison donne un booléen :
 | `=` | égal |
 | `<>` | différent |
 | `<` `<=` `>` `>=` | comparaison d’ordre |
+| `dans` | une case du tableau de droite est égale au côté gauche, ou la chaîne de gauche se trouve dans celle de droite |
 
 ```
 var $majeur = $age >= 18
@@ -180,7 +187,8 @@ affiche "majeur : " + $majeur
 affiche `majeur : faux` quand `$age` vaut 17. Les deux côtés doivent être de
 même type, entiers et réels comptant pour un seul : `2 = 2.0` vaut `vrai`. Les chaînes se comparent caractère par caractère, dans l’ordre
 Unicode : `"B" < "a"`, et `"é" > "z"`. Deux booléens ne se comparent qu’avec
-`=` et `<>`. Tout le reste, comme une chaîne face à un entier, est une
+`=` et `<>`, comme deux tableaux, case par case (voir [Tableaux](#tableaux)).
+Tout le reste, comme une chaîne face à un entier, est une
 erreur.
 
 Dans `var $b = $a = 3`, le premier `=` affecte et le second compare : `$b`
@@ -205,6 +213,63 @@ si $b <> 0 et 10 / $b > 1 vaen 100
 `non` s’applique comme un signe moins, plus fort qu’une comparaison :
 `non $age >= 18` se lit `(non $age) >= 18`, une erreur quand `$age` est un
 entier. Écrivez `non ($age >= 18)`.
+
+## Tableaux
+
+Un tableau garde une série de valeurs dans une seule variable. La première
+case est la case `0`, comme en C :
+
+```
+var $notes = [12, 15.5, 9]
+affiche $notes[0] + $notes[2]
+affiche taille $notes
+```
+
+affiche `21`, puis `3`. L’indice peut être n’importe quelle expression,
+`$notes[$i + 1]`, mais ce doit être un entier entre `0` et la taille moins
+un : `$notes[3]` donne `indice 3 hors du tableau (taille 3)`, et
+`$notes[1.5]` donne `un indice doit être un entier`.
+
+- **Changer une case :** `var $notes[1] = 14`, ou `var $notes[1] += 1`. La
+  case doit exister : pour en ajouter une, utilisez `@=`.
+- **Ajouter des cases :** `@` met deux tableaux bout à bout, et
+  `var $notes @= [17]` ajoute une case à la fin. Les deux côtés doivent être
+  des tableaux : écrivez `@ [17]`, pas `@ 17`.
+- **Lire dans une case :** `entre $notes[0]`.
+- **Chercher une valeur :** `14 dans $notes` vaut `vrai` quand une case vaut
+  `14`. Sur des chaînes, `dans` cherche un morceau de texte :
+  `"jour" dans "bonjour"` vaut `vrai`.
+- **Grilles :** un tableau peut contenir des tableaux. Dans
+  `var $g = [[1, 2], [3, 4]]`, `$g[1][0]` vaut `3`, et `var $g[1][0] = 0` le
+  change.
+
+Un tableau s’affiche comme il s’écrit : `affiche $notes` montre
+`[12, 14, 9, 17]`, et `"notes : " + $notes` donne `notes : [12, 14, 9, 17]`.
+Les chaînes qu’il contient gardent leurs guillemets.
+
+**Copies.** `var $b = $a` copie le tableau : changer `$b` ensuite ne change
+jamais `$a`.
+
+**Comparaisons.** `=` et `<>` comparent deux tableaux case par case :
+`[2] = [2.0]` vaut `vrai`, et deux cases de types différents sont
+simplement différentes, donc `[1, "a"] = [1, 2]` vaut `faux`. `<` et les
+autres ne marchent pas sur les tableaux.
+
+**Limites.** Un tableau contient au plus 10 000 valeurs, celles des tableaux
+qu’il contient comprises : au-delà, l’erreur est `taille maximale d'un
+tableau dépassée`. Les tableaux s’imbriquent sur 100 niveaux au plus (`[]`
+est un niveau, `[[]]` deux) : au-delà, l’erreur est `tableau trop imbriqué`.
+
+Une boucle parcourt un tableau avec un indice, de `0` à `taille` moins un :
+
+```
+10 var $somme = 0.0
+20 var $i = 0
+30 var $somme += $notes[$i]
+40 var $i += 1
+50 si $i < taille $notes vaen 30
+60 affiche "moyenne : " + $somme / taille $notes
+```
 
 ## Conditions
 

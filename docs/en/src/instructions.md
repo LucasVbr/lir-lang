@@ -7,9 +7,11 @@ Instructions run inside a program, or at once when typed without a label.
 ```
 var <variable> = <expression>
 var <variable> += <expression>
+var <variable>[<index>] = <expression>
 ```
 
-Assigns the value of the expression to the variable, integer or string.
+Assigns the value of the expression to the variable, whatever its type, or
+to a cell of the array it holds.
 
 ```
 var $x = 5
@@ -19,13 +21,16 @@ var $salut = "Bonjour " + $nom + ", tu as " + $x + " ans"
 ```
 
 `var $x += <expression>` is short for `var $x = $x + (<expression>)`, and
-`-=`, `*=`, `/=`, `%=` work the same way. `+=` concatenates on a string. The
-variable must already have a value.
+`-=`, `*=`, `/=`, `%=` work the same way. `+=` concatenates on a string, and
+`@=` adds cells to an array. The variable must already have a value.
 
 ```
 var $total = 0
 var $total += 5 * 2
 var $salut += " !"
+var $notes = [12, 15]
+var $notes[0] = 13
+var $notes @= [9]
 ```
 
 ## affiche
@@ -49,9 +54,11 @@ An `=` in the expression compares: `affiche $x = 3` prints `vrai` or
 
 ```
 entre <variable>
+entre <variable>[<index>]
 ```
 
-Reads a line typed by the user into the variable.
+Reads a line typed by the user into the variable, or into a cell of its
+array; the cell must exist.
 
 - When the line, spaces around it removed, is an integer within range, the
   variable gets that integer.

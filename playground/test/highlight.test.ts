@@ -45,6 +45,32 @@ test('decimals and reel', () => {
   assert.deepEqual(kinds('affiche 3.5 + 0.25'), ['keyword:affiche', 'number:3.5', 'operator:+', 'number:0.25']);
 });
 
+test('arrays, taille, dans and @', () => {
+  assert.deepEqual(kinds('var $t @= [taille $t[0], -1.5]'), [
+    'keyword:var',
+    'variable:$t',
+    'operator:@',
+    'operator:=',
+    'operator:[',
+    'keyword:taille',
+    'variable:$t',
+    'operator:[',
+    'number:0',
+    'operator:]',
+    'operator:,',
+    'number:-1.5',
+    'operator:]',
+  ]);
+  assert.deepEqual(kinds('si 3 dans $t vaen 10'), [
+    'keyword:si',
+    'number:3',
+    'keyword:dans',
+    'variable:$t',
+    'keyword:vaen',
+    'number:10',
+  ]);
+});
+
 test('booleans and logic words', () => {
   assert.deepEqual(kinds('si $a > 0 et non $b ou vrai vaen 5'), [
     'keyword:si',

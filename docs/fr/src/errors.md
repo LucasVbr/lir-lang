@@ -24,6 +24,8 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `« <w> » n'est pas un opérande valide dans « <e> »` | un mot mal formé dans une expression, comme `2x` ou `$2` |
 | `guillemet fermant attendu dans « <e> » …` | une chaîne jamais fermée |
 | `parenthèse fermante attendue dans « <e> »` | une `(` jamais fermée |
+| `crochet fermant attendu dans « <e> »` | un `[` jamais fermé |
+| `virgule hors d'un tableau dans « <e> »` | une virgule qui ne sépare pas les cases d’un tableau |
 | `opérande attendu après « <op> » dans « <e> »` | un opérateur sans rien après lui |
 | `« <t> » inattendu dans « <e> »` | quelque chose de mal placé, comme deux opérandes à la suite |
 | `une expression ne peut être vide` | `var $x =` sans rien après le `=` |
@@ -38,6 +40,10 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `résultat trop grand pour un réel` | un résultat réel trop grand |
 | `longueur maximale d'une chaîne dépassée` | une chaîne de plus de 10 000 caractères, saisie avec `entre` comprise |
 | `division par 0` | `/` ou `%` par zéro, entier ou réel |
+| `indice <i> hors du tableau (taille <n>)` | une case qui n’existe pas : la première est la case `0`, la dernière `taille` moins un |
+| `un indice doit être un entier` | un indice réel, chaîne, booléen ou tableau |
+| `taille maximale d'un tableau dépassée` | un tableau de plus de 10 000 valeurs, tableaux imbriqués compris |
+| `tableau trop imbriqué` | des tableaux imbriqués sur plus de 100 niveaux |
 
 ## Instructions
 

@@ -11,6 +11,11 @@ pub const MAX_STRING_LENGTH: usize = 10_000;
 /// Most values an array holds, those of nested arrays included.
 pub const MAX_ARRAY_SIZE: usize = 10_000;
 
+/// Deepest nesting of arrays: `[]` is one level, `[[]]` two. The
+/// interpreter recurses into nested arrays, and the playground's
+/// WebAssembly stack is small.
+pub const MAX_ARRAY_DEPTH: usize = 100;
+
 /// Longest identifier, in characters, `$` not counted.
 pub const MAX_IDENTIFIER_LENGTH: usize = 25;
 
@@ -24,6 +29,19 @@ pub enum Value {
     Str(String),
     Bool(bool),
     Array(Vec<Value>),
+}
+
+/// How deep arrays nest in a value: 0 for anything but an array.
+pub fn depth(value: &Value) -> usize {
+    match value {
+        Value::Array(cells) => 1 + cells.iter().map(depth).max().unwrap_or(0),
+        _ => 0,
+    }
+}
+
+/// The error of an array nested deeper than [`MAX_ARRAY_DEPTH`].
+pub fn too_deep() -> Error {
+    Error::new("tableau trop imbriqué")
 }
 
 /// How many values the cells hold, counted against [`MAX_ARRAY_SIZE`]: each
@@ -91,7 +109,11 @@ impl Value {
         if weight(&cells) > MAX_ARRAY_SIZE {
             return Err(Error::new("taille maximale d'un tableau dépassée"));
         }
-        Ok(Value::Array(cells))
+        let array = Value::Array(cells);
+        if depth(&array) > MAX_ARRAY_DEPTH {
+            return Err(too_deep());
+        }
+        Ok(array)
     }
 }
 

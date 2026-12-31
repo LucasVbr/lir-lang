@@ -8,9 +8,11 @@ les tape sans étiquette.
 ```
 var <variable> = <expression>
 var <variable> += <expression>
+var <variable>[<indice>] = <expression>
 ```
 
-Affecte la valeur de l’expression à la variable, entier ou chaîne.
+Affecte la valeur de l’expression à la variable, quel que soit son type, ou
+à une case du tableau qu’elle contient.
 
 ```
 var $x = 5
@@ -21,12 +23,16 @@ var $salut = "Bonjour " + $nom + ", tu as " + $x + " ans"
 
 `var $x += <expression>` est un raccourci pour `var $x = $x + (<expression>)`,
 et `-=`, `*=`, `/=`, `%=` fonctionnent de même. `+=` concatène sur une
-chaîne. La variable doit déjà avoir une valeur.
+chaîne, et `@=` ajoute des cases à un tableau. La variable doit déjà avoir
+une valeur.
 
 ```
 var $total = 0
 var $total += 5 * 2
 var $salut += " !"
+var $notes = [12, 15]
+var $notes[0] = 13
+var $notes @= [9]
 ```
 
 ## affiche
@@ -50,9 +56,11 @@ Un `=` dans l’expression compare : `affiche $x = 3` affiche `vrai` ou
 
 ```
 entre <variable>
+entre <variable>[<indice>]
 ```
 
-Lit une ligne saisie par l’utilisateur dans la variable.
+Lit une ligne saisie par l’utilisateur dans la variable, ou dans une case
+de son tableau ; la case doit exister.
 
 - Quand la ligne, sans les espaces autour, est un entier dans les bornes, la
   variable reçoit cet entier.

@@ -24,6 +24,7 @@ autres différences sont des corrections et des entrées rares.
 | `si` | une comparaison | toute expression booléenne, variable comprise |
 | Longueur des chaînes | 70 caractères au plus | 10 000 caractères au plus |
 | Réels | aucun | `3.5`, avec `reel` ; `7 / 2` reste `3`, `7.0 / 2` vaut `3.5` |
+| Tableaux | aucun | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
 écrivez leurs variables avec `$`. Les chaînes et le reste du langage se
