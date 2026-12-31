@@ -9,15 +9,15 @@
     'lance', 'liste', 'efface', 'charge', 'sauve', 'defs', 'debut', 'fin',
   ];
   // Words that work as unary operators in expressions.
-  var CONVERSIONS = ['typede', 'entier', 'chaine', 'reel'];
-  // Words that combine booleans.
-  var LOGIC = ['et', 'ou', 'non'];
+  var CONVERSIONS = ['typede', 'entier', 'chaine', 'reel', 'taille'];
+  // Words that combine booleans, and dans, which compares.
+  var LOGIC = ['et', 'ou', 'non', 'dans'];
   var BOOLEANS = ['vrai', 'faux'];
   var label = /^(\s*)(\d+)(?=\s)/;
   var word = /^[\p{L}\p{N}_]+/u;
   var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
   var number = /^[+-]?\d+(?:\.\d+)?(?![\p{L}\p{N}.])/u;
-  var operator = /^(<=|>=|<>|[=<>+\-*\/%:()])/;
+  var operator = /^(<=|>=|<>|[=<>+\-*\/%:()@\[\],])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,
    * string, escape, variable, number, boolean, operator or text. A string comes in
@@ -59,7 +59,7 @@
         m = [rest.slice(0, end)];
       } else if ((m = rest.match(variable))) {
         push('variable', m[0]);
-      } else if ((first || /[\s=<>+\-*\/%:(]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
+      } else if ((first || /[\s=<>+\-*\/%:(@\[,]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
         push('number', m[0]);
       } else if ((m = rest.match(word))) {
         var isKeyword = first

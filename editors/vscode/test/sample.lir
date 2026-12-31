@@ -71,3 +71,10 @@ liste 10:20
 70 var $m = reel $s / -2.5
 #           ^^^^ keyword.operator.word.lir
 #                     ^^^^ constant.numeric.decimal.lir
+
+80 var $t @= [taille $t[0], 2] dans $u
+#      ^^ variable.other.lir
+#         ^ keyword.operator.arithmetic.lir
+#             ^^^^^^ keyword.operator.word.lir
+#                           ^ constant.numeric.integer.lir
+#                              ^^^^ keyword.operator.word.lir

@@ -24,6 +24,8 @@ adds.
 | `« <w> » n'est pas un opérande valide dans « <e> »` | a malformed word in an expression, such as `2x` or `$2` |
 | `guillemet fermant attendu dans « <e> » …` | a string that is never closed |
 | `parenthèse fermante attendue dans « <e> »` | a `(` that is never closed |
+| `crochet fermant attendu dans « <e> »` | a `[` that is never closed |
+| `virgule hors d'un tableau dans « <e> »` | a comma that does not separate the cells of an array |
 | `opérande attendu après « <op> » dans « <e> »` | an operator with nothing after it |
 | `« <t> » inattendu dans « <e> »` | something out of place, such as two operands in a row |
 | `une expression ne peut être vide` | `var $x =` with nothing after the `=` |
@@ -38,6 +40,9 @@ adds.
 | `résultat trop grand pour un réel` | a decimal result too large |
 | `longueur maximale d'une chaîne dépassée` | a string over 10,000 characters, typed with `entre` included |
 | `division par 0` | `/` or `%` by zero, integer or decimal |
+| `indice <i> hors du tableau (taille <n>)` | a cell that does not exist: the first is `0`, the last `taille` minus one |
+| `un indice doit être un entier` | an index that is a decimal, a string, a boolean or an array |
+| `taille maximale d'un tableau dépassée` | an array over 10,000 values, nested ones included |
 
 ## Instructions
 

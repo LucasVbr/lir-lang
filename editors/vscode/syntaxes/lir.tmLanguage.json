@@ -38,7 +38,7 @@
         },
         {
           "comment": "Words that work as unary operators, and the words that combine booleans",
-          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine|reel|et|ou|non)(?![\\p{L}\\p{N}_])",
+          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine|reel|taille|et|ou|non|dans)(?![\\p{L}\\p{N}_])",
           "name": "keyword.operator.word.lir"
         },
         {
@@ -63,7 +63,7 @@
           "name": "keyword.operator.comparison.lir"
         },
         {
-          "match": "[+\\-*/%]",
+          "match": "[+\\-*/%@]",
           "name": "keyword.operator.arithmetic.lir"
         },
         {
@@ -73,6 +73,18 @@
         {
           "match": "\\)",
           "name": "punctuation.section.parens.end.lir"
+        },
+        {
+          "match": "\\[",
+          "name": "punctuation.section.brackets.begin.lir"
+        },
+        {
+          "match": "\\]",
+          "name": "punctuation.section.brackets.end.lir"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.comma.lir"
         },
         {
           "match": ":",

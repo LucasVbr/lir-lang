@@ -28,6 +28,7 @@ const demos: [string, Record<Language, string>][] = [
   ['calculs', {en: 'Calculations and types', fr: 'Calculs et types'}],
   ['conditions', {en: 'Conditions', fr: 'Conditions'}],
   ['moyenne', {en: 'Average of three marks', fr: 'Moyenne de trois notes'}],
+  ['notes', {en: 'Marks in an array', fr: 'Des notes dans un tableau'}],
 ];
 
 /** The repository's examples/, next to the playground, or /examples in the image */

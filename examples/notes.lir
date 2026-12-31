@@ -1,0 +1,21 @@
+10 affiche "Combien de notes ? "
+20 entre $n
+30 var $notes = []
+40 var $i = 0
+50 si $i >= $n vaen 110
+60 affiche "Note " + ($i + 1) + " : "
+70 entre $note
+80 var $notes @= [$note]
+90 var $i += 1
+100 vaen 50
+110 var $somme = 0.0
+120 var $meilleure = $notes[0]
+130 var $i = 0
+140 var $somme += $notes[$i]
+150 si $notes[$i] <= $meilleure vaen 170
+160 var $meilleure = $notes[$i]
+170 var $i += 1
+180 si $i < taille $notes vaen 140
+190 affiche "Notes : " + $notes + "\n"
+200 affiche "Moyenne : " + $somme / taille $notes + "\n"
+210 affiche "Meilleure note : " + $meilleure + "\n"

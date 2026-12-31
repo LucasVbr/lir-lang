@@ -24,6 +24,7 @@ other differences are fixes and rare inputs.
 | `si` | one comparison | any boolean expression, a variable included |
 | String length | 70 characters at most | 10,000 characters at most |
 | Decimals | none | `3.5`, with `reel`; `7 / 2` stays `3`, `7.0 / 2` is `3.5` |
+| Arrays | none | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
 
 LIR 1 programs with integer variables no longer load: write their variables
 with `$`. Strings and the rest of the language read as before.
