@@ -2,7 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
-use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, RelOperator};
+use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator};
 use crate::context::Context;
 use crate::error::Error;
 use crate::files::{Disk, Files};
@@ -252,10 +252,11 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             }
             Instruction::Var(target, expr) => {
                 let value = self.eval(expr)?;
-                self.context.set(target, value);
+                self.context.set(variable(target)?, value);
                 Ok(Outcome::Ok)
             }
             Instruction::Update(target, op, expr) => {
+                let target = variable(target)?;
                 let current = self.context.get(target)?;
                 let value = combine(*op, current, self.eval(expr)?)?;
                 self.context.set(target, value);
@@ -265,8 +266,8 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 self.program.stop();
                 Ok(Outcome::Ok)
             }
-            Instruction::Entre(id) => {
-                self.read_into(id)?;
+            Instruction::Entre(target) => {
+                self.read_into(variable(target)?)?;
                 Ok(Outcome::Ok)
             }
             Instruction::Procedure(target) => {
@@ -298,6 +299,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         Ok(match expr {
             Expr::Literal(value) => value.clone(),
             Expr::Variable(id) => self.context.get(id)?,
+            Expr::Array(_) | Expr::Index { .. } => return Err(incompatible()),
             Expr::Neg(operand) => match self.eval(operand)? {
                 Value::Int(n) => Value::Int(n.wrapping_neg()),
                 Value::Float(x) => Value::Float(-x),
@@ -394,6 +396,7 @@ fn apply(operator: BinOp, left: i32, right: i32) -> Result<i32, Error> {
         BinOp::Div => left.wrapping_div(right),
         BinOp::Rem if right == 0 => return Err(division_by_zero()),
         BinOp::Rem => left.wrapping_rem(right),
+        BinOp::Concat => return Err(incompatible()),
     })
 }
 
@@ -434,6 +437,7 @@ fn apply_decimal(operator: BinOp, left: f64, right: f64) -> Result<f64, Error> {
         BinOp::Mul => left * right,
         BinOp::Div => left / right,
         BinOp::Rem => left % right,
+        BinOp::Concat => return Err(incompatible()),
     };
     if result.is_finite() {
         Ok(result)
@@ -465,6 +469,15 @@ fn compare(op: RelOperator, left: Value, right: Value) -> Result<bool, Error> {
         RelOperator::Eq => ordering.is_eq(),
         RelOperator::Ne => ordering.is_ne(),
     })
+}
+
+/// The variable of a place without indices. Cells come with arrays.
+fn variable(place: &Place) -> Result<&Identifier, Error> {
+    if place.indices.is_empty() {
+        Ok(&place.name)
+    } else {
+        Err(incompatible())
+    }
 }
 
 fn incompatible() -> Error {

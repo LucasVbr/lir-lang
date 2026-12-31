@@ -20,6 +20,8 @@ pub enum Conversion {
     Str,
     /// `reel`: an integer or a text read as a decimal.
     Real,
+    /// `taille`: the cells of an array, or the characters of a string.
+    Size,
 }
 
 impl Conversion {
@@ -29,6 +31,7 @@ impl Conversion {
             Conversion::Int => "entier",
             Conversion::Str => "chaine",
             Conversion::Real => "reel",
+            Conversion::Size => "taille",
         }
     }
 
@@ -38,6 +41,7 @@ impl Conversion {
             "entier" => Conversion::Int,
             "chaine" => Conversion::Str,
             "reel" => Conversion::Real,
+            "taille" => Conversion::Size,
             _ => return None,
         })
     }
@@ -76,13 +80,15 @@ pub enum BinOp {
     Mul,
     Div,
     Rem,
+    /// `@`: two arrays end to end.
+    Concat,
 }
 
 impl BinOp {
-    /// How tightly it binds: `* / %` before `+ -`.
+    /// How tightly it binds: `* / %` before `+ - @`.
     pub fn precedence(self) -> u8 {
         match self {
-            BinOp::Add | BinOp::Sub => 4,
+            BinOp::Add | BinOp::Sub | BinOp::Concat => 4,
             BinOp::Mul | BinOp::Div | BinOp::Rem => 5,
         }
     }
@@ -94,6 +100,7 @@ impl BinOp {
             BinOp::Mul => "*",
             BinOp::Div => "/",
             BinOp::Rem => "%",
+            BinOp::Concat => "@",
         }
     }
 }
@@ -103,6 +110,14 @@ impl BinOp {
 pub enum Expr {
     Literal(Value),
     Variable(Identifier),
+    /// `[a, b]`: an array of the values of its expressions.
+    Array(Vec<Expr>),
+    /// `e[i]`: a cell of an array, the first being 0. It binds tighter than
+    /// every prefix operator.
+    Index {
+        array: Box<Expr>,
+        index: Box<Expr>,
+    },
     /// A unary minus.
     Neg(Box<Expr>),
     /// `non`, which binds like a unary minus.
@@ -141,7 +156,9 @@ impl Expr {
             Expr::Compare { .. } => COMPARE,
             Expr::Binary { op, .. } => op.precedence(),
             Expr::Neg(_) | Expr::Not(_) | Expr::Convert(..) => PREFIX,
-            Expr::Literal(_) | Expr::Variable(_) => PREFIX + 1,
+            Expr::Literal(_) | Expr::Variable(_) | Expr::Array(_) | Expr::Index { .. } => {
+                PREFIX + 1
+            }
         }
     }
 }
@@ -160,6 +177,20 @@ impl fmt::Display for Expr {
         match self {
             Expr::Literal(value) => f.write_str(&value.literal()),
             Expr::Variable(id) => write!(f, "{id}"),
+            Expr::Array(cells) => {
+                f.write_str("[")?;
+                for (i, cell) in cells.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "{cell}")?;
+                }
+                f.write_str("]")
+            }
+            Expr::Index { array, index } => {
+                write_operand(f, array, PREFIX + 1)?;
+                write!(f, "[{index}]")
+            }
             Expr::Neg(operand) => {
                 f.write_str("-")?;
                 write_operand(f, operand, PREFIX)
@@ -233,15 +264,33 @@ impl fmt::Display for RelOperator {
     }
 }
 
+/// What `var` and `entre` assign: a variable, or a cell of the array it
+/// holds, as in `$g[1][$i]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    pub name: Identifier,
+    pub indices: Vec<Expr>,
+}
+
+impl fmt::Display for Place {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.name)?;
+        for index in &self.indices {
+            write!(f, "[{index}]")?;
+        }
+        Ok(())
+    }
+}
+
 /// An instruction: what a program line holds. It can also be run at once.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
     /// Prints the value of the expression, or a line break without one.
     Affiche(Option<Expr>),
-    /// Assigns the value of an expression to a variable.
-    Var(Identifier, Expr),
+    /// Assigns the value of an expression to a variable, or to a cell.
+    Var(Place, Expr),
     /// `var $x += e`, and `-=`, `*=`, `/=`, `%=`: `$x = $x op (e)`.
-    Update(Identifier, BinOp, Expr),
+    Update(Place, BinOp, Expr),
     /// Ends the run of the program.
     Stop,
     /// Goes on at a label.
@@ -252,8 +301,8 @@ pub enum Instruction {
     Procedure(Label),
     /// Comes back after the last `procedure`.
     Retour,
-    /// Reads a line into a variable.
-    Entre(Identifier),
+    /// Reads a line into a variable, or into a cell.
+    Entre(Place),
 }
 
 impl fmt::Display for Instruction {
@@ -433,6 +482,10 @@ mod tests {
         assert_eq!(Conversion::from_word("reel"), Some(Conversion::Real));
         assert_eq!(Conversion::Real.word(), "reel");
         let x = Identifier::new("$x").unwrap();
+        let x = Place {
+            name: x,
+            indices: vec![],
+        };
         let var_x = Instruction::Var(x, bin(BinOp::Add, var("a"), int(1)));
         assert_eq!(var_x.to_string(), "var $x = $a + 1");
         let si = Instruction::Si(
@@ -447,5 +500,22 @@ mod tests {
         assert_eq!(Instruction::Affiche(None).to_string(), "affiche");
         let s = Instruction::Affiche(Some(Expr::Literal(Value::Str("a b".into()))));
         assert_eq!(s.to_string(), "affiche \"a b\"");
+        assert_eq!(Conversion::from_word("taille"), Some(Conversion::Size));
+        let index = |array: Expr, index: Expr| Expr::Index {
+            array: Box::new(array),
+            index: Box::new(index),
+        };
+        let place = Place {
+            name: Identifier::new("$g").unwrap(),
+            indices: vec![int(1), var("i")],
+        };
+        let set = Instruction::Var(place, Expr::Array(vec![int(1), Expr::Array(vec![])]));
+        assert_eq!(set.to_string(), "var $g[1][$i] = [1, []]");
+        let sum = index(bin(BinOp::Add, var("a"), var("b")), int(0));
+        assert_eq!(sum.to_string(), "($a + $b)[0]");
+        let neg = index(Expr::Neg(Box::new(var("x"))), int(0));
+        assert_eq!(neg.to_string(), "(-$x)[0]");
+        let nested = index(index(var("g"), int(1)), int(2));
+        assert_eq!(Expr::Neg(Box::new(nested)).to_string(), "-$g[1][2]");
     }
 }
