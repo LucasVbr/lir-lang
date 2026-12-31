@@ -1,11 +1,12 @@
 //! Labels, program lines, and where the program is when it runs.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 use crate::ast::Instruction;
 use crate::error::Error;
 use crate::java;
+use crate::value::MAX_IDENTIFIER_LENGTH;
 
 pub const MIN_LABEL: u32 = 1;
 pub const MAX_LABEL: u32 = 99999;
@@ -41,6 +42,76 @@ impl fmt::Display for Label {
     }
 }
 
+/// The name of a line, as in `20 boucle: affiche $i`: a letter, then
+/// letters or digits, at most 25 characters, and never `vaen`, where `si`
+/// cuts its condition.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Name(String);
+
+impl Name {
+    pub fn parse(text: &str) -> Result<Name, Error> {
+        let name = java::trim(text);
+        let valid = name.chars().next().is_some_and(java::is_letter)
+            && name.chars().all(java::is_letter_or_digit)
+            && java::len(name) <= MAX_IDENTIFIER_LENGTH
+            && name != "vaen";
+        if valid {
+            Ok(Name(name.to_owned()))
+        } else {
+            Err(invalid_label())
+        }
+    }
+}
+
+impl fmt::Display for Name {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Where `vaen`, `si`, `procedure`, `lance`, `liste` and `efface` point: a
+/// line number, or the name of a line, looked up when it is used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    Line(Label),
+    Name(Name),
+}
+
+impl Target {
+    /// A line number if the text is one, otherwise a name.
+    pub fn parse(text: &str) -> Result<Target, Error> {
+        Label::parse(text)
+            .map(Target::Line)
+            .or_else(|_| Name::parse(text).map(Target::Name))
+    }
+}
+
+impl fmt::Display for Target {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Target::Line(label) => write!(f, "{label}"),
+            Target::Name(name) => write!(f, "{name}"),
+        }
+    }
+}
+
+/// A line of the program.
+#[derive(Debug)]
+struct Line {
+    name: Option<Name>,
+    instruction: Instruction,
+}
+
+impl Line {
+    /// The line as `liste` and `sauve` write it.
+    fn text(&self, label: Label) -> String {
+        match &self.name {
+            Some(name) => format!("{label} {name}: {}\n", self.instruction),
+            None => format!("{label} {}\n", self.instruction),
+        }
+    }
+}
+
 /// The program: instructions sorted by label, and the state of its run.
 ///
 /// As in the original, the run is a stack of labels whose top is where to
@@ -49,15 +120,42 @@ impl fmt::Display for Label {
 /// so commands typed afterwards see what the run left on it.
 #[derive(Debug, Default)]
 pub struct Program {
-    lines: BTreeMap<Label, Instruction>,
+    lines: BTreeMap<Label, Line>,
+    /// The label of each named line.
+    names: HashMap<Name, Label>,
     stack: Vec<Label>,
     running: bool,
 }
 
 impl Program {
-    /// Adds a line, or replaces the line with the same label.
-    pub fn insert(&mut self, label: Label, instruction: Instruction) {
-        self.lines.insert(label, instruction);
+    /// Adds a line, or replaces the line with the same label, name
+    /// included. A name another line had moves to this one.
+    pub fn insert(&mut self, label: Label, name: Option<Name>, instruction: Instruction) {
+        if let Some(old) = self.lines.get(&label).and_then(|line| line.name.clone()) {
+            self.names.remove(&old);
+        }
+        if let Some(name) = &name {
+            if let Some(other) = self.names.insert(name.clone(), label) {
+                if let Some(line) = self.lines.get_mut(&other) {
+                    line.name = None;
+                }
+            }
+        }
+        self.lines.insert(label, Line { name, instruction });
+    }
+
+    /// The label a target points to. A name no line has is an error, which
+    /// starts with `word`, the instruction or command that used it. A
+    /// number is kept as it is, whether a line has it or not.
+    pub fn resolve(&self, target: &Target, word: &str) -> Result<Label, Error> {
+        match target {
+            Target::Line(label) => Ok(*label),
+            Target::Name(name) => self.names.get(name).copied().ok_or_else(|| {
+                Error::new(format!(
+                    "{word} impossible car l'étiquette {name} ne correspond à aucune instruction"
+                ))
+            }),
+        }
     }
 
     /// The listing of `liste`: the lines from `start` to `end`.
@@ -66,8 +164,8 @@ impl Program {
     /// since it cannot make the label after it.
     pub fn listing(&self, start: Label, end: Label) -> Result<String, Error> {
         let mut text = String::new();
-        for (label, instruction) in self.lines.range(start..=end) {
-            text += &format!("{label} {instruction}\n");
+        for (label, line) in self.lines.range(start..=end) {
+            text += &line.text(*label);
             if *label == Label::MAX {
                 return Err(invalid_label());
             }
@@ -88,7 +186,9 @@ impl Program {
         }
         let labels: Vec<Label> = self.lines.range(start..=end).map(|(&l, _)| l).collect();
         for label in &labels {
-            self.lines.remove(label);
+            if let Some(name) = self.lines.remove(label).and_then(|line| line.name) {
+                self.names.remove(&name);
+            }
         }
         if labels.last() == Some(&Label::MAX) {
             return Err(invalid_label());
@@ -101,13 +201,14 @@ impl Program {
     pub fn source(&self) -> String {
         self.lines
             .iter()
-            .map(|(label, instruction)| format!("{label} {instruction}\n"))
+            .map(|(label, line)| line.text(*label))
             .collect()
     }
 
     /// Forgets the lines and the state of the run.
     pub fn clear(&mut self) {
         self.lines.clear();
+        self.names.clear();
         self.stack.clear();
     }
 
@@ -168,9 +269,9 @@ impl Program {
         }
         let at = self.stack.pop().expect("a running program has a place");
         match self.lines.range(at..).next() {
-            Some((&label, instruction)) if label.0 < MAX_LABEL => {
+            Some((&label, line)) if label.0 < MAX_LABEL => {
                 self.stack.push(Label(label.0 + 1));
-                Some(instruction.clone())
+                Some(line.instruction.clone())
             }
             _ => {
                 self.running = false;
@@ -199,10 +300,36 @@ mod tests {
     }
 
     #[test]
+    fn names() {
+        for good in ["boucle", "Fin2", "debut", "fin", "été"] {
+            assert_eq!(
+                Name::parse(good).map(|n| n.to_string()),
+                Ok(good.to_owned())
+            );
+        }
+        let long = "a".repeat(26);
+        for bad in ["vaen", "2x", "$x", "a-b", "", long.as_str()] {
+            assert_eq!(
+                Name::parse(bad),
+                Err(Error::new("valeur invalide pour une étiquette")),
+                "{bad:?}"
+            );
+        }
+        assert!(Name::parse(&"a".repeat(25)).is_ok());
+        assert_eq!(Target::parse("20"), Ok(Target::Line(Label(20))));
+        assert_eq!(
+            Target::parse("boucle"),
+            Ok(Target::Name(Name::parse("boucle").unwrap()))
+        );
+        assert_eq!(Target::parse("boucle").unwrap().to_string(), "boucle");
+        assert_eq!(Target::parse(" 20 ").unwrap().to_string(), "20");
+    }
+
+    #[test]
     fn runs_lines_in_order_and_never_99999() {
         let mut program = Program::default();
         for label in [30, 10, 99999, 20] {
-            program.insert(Label(label), Instruction::Stop);
+            program.insert(Label(label), None, Instruction::Stop);
         }
         program.start(Label(15));
         let mut ran = Vec::new();

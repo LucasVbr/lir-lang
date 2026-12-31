@@ -1,6 +1,8 @@
 ## Lines moved from tests/cases/liste.txt, where LIR 2 differs from LIR 1 on purpose.
 ## divergence: a string literal is not an identifier: LIR 1 accepted this line and assigned nothing
 70 var "a" = "b"
+## divergence: a word is a line name, looked up when used (LIR 2.5)
+liste 20:abc
 
 ## The session of tests/cases/liste.txt in LIR 2, every variable written with $.
 ## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.

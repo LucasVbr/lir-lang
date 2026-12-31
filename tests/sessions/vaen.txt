@@ -1,3 +1,7 @@
+## Lines moved from tests/cases/vaen.txt, where LIR 2 differs from LIR 1 on purpose.
+## divergence: a word is a line name, looked up when used (LIR 2.5)
+vaen x
+
 ## The session of tests/cases/vaen.txt in LIR 2, every variable written with $.
 ## Its output is the jar's on the LIR 1 session, $ aside, but for the divergences.
 10 var $i = 0

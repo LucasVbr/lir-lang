@@ -77,8 +77,8 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 return Ok(());
             };
             let result = parser::parse_line(&line).and_then(|parsed| match parsed {
-                Parsed::Line(label, instruction) => {
-                    self.program.insert(label, instruction);
+                Parsed::Line(label, name, instruction) => {
+                    self.program.insert(label, name, instruction);
                     self.print("ok\n")?;
                     Ok(Outcome::Continue)
                 }
@@ -151,12 +151,21 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Continue)
             }
             Command::Lance(start) => {
-                self.program.start(start.unwrap_or(Label::MIN));
+                let start = match start {
+                    Some(target) => self.program.resolve(target, "lance")?,
+                    None => Label::MIN,
+                };
+                self.program.start(start);
                 self.run_program()?;
                 Ok(Outcome::Continue)
             }
             Command::Liste(start, end) => {
-                let listing = self.program.listing(*start, *end)?;
+                let start = self.program.resolve(start, "liste")?;
+                let end = self.program.resolve(end, "liste")?;
+                if start > end {
+                    return Err(Error::new(parser::LISTE_USAGE));
+                }
+                let listing = self.program.listing(start, end)?;
                 self.print(&listing)?;
                 Ok(Outcome::Continue)
             }
@@ -175,7 +184,9 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Command::Efface(start, end) => {
-                self.program.erase(*start, *end)?;
+                let start = self.program.resolve(start, "efface")?;
+                let end = self.program.resolve(end, "efface")?;
+                self.program.erase(start, end)?;
                 Ok(Outcome::Ok)
             }
             Command::Instruction(instruction) => self.execute(instruction),
@@ -204,7 +215,7 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 return Err(Error::new(format!("{line} n'est pas une ligne valide")));
             }
             match parser::parse_program_line(line) {
-                Ok((label, instruction)) => self.program.insert(label, instruction),
+                Ok((label, name, instruction)) => self.program.insert(label, name, instruction),
                 Err(_) => {
                     self.program.clear();
                     return Err(Error::new(format!("{line} => ligne {count}")));
@@ -283,7 +294,8 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Instruction::Procedure(target) => {
-                self.program.call(*target);
+                let target = self.program.resolve(target, "procedure")?;
+                self.program.call(target);
                 Ok(Outcome::Ok)
             }
             Instruction::Retour => {
@@ -291,12 +303,16 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
                 Ok(Outcome::Ok)
             }
             Instruction::Vaen(target) => {
-                self.jump(*target)?;
+                let target = self.program.resolve(target, "vaen")?;
+                self.jump(target)?;
                 Ok(Outcome::Ok)
             }
             Instruction::Si(condition, target) => {
                 match self.eval(condition)? {
-                    Value::Bool(true) => self.jump(*target)?,
+                    Value::Bool(true) => {
+                        let target = self.program.resolve(target, "vaen")?;
+                        self.jump(target)?
+                    }
                     Value::Bool(false) => {}
                     _ => return Err(Error::new("la condition doit être un booléen")),
                 }
@@ -1296,6 +1312,119 @@ mod tests {
             "nok : /c.lir est introuvable\n\
              nok : impossible de sauvegarder le programme dans le fichier \
              (le chemin est peut-être invalide)\n"
+        );
+    }
+
+    #[test]
+    fn names_jump_forward() {
+        let (out, err) = run("10 vaen fin\n20 affiche \"non\"\n90 fin: affiche \"fin\"\nlance\n");
+        assert_eq!(err, "");
+        assert!(out.contains("fin\n") && !out.contains("non"), "{out}");
+    }
+
+    #[test]
+    fn names_loop() {
+        let (out, err) = run(
+            "10 var $i = 0\n20 boucle: var $i += 1\n30 si $i < 3 vaen boucle\n40 affiche $i\nlance\n",
+        );
+        assert_eq!(err, "");
+        assert!(
+            out.ends_with("ok\n3\n\n") || out.ends_with("ok\n3\n"),
+            "{out:?}"
+        );
+    }
+
+    #[test]
+    fn names_in_procedure_and_lance() {
+        let (out, err) = run(
+            "10 affiche \"a\"\n20 stop\n30 sp: affiche \"b\"\n40 retour\n\
+             50 debut2: procedure sp\n60 affiche \"c\"\n70 stop\nlance debut2\n",
+        );
+        assert_eq!(err, "");
+        assert!(out.contains("bc") && !out.contains('a'), "{out:?}");
+    }
+
+    #[test]
+    fn names_missing() {
+        let (_, err) = run(
+            "10 affiche 1\nvaen nulle\nprocedure nulle\nlance nulle\nliste nulle:nulle\n\
+             efface nulle:nulle\n20 si vrai vaen nulle\nlance\n",
+        );
+        let message = |word: &str| {
+            format!("nok : {word} impossible car l'étiquette nulle ne correspond à aucune instruction\n")
+        };
+        assert_eq!(
+            err,
+            ["vaen", "procedure", "lance", "liste", "efface", "vaen"]
+                .map(message)
+                .concat()
+        );
+    }
+
+    #[test]
+    fn names_move() {
+        let (out, err) = run("10 a: affiche 1\n20 a: affiche 2\nliste\nvaen a\n");
+        assert_eq!(err, "");
+        assert!(out.contains("10 affiche 1\n20 a: affiche 2\n"), "{out}");
+        assert!(out.ends_with("20 a: affiche 2\n2ok\n"), "{out:?}");
+        let (out, _) = run("10 a: affiche 1\n10 affiche 3\nliste\n");
+        assert!(out.contains("10 affiche 3\n"), "{out}");
+        let (_, err) = run("10 a: affiche 1\n10 affiche 3\nvaen a\n");
+        assert_eq!(
+            err,
+            "nok : vaen impossible car l'étiquette a ne correspond à aucune instruction\n"
+        );
+    }
+
+    #[test]
+    fn names_range_order() {
+        let (out, err) = run(
+            "10 debut: affiche 1\n20 fin: affiche 2\nliste fin:debut\nliste debut:fin\n\
+             efface debut:fin\nliste\nvaen debut\n",
+        );
+        assert!(
+            out.contains("10 debut: affiche 1\n20 fin: affiche 2\n"),
+            "{out}"
+        );
+        assert!(out.contains("aucune ligne à afficher"), "{out}");
+        assert_eq!(
+            err,
+            "nok : usage liste <étiquette_début>:<étiquette_fin> avec <étiquette_début> <= <étiquette_fin> \n\
+             nok : vaen impossible car l'étiquette debut ne correspond à aucune instruction\n"
+        );
+    }
+
+    #[test]
+    fn names_round_trip() {
+        let mut files = crate::files::Memory::new();
+        files.insert("deux.lir", "10 a: affiche 1\n20 a: affiche 2\n");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let input = "10 boucle: affiche 1\n20 vaen boucle\nsauve n.lir\ndebut\ncharge n.lir\n\
+                     liste\ncharge deux.lir\nliste\nfin\n";
+        Interpreter::new(input.as_bytes(), &mut out, &mut err)
+            .with_files(files)
+            .run()
+            .unwrap();
+        let (out, err) = (
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        );
+        assert_eq!(err, "");
+        assert!(
+            out.contains("10 boucle: affiche 1\n20 vaen boucle\n"),
+            "{out}"
+        );
+        assert!(out.contains("10 affiche 1\n20 a: affiche 2\n"), "{out}");
+    }
+
+    #[test]
+    fn lines_that_look_like_names() {
+        let (out, err) =
+            run("20 affiche \"a: b\"\n30 var $x = 1\n40 si $x = \"vaen\" vaen 100\nliste\n");
+        assert_eq!(err, "");
+        assert!(
+            out.contains("20 affiche \"a: b\"\n30 var $x = 1\n40 si $x = \"vaen\" vaen 100\n"),
+            "{out}"
         );
     }
 }
