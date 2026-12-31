@@ -14,7 +14,6 @@ lance
 lance 46
 lance 0
 lance 100000
-lance abc
 lance 10 20
 lance \u{661}\u{660}
 stop

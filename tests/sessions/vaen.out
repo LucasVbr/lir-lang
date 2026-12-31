@@ -1,6 +1,8 @@
 Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
+? nok : vaen impossible car l'étiquette x ne correspond à aucune instruction
+? nok : ligne vide
 ? ok
 ? ok
 ? ok

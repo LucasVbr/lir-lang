@@ -20,7 +20,7 @@ use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, 
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
-use crate::program::Label;
+use crate::program::{Label, Name, Target};
 use crate::value::{parse_decimal, Identifier, Value};
 
 /// What a line typed at the prompt is.
@@ -28,8 +28,8 @@ use crate::value::{parse_decimal, Identifier, Value};
 pub enum Parsed {
     /// To run at once.
     Command(Command),
-    /// To add to the program.
-    Line(Label, Instruction),
+    /// To add to the program, with the line's name if it has one.
+    Line(Label, Option<Name>, Instruction),
 }
 
 type Spanned<'s> = (Token<'s>, Range<usize>);
@@ -58,22 +58,28 @@ pub fn parse_line(line: &str) -> Result<Parsed, Error> {
     };
     if starts_with_digit {
         let label = &line[span.clone()];
-        let (keyword, arguments) = split_keyword(line, &tokens[1..])?;
+        // `20 boucle: affiche $i` names the line.
+        let (name, rest) = match &tokens[1..] {
+            [(Token::Ident(word), _), (Token::Colon, _), rest @ ..] => (Some(*word), rest),
+            rest => (None, rest),
+        };
+        let (keyword, arguments) = split_keyword(line, rest)?;
         if !keyword.is_instruction() {
             return Err(unknown_keyword());
         }
         let instruction = parse_instruction(keyword, line, arguments)?;
         let label = Label::parse(label)?;
-        return Ok(Parsed::Line(label, instruction));
+        let name = name.map(Name::parse).transpose()?;
+        return Ok(Parsed::Line(label, name, instruction));
     }
     let (keyword, arguments) = split_keyword(line, &tokens)?;
     parse_command(keyword, line, arguments).map(Parsed::Command)
 }
 
 /// Parses a line of a program file: it must have a label.
-pub fn parse_program_line(line: &str) -> Result<(Label, Instruction), Error> {
+pub fn parse_program_line(line: &str) -> Result<(Label, Option<Name>, Instruction), Error> {
     match parse_line(line)? {
-        Parsed::Line(label, instruction) => Ok((label, instruction)),
+        Parsed::Line(label, name, instruction) => Ok((label, name, instruction)),
         Parsed::Command(_) => Err(Error::new(format!("{line} n'est pas une ligne valide"))),
     }
 }
@@ -122,7 +128,7 @@ fn parse_command(keyword: Keyword, line: &str, arguments: &[Spanned]) -> Result<
             Ok(Command::Fin)
         }
         Keyword::Lance if text.is_empty() => Ok(Command::Lance(None)),
-        Keyword::Lance => Label::parse(text).map(|label| Command::Lance(Some(label))),
+        Keyword::Lance => Target::parse(text).map(|target| Command::Lance(Some(target))),
         Keyword::Liste => parse_liste(text),
         Keyword::Efface => parse_efface(text),
         Keyword::Charge => {
@@ -165,9 +171,9 @@ fn parse_instruction(
             Ok(Instruction::Retour)
         }
         Keyword::Vaen if text.is_empty() => Err(Error::new("usage vaen <étiquette>")),
-        Keyword::Vaen => Label::parse(text).map(Instruction::Vaen),
+        Keyword::Vaen => Target::parse(text).map(Instruction::Vaen),
         Keyword::Procedure if text.is_empty() => Err(Error::new("usage procedure <étiquette>")),
-        Keyword::Procedure => Label::parse(text).map(Instruction::Procedure),
+        Keyword::Procedure => Target::parse(text).map(Instruction::Procedure),
         Keyword::Entre => match parse_place(line, arguments) {
             Some((place, used)) if used == arguments.len() => place.map(Instruction::Entre),
             _ => Err(Error::new("usage entre <identificateur>")),
@@ -270,11 +276,12 @@ fn parse_si(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
         .iter()
         .rposition(|(token, _)| *token == Token::Ident("vaen"))
         .filter(|&i| i > 0);
-    let (vaen, label) = match (vaen, arguments) {
-        (Some(vaen), _) => (vaen, raw(line, &arguments[vaen + 1..])),
-        // LIR 1 cuts at the last `vaen`, so the label may follow it unspaced.
+    let (vaen, label, glued) = match (vaen, arguments) {
+        (Some(vaen), _) => (vaen, raw(line, &arguments[vaen + 1..]), false),
+        // LIR 1 cuts at the last `vaen`, so the label may follow it unspaced:
+        // a number only, since a glued name is more likely a typo.
         (None, [_, .., (Token::Ident(word), _)]) if word.len() > 4 && word.starts_with("vaen") => {
-            (arguments.len() - 1, &word[4..])
+            (arguments.len() - 1, &word[4..], true)
         }
         _ => return Err(usage()),
     };
@@ -282,8 +289,12 @@ fn parse_si(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
         return Err(usage());
     }
     let condition = expression(line, &arguments[..vaen])?;
-    let label = Label::parse(label)?;
-    Ok(Instruction::Si(condition, label))
+    let target = if glued {
+        Label::parse(label).map(Target::Line)?
+    } else {
+        Target::parse(label)?
+    };
+    Ok(Instruction::Si(condition, target))
 }
 
 fn no_arguments(text: &str, message: &str) -> Result<(), Error> {
@@ -295,19 +306,28 @@ fn no_arguments(text: &str, message: &str) -> Result<(), Error> {
 }
 
 /// `liste`, or `liste <start>:<end>` with start <= end.
+/// The error of `liste` with its ends in the wrong order, or malformed.
+pub const LISTE_USAGE: &str = "usage liste <étiquette_début>:<étiquette_fin> \
+                               avec <étiquette_début> <= <étiquette_fin> ";
+
 fn parse_liste(text: &str) -> Result<Command, Error> {
-    const USAGE: &str = "usage liste <étiquette_début>:<étiquette_fin> \
-                         avec <étiquette_début> <= <étiquette_fin> ";
+    const USAGE: &str = LISTE_USAGE;
     if text.is_empty() {
-        return Ok(Command::Liste(Label::MIN, Label::MAX));
+        return Ok(Command::Liste(
+            Target::Line(Label::MIN),
+            Target::Line(Label::MAX),
+        ));
     }
     let parts = split_colons(text);
     if parts.len() < 2 {
         return Err(Error::new(USAGE));
     }
-    let (start, end) = (Label::parse(parts[0])?, Label::parse(parts[1])?);
-    if start > end {
-        return Err(Error::new(USAGE));
+    let (start, end) = (Target::parse(parts[0])?, Target::parse(parts[1])?);
+    // Names are checked when they are looked up.
+    if let (Target::Line(start), Target::Line(end)) = (&start, &end) {
+        if start > end {
+            return Err(Error::new(USAGE));
+        }
     }
     Ok(Command::Liste(start, end))
 }
@@ -319,8 +339,8 @@ fn parse_efface(text: &str) -> Result<Command, Error> {
         return Err(Error::new("usage efface <étiquette_début>:<étiquette_fin>"));
     }
     Ok(Command::Efface(
-        Label::parse(parts[0])?,
-        Label::parse(parts[1])?,
+        Target::parse(parts[0])?,
+        Target::parse(parts[1])?,
     ))
 }
 
@@ -715,7 +735,10 @@ mod tests {
     /// The parsed line printed back, or the error message.
     fn parse(line: &str) -> Result<String, String> {
         match parse_line(line) {
-            Ok(Parsed::Line(label, instruction)) => Ok(format!("{label} {instruction}")),
+            Ok(Parsed::Line(label, None, instruction)) => Ok(format!("{label} {instruction}")),
+            Ok(Parsed::Line(label, Some(name), instruction)) => {
+                Ok(format!("{label} {name}: {instruction}"))
+            }
             Ok(Parsed::Command(Command::Instruction(instruction))) => Ok(instruction.to_string()),
             Ok(Parsed::Command(command)) => Ok(format!("{command:?}")),
             Err(error) => Err(error.message().to_owned()),
@@ -855,7 +878,7 @@ mod tests {
         assert_eq!(parse("lance"), Ok("Lance(None)".into()));
         assert_eq!(
             parse("liste 10:20"),
-            Ok("Liste(Label(10), Label(20))".into())
+            Ok("Liste(Line(Label(10)), Line(Label(20)))".into())
         );
         assert_eq!(
             parse("charge  examples/a b.lir "),
@@ -981,6 +1004,50 @@ mod tests {
         assert_eq!(
             error(&format!("affiche {huge}")),
             format!("« {huge} » dépasse les limites d'un réel")
+        );
+    }
+
+    #[test]
+    fn line_names() {
+        same("20 boucle: affiche $i");
+        same("30 si $i < 10 vaen boucle");
+        same("40 procedure affichage");
+        same("50 vaen 20");
+        same("60 vaen fin");
+        assert_eq!(
+            parse("20 boucle : affiche $i"),
+            Ok("20 boucle: affiche $i".to_owned())
+        );
+        assert_eq!(
+            parse("20 boucle:affiche $i"),
+            Ok("20 boucle: affiche $i".to_owned())
+        );
+        assert!(parse("lance boucle").is_ok());
+        assert!(parse("liste debut:fin").is_ok());
+        assert!(parse("liste 10:fin").is_ok());
+        assert!(parse("efface debut:fin").is_ok());
+        assert_eq!(
+            error("20 vaen: affiche 1"),
+            "valeur invalide pour une étiquette"
+        );
+        assert_eq!(error("vaen 2x"), "valeur invalide pour une étiquette");
+        assert_eq!(
+            error(&format!("vaen {}", "a".repeat(26))),
+            "valeur invalide pour une étiquette"
+        );
+        assert_eq!(error("boucle: affiche 1"), "mot clé inconnu");
+        assert_eq!(
+            error("si $x < 3 vaenboucle"),
+            "valeur invalide pour une étiquette"
+        );
+        same("si $x < 3 vaen 100");
+        assert_eq!(
+            parse("si $x < 3 vaen100"),
+            Ok("si $x < 3 vaen 100".to_owned())
+        );
+        assert_eq!(
+            error("liste 20:10"),
+            "usage liste <étiquette_début>:<étiquette_fin> avec <étiquette_début> <= <étiquette_fin> "
         );
     }
 

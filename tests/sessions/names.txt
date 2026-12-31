@@ -1,0 +1,42 @@
+## Line names (LIR 2.5): 20 boucle: affiche $i names line 20, and vaen, si,
+## procedure, lance, liste and efface take a name wherever they take a number.
+10 var $i = 0
+20 boucle: var $i += 1
+30 si $i < 3 vaen boucle
+40 vaen fin
+50 affiche "jamais"
+90 fin: affiche $i
+lance
+liste
+liste boucle:fin
+liste 10:boucle
+## a name is looked up when it is used
+vaen nulle
+procedure nulle
+lance nulle
+liste nulle:fin
+efface nulle:fin
+liste fin:boucle
+## a name given to another line moves there; typing a line again drops its name
+60 boucle: affiche "ici"
+liste
+lance boucle
+90 affiche "plus de nom"
+vaen fin
+## names are like variable names without the $, but never vaen
+70 vaen: affiche 1
+vaen 2x
+vaen aaaaaaaaaaaaaaaaaaaaaaaaaa
+si $i < 3 vaenboucle
+boucle: affiche 1
+## spaces around the colon are optional; liste writes them back one way
+80 sp : affiche "sp"
+85 retour
+86 sp2:procedure sp
+liste 80:86
+sauve noms.lir
+debut
+charge noms.lir
+liste
+efface sp:sp2
+liste

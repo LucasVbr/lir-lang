@@ -1,6 +1,8 @@
 Interpréteur Langage IUT de Rodez, bienvenue !
 Entrez vos commandes et instructions après l’invite ? 
 
+? nok : lance impossible car l'étiquette abc ne correspond à aucune instruction
+? nok : ligne vide
 ? 
 ? 
 ? ok

@@ -11,7 +11,6 @@ efface 10
 efface
 efface 10:20:30
 efface 0:10
-efface x:10
 efface 1:99999
 liste
 10 efface 1:2

@@ -16,7 +16,6 @@ lance
 liste 20:20
 procedure
 procedure 0
-procedure x
 retour x
 10 retour x
 10 procedure

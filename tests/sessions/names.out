@@ -1,0 +1,73 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? 3
+? 10 var $i = 0
+20 boucle: var $i += 1
+30 si $i < 3 vaen boucle
+40 vaen fin
+50 affiche "jamais"
+90 fin: affiche $i
+? 20 boucle: var $i += 1
+30 si $i < 3 vaen boucle
+40 vaen fin
+50 affiche "jamais"
+90 fin: affiche $i
+? 10 var $i = 0
+20 boucle: var $i += 1
+? nok : vaen impossible car l'étiquette nulle ne correspond à aucune instruction
+? nok : procedure impossible car l'étiquette nulle ne correspond à aucune instruction
+? nok : lance impossible car l'étiquette nulle ne correspond à aucune instruction
+? nok : liste impossible car l'étiquette nulle ne correspond à aucune instruction
+? nok : efface impossible car l'étiquette nulle ne correspond à aucune instruction
+? nok : usage liste <étiquette_début>:<étiquette_fin> avec <étiquette_début> <= <étiquette_fin> 
+? ok
+? 10 var $i = 0
+20 var $i += 1
+30 si $i < 3 vaen boucle
+40 vaen fin
+50 affiche "jamais"
+60 boucle: affiche "ici"
+90 fin: affiche $i
+? ici3
+? ok
+? nok : vaen impossible car l'étiquette fin ne correspond à aucune instruction
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? nok : valeur invalide pour une étiquette
+? nok : mot clé inconnu
+? ok
+? ok
+? ok
+? 80 sp: affiche "sp"
+85 retour
+86 sp2: procedure sp
+? ok
+? ok
+? ok
+? 10 var $i = 0
+20 var $i += 1
+30 si $i < 3 vaen boucle
+40 vaen fin
+50 affiche "jamais"
+60 boucle: affiche "ici"
+80 sp: affiche "sp"
+85 retour
+86 sp2: procedure sp
+90 affiche "plus de nom"
+? ok
+? 10 var $i = 0
+20 var $i += 1
+30 si $i < 3 vaen boucle
+40 vaen fin
+50 affiche "jamais"
+60 boucle: affiche "ici"
+90 affiche "plus de nom"
+? Au revoir, à bientôt !

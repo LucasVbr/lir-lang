@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-use crate::program::Label;
+use crate::program::Target;
 use crate::value::{Identifier, Value};
 
 /// A prefix word that converts or inspects a value.
@@ -305,12 +305,12 @@ pub enum Instruction {
     Update(Place, BinOp, Expr),
     /// Ends the run of the program.
     Stop,
-    /// Goes on at a label.
-    Vaen(Label),
-    /// Goes on at a label if the condition, a boolean, is `vrai`.
-    Si(Expr, Label),
-    /// Goes on at a label, and comes back after this line at `retour`.
-    Procedure(Label),
+    /// Goes on at a line.
+    Vaen(Target),
+    /// Goes on at a line if the condition, a boolean, is `vrai`.
+    Si(Expr, Target),
+    /// Goes on at a line, and comes back after this line at `retour`.
+    Procedure(Target),
     /// Comes back after the last `procedure`.
     Retour,
     /// Reads a line into a variable, or into a cell.
@@ -347,11 +347,11 @@ pub enum Command {
     /// Quits the interpreter.
     Fin,
     /// Runs the program, from its first line or from a label.
-    Lance(Option<Label>),
-    /// Lists the program lines between two labels, included.
-    Liste(Label, Label),
-    /// Deletes the program lines between two labels, included.
-    Efface(Label, Label),
+    Lance(Option<Target>),
+    /// Lists the program lines between two lines, included.
+    Liste(Target, Target),
+    /// Deletes the program lines between two lines, included.
+    Efface(Target, Target),
     /// Replaces the program with the one in a file.
     Charge(String),
     /// Writes the program to a file.
@@ -361,7 +361,7 @@ pub enum Command {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::program::Label;
+    use crate::program::Target;
     use crate::value::{Identifier, Value};
 
     fn int(n: i32) -> Expr {
@@ -506,7 +506,7 @@ mod tests {
                 bin(BinOp::Add, var("a"), int(1)),
                 bin(BinOp::Mul, var("b"), int(2)),
             ),
-            Label::parse("100").unwrap(),
+            Target::parse("100").unwrap(),
         );
         assert_eq!(si.to_string(), "si $a + 1 < $b * 2 vaen 100");
         assert_eq!(Instruction::Affiche(None).to_string(), "affiche");

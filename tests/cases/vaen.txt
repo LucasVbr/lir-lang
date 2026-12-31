@@ -9,7 +9,6 @@ vaen 80
 vaen 81
 vaen 0
 vaen
-vaen x
 vaen 10 20
 10 vaen
 liste
