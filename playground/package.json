@@ -10,19 +10,20 @@
   },
   "scripts": {
     "wasm": "cargo build --release --locked --manifest-path ../web/Cargo.toml --target wasm32-unknown-unknown && cp ../web/target/wasm32-unknown-unknown/release/lir_web.wasm public/lir.wasm",
-    "dev": "node --watch --watch-path=src --watch-path=views src/index.ts",
-    "start": "NODE_ENV=production node src/index.ts",
+    "build": "node src/build.ts",
+    "dev": "node --watch --watch-path=src --watch-path=views --watch-path=public src/dev.ts",
     "check": "tsc",
     "test": "node --test"
   },
   "dependencies": {
-    "@hono/node-server": "^2.2.0",
-    "@lucasvbr/hono-pug": "^0.2.0",
     "@picocss/pico": "^2.1.1",
-    "hono": "^4.13.28"
+    "pug": "^3.0.4"
   },
   "devDependencies": {
+    "@hono/node-server": "^2.2.0",
     "@types/node": "^22.20.8",
+    "@types/pug": "^2.0.10",
+    "hono": "^4.13.28",
     "typescript": "^5.9.3"
   }
 }

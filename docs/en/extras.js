@@ -62,7 +62,7 @@
     button.textContent = "▶";
     button.title = title;
     button.setAttribute("aria-label", title);
-    button.href = site + "/playground/?lang=" + lang + "#" +
+    button.href = site + "/playground/" + lang + "/#" +
       new URLSearchParams({ program: lines.join("\n") + "\n" }).toString();
     code.parentElement.appendChild(button);
   });

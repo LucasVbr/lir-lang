@@ -31,8 +31,8 @@ const demos: [string, Record<Language, string>][] = [
   ['notes', {en: 'Marks in an array', fr: 'Des notes dans un tableau'}],
 ];
 
-/** The repository's examples/, next to the playground, or /examples in the image */
-const examplesDir = process.env.EXAMPLES_DIR ?? root('../examples');
+/** The repository's examples/, next to the playground */
+const examplesDir = root('../examples');
 
 const read = (id: string) =>
   readFileSync(`${examplesDir}/${id}.lir`, 'utf8').replace(/\r\n?/g, '\n').trimEnd() + '\n';
