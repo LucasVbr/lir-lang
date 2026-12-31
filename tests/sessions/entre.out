@@ -17,7 +17,7 @@ Entrez vos commandes et instructions après l’invite ?
 ? [
 ? ok
 ? 1234567890123456789012345678901234567890123456789012345678901234567890
-? nok : type saisi et type demandé incompatibles
+? ok
 ? ok
 ? "guillemets" et = signe
 ? $s = ""guillemets" et = signe"

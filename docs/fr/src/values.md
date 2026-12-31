@@ -8,7 +8,7 @@ LIR a quatre types :
   dépassement fait le tour (`2147483647 + 1` vaut `-2147483648`).
 - les **réels** (`reel`), sur 64 bits comme en Java ou en Python : environ
   15 chiffres significatifs.
-- les **chaînes** d’au plus 70 caractères.
+- les **chaînes** d’au plus 10 000 caractères.
 - les **booléens** : `vrai` et `faux`.
 
 ## Constantes
@@ -18,7 +18,7 @@ LIR a quatre types :
   facultatif : `3.5`, `-0.25`. `.5`, `5.` et `1e3` ne sont pas des réels, et
   `3,5` donne un message qui propose `3.5`.
 - Une chaîne : du texte entre guillemets droits, `"Bonjour"`, `""`. La
-  limite de 70 caractères ne compte pas les guillemets, et compte un
+  limite de 10 000 caractères ne compte pas les guillemets, et compte un
   échappement pour un caractère.
 - Un booléen : `vrai` ou `faux`.
 
@@ -128,7 +128,7 @@ d’un coup :
 affiche "n = " + $n + "\n"
 ```
 
-Le résultat doit tenir en 70 caractères, sinon l’erreur est `longueur
+Le résultat doit tenir en 10 000 caractères, sinon l’erreur est `longueur
 maximale d'une chaîne dépassée`. Comme les opérateurs s’appliquent de gauche
 à droite, `1 + 2 + "a"` vaut `"3a"`, mais `"a" + 1 + 2` vaut `"a12"` : écrivez
 `"a" + (1 + 2)` pour `"a3"`.

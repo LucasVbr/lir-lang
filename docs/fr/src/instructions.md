@@ -58,8 +58,8 @@ Lit une ligne saisie par l’utilisateur dans la variable.
   variable reçoit cet entier.
 - Sinon, quand c’est un réel comme `12.75`, la variable reçoit ce réel.
 - Sinon elle reçoit la ligne telle que tapée, espaces compris, sous forme de
-  chaîne. Une ligne de plus de 70 caractères donne `type saisi et type
-  demandé incompatibles`, et la variable garde sa valeur.
+  chaîne. Une ligne de plus de 10 000 caractères donne `longueur
+  maximale d'une chaîne dépassée`, et la variable garde sa valeur.
 
 `entre` n’affiche pas d’invite : affichez-en une avec `affiche` avant. Pour
 vérifier ce qui a été tapé, utilisez `typede` :

@@ -58,8 +58,8 @@ Reads a line typed by the user into the variable.
 - Otherwise, when it is a decimal such as `12.75`, the variable gets that
   decimal.
 - Otherwise it gets the line as typed, spaces included, as a string. A line
-  of more than 70 characters gives `type saisi et type demandé
-  incompatibles`, and the variable keeps its value.
+  of more than 10,000 characters gives `longueur maximale d'une chaîne
+  dépassée`, and the variable keeps its value.
 
 `entre` prints no prompt of its own: print one with `affiche` first. To
 check what was typed, use `typede`:

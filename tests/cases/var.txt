@@ -6,7 +6,5 @@ affiche $s
 var $s=$s+"!"
 affiche $s
 var $long = "1234567890123456789012345678901234567890"
-var $long = $long + $long
-affiche $long
 var $a="a+b"+"c=d"
 affiche $a

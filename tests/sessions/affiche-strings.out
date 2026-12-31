@@ -3,4 +3,6 @@ Entrez vos commandes et instructions après l’invite ?
 
 ? abc
 ? nok : guillemet fermant attendu dans « "a"b" » (un guillemet dans une chaîne s'écrit \")
+? 12345678901234567890123456789012345678901234567890123456789012345678901
+? 12345678901234567890123456789012345678901234567890123456789012345678901
 ? Au revoir, à bientôt !

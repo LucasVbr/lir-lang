@@ -31,8 +31,8 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : division par 0
 ? -2147483648
 ? ok
-? nok : longueur maximale d'une chaîne dépassée
-? 1234567890123456789012345678901234567890
+? ok
+? 12345678901234567890123456789012345678901234567890123456789012345678901234567890
 ? ok
 ? a+bc=d
 ? ok

@@ -36,7 +36,7 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `« <s> » ne peut pas être converti en entier` | `entier` sur un texte qui n’est pas un entier, ou sur un réel hors des bornes des entiers |
 | `« <s> » ne peut pas être converti en réel` | `reel` sur un texte qui n’est pas un nombre |
 | `résultat trop grand pour un réel` | un résultat réel trop grand |
-| `longueur maximale d'une chaîne dépassée` | une chaîne de plus de 70 caractères |
+| `longueur maximale d'une chaîne dépassée` | une chaîne de plus de 10 000 caractères, saisie avec `entre` comprise |
 | `division par 0` | `/` ou `%` par zéro, entier ou réel |
 
 ## Instructions
@@ -45,7 +45,6 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 |---|---|
 | `usage var <identificateur> = <expression>` | `var` |
 | `usage entre <identificateur>` | `entre` sans une variable après lui |
-| `type saisi et type demandé incompatibles` | `entre` : une ligne saisie de plus de 70 caractères |
 | `usage vaen <étiquette>` | `vaen` sans rien après |
 | `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | saut vers une ligne qui n’existe pas |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` sans `vaen` |
