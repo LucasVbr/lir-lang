@@ -25,6 +25,7 @@ autres différences sont des corrections et des entrées rares.
 | Longueur des chaînes | 70 caractères au plus | 10 000 caractères au plus |
 | Réels | aucun | `3.5`, avec `reel` ; `7 / 2` reste `3`, `7.0 / 2` vaut `3.5` |
 | Tableaux | aucun | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
+| Objets | aucun | `{nom: "Ada"}`, `$e.nom`, `$e["nom"]`, `champs` |
 | Noms de lignes | aucun | `20 boucle: affiche $i`, puis `vaen boucle` |
 | Égal et différent | `=` et `<>` | aussi `==` et `!=` |
 | Commentaires | aucun | `#` jusqu’à la fin de la ligne |

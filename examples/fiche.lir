@@ -1,0 +1,25 @@
+5 # Une fiche d'élève
+10 affiche "Nom : "
+20 entre $nom
+30 affiche "Âge : "
+40 entre $age
+50 var $fiche = {nom: $nom, age: $age, notes: []}
+60 var $i = 1
+70 note: affiche "Note " + $i + " : "
+80 entre $note
+90 var $fiche.notes @= [$note]
+100 var $i += 1
+110 si $i <= 3 vaen note
+120 affiche $fiche + "\n"
+130 # Chaque champ, par son nom
+140 var $champs = champs $fiche
+150 var $i = 0
+160 champ: affiche $champs[$i] + " : " + $fiche[$champs[$i]] + "\n"
+170 var $i += 1
+180 si $i < taille $champs vaen champ
+190 var $somme = 0.0
+200 var $i = 0
+210 somme: var $somme += $fiche.notes[$i]
+220 var $i += 1
+230 si $i < taille $fiche.notes vaen somme
+240 affiche "Moyenne : " + $somme / taille $fiche.notes + "\n"

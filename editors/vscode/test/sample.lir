@@ -100,3 +100,19 @@ procedure sp
 97 affiche "#1" # un commentaire
 #          ^^^^ string.quoted.double.lir
 #               ^^^^^^^^^^^^^^^^^ comment.line.number-sign.lir
+
+98 var $e.age += taille champs {a: 1}
+#      ^^ variable.other.lir
+#        ^ punctuation.accessor.lir
+#         ^^^ - keyword.operator.word.lir
+#             ^ keyword.operator.arithmetic.lir
+#                ^^^^^^ keyword.operator.word.lir
+#                       ^^^^^^ keyword.operator.word.lir
+#                              ^ punctuation.section.braces.begin.lir
+#                                  ^ constant.numeric.integer.lir
+#                                   ^ punctuation.section.braces.end.lir
+
+99 affiche $e.taille + 3.5
+#            ^ punctuation.accessor.lir
+#             ^^^^^^ - keyword.operator.word.lir
+#                      ^^^ constant.numeric.decimal.lir

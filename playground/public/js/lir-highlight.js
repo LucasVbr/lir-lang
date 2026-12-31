@@ -9,7 +9,7 @@
     'lance', 'liste', 'efface', 'charge', 'sauve', 'defs', 'debut', 'fin',
   ];
   // Words that work as unary operators in expressions.
-  var CONVERSIONS = ['typede', 'entier', 'chaine', 'reel', 'taille'];
+  var CONVERSIONS = ['typede', 'entier', 'chaine', 'reel', 'taille', 'champs'];
   // Words that combine booleans, and dans, which compares.
   var LOGIC = ['et', 'ou', 'non', 'dans'];
   var BOOLEANS = ['vrai', 'faux'];
@@ -21,7 +21,7 @@
   var word = /^[\p{L}\p{N}_]+/u;
   var variable = /^\$[\p{L}][\p{L}\p{N}]*/u;
   var number = /^[+-]?\d+(?:\.\d+)?(?![\p{L}\p{N}.])/u;
-  var operator = /^(<=|>=|<>|==|!=|[=<>+\-*\/%:()@\[\],])/;
+  var operator = /^(<=|>=|<>|==|!=|[=<>+\-*\/%:()@\[\],{}.])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,
    * string, escape, variable, number, boolean, operator, comment or text. A string comes in
@@ -77,10 +77,15 @@
       } else if ((first || /[\s=<>+\-*\/%:(@\[,]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
         push('number', m[0]);
       } else if ((m = rest.match(word))) {
-        var isKeyword = first
+        var last = tokens[tokens.length - 1];
+        // After a dot, a word is the name of a field.
+        var isField = !!last && last.type === 'operator' && last.text === '.';
+        var isKeyword = isField
+          ? false
+          : first
           ? KEYWORDS.indexOf(m[0]) >= 0
           : m[0] === 'vaen' || CONVERSIONS.indexOf(m[0]) >= 0 || LOGIC.indexOf(m[0]) >= 0;
-        var isBoolean = !first && BOOLEANS.indexOf(m[0]) >= 0;
+        var isBoolean = !first && !isField && BOOLEANS.indexOf(m[0]) >= 0;
         var isNumber = /^\d+$/.test(m[0]);
         // A name without $ is not a variable.
         push(isKeyword ? 'keyword' : isBoolean ? 'boolean' : isNumber ? 'number' : target ? 'label' : 'text', m[0]);

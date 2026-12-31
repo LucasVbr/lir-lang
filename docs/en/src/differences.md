@@ -25,6 +25,7 @@ other differences are fixes and rare inputs.
 | String length | 70 characters at most | 10,000 characters at most |
 | Decimals | none | `3.5`, with `reel`; `7 / 2` stays `3`, `7.0 / 2` is `3.5` |
 | Arrays | none | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
+| Objects | none | `{nom: "Ada"}`, `$e.nom`, `$e["nom"]`, `champs` |
 | Line names | none | `20 boucle: affiche $i`, then `vaen boucle` |
 | Equal and different | `=` and `<>` | also `==` and `!=` |
 | Comments | none | `#` up to the end of the line |

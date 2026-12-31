@@ -59,11 +59,11 @@
         },
         {
           "comment": "Words that work as unary operators, and the words that combine booleans",
-          "match": "(?<![\\p{L}\\p{N}_$])(typede|entier|chaine|reel|taille|et|ou|non|dans)(?![\\p{L}\\p{N}_])",
+          "match": "(?<![\\p{L}\\p{N}_$.])(typede|entier|chaine|reel|taille|champs|et|ou|non|dans)(?![\\p{L}\\p{N}_])",
           "name": "keyword.operator.word.lir"
         },
         {
-          "match": "(?<![\\p{L}\\p{N}_$])(vrai|faux)(?![\\p{L}\\p{N}_])",
+          "match": "(?<![\\p{L}\\p{N}_$.])(vrai|faux)(?![\\p{L}\\p{N}_])",
           "name": "constant.language.boolean.lir"
         },
         {
@@ -102,6 +102,19 @@
         {
           "match": "\\]",
           "name": "punctuation.section.brackets.end.lir"
+        },
+        {
+          "match": "\\{",
+          "name": "punctuation.section.braces.begin.lir"
+        },
+        {
+          "match": "\\}",
+          "name": "punctuation.section.braces.end.lir"
+        },
+        {
+          "comment": "Before the name of a field: $e.nom",
+          "match": "\\.",
+          "name": "punctuation.accessor.lir"
         },
         {
           "match": ",",

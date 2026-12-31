@@ -120,6 +120,8 @@ LIR 2 changes the language on purpose:
 - **Longer strings:** up to 10,000 characters, where LIR 1 stopped at 70.
 - **Arrays:** `[12, 15.5, 9]`, cells from `$t[0]` as in C, `@` and `@=` to
   add cells, `taille` for the size and `dans` to look for a value.
+- **Objects:** `{nom: "Ada", age: 17}`, fields read as `$e.nom` or
+  `$e["nom"]`, added by `var $e.ville = "Rodez"`, listed by `champs`.
 - **Line names:** `20 boucle: affiche $i` names line 20, so that `vaen
   boucle`, `procedure`, `lance`, `liste` and `efface` can use the name.
 - **`==` and `!=`:** the same comparisons as `=` and `<>`, easier to tell from

@@ -25,7 +25,11 @@ adds.
 | `guillemet fermant attendu dans « <e> » …` | a string that is never closed |
 | `parenthèse fermante attendue dans « <e> »` | a `(` that is never closed |
 | `crochet fermant attendu dans « <e> »` | a `[` that is never closed |
-| `virgule hors d'un tableau dans « <e> »` | a comma that does not separate the cells of an array |
+| `accolade fermante attendue dans « <e> »` | a `{` that is never closed |
+| `virgule hors d'un tableau dans « <e> »` | a comma that does not separate the cells of an array or the fields of an object |
+| `champ attendu : nom: valeur, dans « <e> »` | a field of an object literal written without its name or its colon |
+| `nom de champ attendu après « . » dans « <e> »` | a dot not followed by a field name, as in `$e.` or `$e.2` |
+| `champ <n> écrit deux fois` | an object literal that names a field twice |
 | `opérande attendu après « <op> » dans « <e> »` | an operator with nothing after it |
 | `« <t> » inattendu dans « <e> »` | something out of place, such as two operands in a row |
 | `une expression ne peut être vide` | `var $x =` with nothing after the `=` |
@@ -42,8 +46,11 @@ adds.
 | `division par 0` | `/` or `%` by zero, integer or decimal |
 | `indice <i> hors du tableau (taille <n>)` | a cell that does not exist: the first is `0`, the last `taille` minus one |
 | `un indice doit être un entier` | an index that is a decimal, a string, a boolean or an array |
-| `taille maximale d'un tableau dépassée` | an array over 10,000 values, nested ones included |
-| `tableau trop imbriqué` | arrays nested more than 100 levels deep |
+| `le champ <n> n'existe pas` | a field the object does not have, read |
+| `seul un objet a des champs` | a field of something else than an object, such as `$t.nom` on an array |
+| `le nom d'un champ est une chaîne` | a field reached by something else than a string, such as `$e[0]` |
+| `taille maximale d'un tableau ou d'un objet dépassée` | an array or an object over 10,000 values, nested ones included |
+| `tableau ou objet trop imbriqué` | arrays and objects nested more than 100 levels deep |
 
 ## Instructions
 

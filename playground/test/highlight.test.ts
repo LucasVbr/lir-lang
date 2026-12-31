@@ -91,6 +91,31 @@ test('line names, == and !=', () => {
   assert.deepEqual(kinds('10 affiche "a: b"'), ['label:10', 'keyword:affiche', 'string:"a: b"']);
 });
 
+test('objects, fields and champs', () => {
+  assert.deepEqual(kinds('var $e.age += taille {a: 1}'), [
+    'keyword:var',
+    'variable:$e',
+    'operator:.',
+    'operator:+',
+    'operator:=',
+    'keyword:taille',
+    'operator:{',
+    'operator::',
+    'number:1',
+    'operator:}',
+  ]);
+  assert.deepEqual(kinds('affiche champs $c[0].taille'), [
+    'keyword:affiche',
+    'keyword:champs',
+    'variable:$c',
+    'operator:[',
+    'number:0',
+    'operator:]',
+    'operator:.',
+  ]);
+  assert.deepEqual(kinds('affiche 3.5'), ['keyword:affiche', 'number:3.5']);
+});
+
 test('arrays, taille, dans and @', () => {
   assert.deepEqual(kinds('var $t @= [taille $t[0], -1.5]'), [
     'keyword:var',
