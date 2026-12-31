@@ -74,6 +74,7 @@ marked *(my call)*.
   inside nested arrays *(my call: counting only the top level would let
   `var $t = [$t, $t]` double the memory each turn)*.
   - The check runs wherever an array is made: literals, `@` and assigning a cell.
+- **Depth** *(my call, found by the final review)*: arrays nest at most 100 levels deep, `[]` being one level; past that, the error is `tableau trop imbriqué`. Without it, `var $t = [$t]` repeated 10,000 times crashed the playground's interpreter on its WebAssembly stack.
 - **Errors (new messages, verbatim):**
   - `indice <i> hors du tableau (taille <n>)`: an index below 0 or at least the size;
   - `un indice doit être un entier`: an index that is a decimal, a string, a boolean or an array;

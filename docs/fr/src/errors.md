@@ -43,6 +43,7 @@ de nouveaux messages pour ce qu’ajoute LIR 2.
 | `indice <i> hors du tableau (taille <n>)` | une case qui n’existe pas : la première est la case `0`, la dernière `taille` moins un |
 | `un indice doit être un entier` | un indice réel, chaîne, booléen ou tableau |
 | `taille maximale d'un tableau dépassée` | un tableau de plus de 10 000 valeurs, tableaux imbriqués compris |
+| `tableau trop imbriqué` | des tableaux imbriqués sur plus de 100 niveaux |
 
 ## Instructions
 

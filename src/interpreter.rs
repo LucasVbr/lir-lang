@@ -11,7 +11,10 @@ use crate::input::LineReader;
 use crate::java;
 use crate::parser::{self, Parsed};
 use crate::program::{Label, Program};
-use crate::value::{bool_word, float_text, parse_decimal, weight, Value, MAX_ARRAY_SIZE};
+use crate::value::{
+    bool_word, depth, float_text, parse_decimal, too_deep, weight, Value, MAX_ARRAY_DEPTH,
+    MAX_ARRAY_SIZE,
+};
 
 const PROMPT: &str = "? ";
 const WELCOME: &str = "Interpréteur Langage IUT de Rodez, bienvenue !\n\
@@ -378,6 +381,10 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
             self.context.set(&place.name, value);
             return Ok(());
         }
+        if indices.len() + depth(&value) > MAX_ARRAY_DEPTH {
+            walk(self.context.lookup(&place.name)?, indices)?;
+            return Err(too_deep());
+        }
         let root = self.context.lookup_mut(&place.name)?;
         // The limit counts every nested value: check it before writing,
         // only when the cell grows.
@@ -412,6 +419,13 @@ impl<R: BufRead, W: Write, E: Write> Interpreter<R, W, E> {
         if total + weight(&added) > MAX_ARRAY_SIZE {
             return Err(Error::new("taille maximale d'un tableau dépassée"));
         }
+        let added = Value::Array(added);
+        if indices.len() + depth(&added) > MAX_ARRAY_DEPTH {
+            return Err(too_deep());
+        }
+        let Value::Array(added) = added else {
+            unreachable!("built above")
+        };
         let root = self.context.lookup_mut(&place.name)?;
         if let Value::Array(cells) = indices.iter().try_fold(root, |v, i| cell_mut(v, i))? {
             cells.extend(added);
@@ -1165,6 +1179,29 @@ mod tests {
             err,
             "nok : taille maximale d'un tableau dépassée\n".repeat(3)
         );
+    }
+
+    /// The interpreter recurses into nested arrays; in the playground's
+    /// WebAssembly stack, 10,000 levels crash it.
+    #[test]
+    fn arrays_nest_at_most_100_deep() {
+        let wrap = "var $t = [$t]\n";
+        let (out, err) = run(&format!(
+            "var $t = []\n{}affiche taille $t\n{wrap}affiche typede $t[0]\n",
+            wrap.repeat(99)
+        ));
+        assert_eq!(out, format!("{}1\ntableau\n", "ok\n".repeat(100)));
+        assert_eq!(err, "nok : tableau trop imbriqué\n");
+        let deep = format!("var $t = []\n{}", wrap.repeat(99));
+        let (_, err) = run(&format!("{deep}var $u = [0]\nvar $u[0] = $t\n"));
+        assert_eq!(err, "nok : tableau trop imbriqué\n");
+        let (_, err) = run(&format!("{deep}var $u = [[]]\nvar $u[0] @= [$t]\n"));
+        assert_eq!(err, "nok : tableau trop imbriqué\n");
+        let (out, err) = run(&format!(
+            "{deep}var $u = $t\nvar $u @= [1]\naffiche taille $u\n"
+        ));
+        assert!(out.ends_with("2\n"), "{out}");
+        assert_eq!(err, "");
     }
 
     #[test]

@@ -43,6 +43,7 @@ adds.
 | `indice <i> hors du tableau (taille <n>)` | a cell that does not exist: the first is `0`, the last `taille` minus one |
 | `un indice doit être un entier` | an index that is a decimal, a string, a boolean or an array |
 | `taille maximale d'un tableau dépassée` | an array over 10,000 values, nested ones included |
+| `tableau trop imbriqué` | arrays nested more than 100 levels deep |
 
 ## Instructions
 

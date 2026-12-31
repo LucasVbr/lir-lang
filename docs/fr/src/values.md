@@ -255,9 +255,10 @@ jamais `$a`.
 simplement différentes, donc `[1, "a"] = [1, 2]` vaut `faux`. `<` et les
 autres ne marchent pas sur les tableaux.
 
-**Limite.** Un tableau contient au plus 10 000 valeurs, celles des tableaux
+**Limites.** Un tableau contient au plus 10 000 valeurs, celles des tableaux
 qu’il contient comprises : au-delà, l’erreur est `taille maximale d'un
-tableau dépassée`.
+tableau dépassée`. Les tableaux s’imbriquent sur 100 niveaux au plus (`[]`
+est un niveau, `[[]]` deux) : au-delà, l’erreur est `tableau trop imbriqué`.
 
 Une boucle parcourt un tableau avec un indice, de `0` à `taille` moins un :
 

@@ -248,9 +248,10 @@ changes `$a`.
 is `vrai`, and two cells of different types are simply different, so `[1,
 "a"] = [1, 2]` is `faux`. `<` and the like do not work on arrays.
 
-**Limit.** An array holds at most 10,000 values, those of the arrays inside
+**Limits.** An array holds at most 10,000 values, those of the arrays inside
 it included: past that, the error is `taille maximale d'un tableau
-dépassée`.
+dépassée`. Arrays nest at most 100 levels deep (`[]` is one level, `[[]]`
+two): past that, the error is `tableau trop imbriqué`.
 
 A loop goes through an array with an index, from `0` to `taille` minus
 one:
