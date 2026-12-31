@@ -55,6 +55,7 @@ marked *(my call)*.
   LIR has no functions, so sharing would only confuse.
 - **Comparison:**
   - `=` and `<>` compare two arrays cell by cell. Integers and decimals count as one type there too, so `[2] = [2.0]` is `vrai`.
+  - Two arrays of different sizes are not equal. Two cells of different types are not equal either, so `[1, "a"] = [1, 2]` is `faux`, not an error *(my call: an array often mixes types, and comparing it should not fail)*.
   - `<`, `<=`, `>` and `>=` between arrays are an error.
   - An array compared with a non-array is an error, as for other mixed types.
 
