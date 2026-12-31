@@ -1,3 +1,4 @@
+5 # Compte à rebours depuis un nombre saisi
 10 affiche "Partir de : "
 20 entre $n
 30 boucle: si $n <= 0 vaen fin

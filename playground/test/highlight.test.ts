@@ -45,6 +45,21 @@ test('decimals and reel', () => {
   assert.deepEqual(kinds('affiche 3.5 + 0.25'), ['keyword:affiche', 'number:3.5', 'operator:+', 'number:0.25']);
 });
 
+test('comments', () => {
+  assert.deepEqual(kinds('20 var $i += 1 # un "tour"'), [
+    'label:20',
+    'keyword:var',
+    'variable:$i',
+    'operator:+',
+    'operator:=',
+    'number:1',
+    'comment:# un "tour"',
+  ]);
+  assert.deepEqual(kinds('affiche "#1"'), ['keyword:affiche', 'string:"#1"']);
+  assert.deepEqual(kinds('10 # Saisie'), ['label:10', 'comment:# Saisie']);
+  assert.deepEqual(kinds('# note'), ['comment:# note']);
+});
+
 test('line names, == and !=', () => {
   assert.deepEqual(kinds('20 boucle: si $i != 3 vaen boucle'), [
     'label:20',
@@ -187,7 +202,8 @@ test('keeps the text as it is, escaped for HTML', () => {
 });
 
 test('tells LIR lines from the rest', () => {
-  for (const line of ['10 affiche 1', 'lance', '  defs', 'liste 10:20']) assert.ok(lir.isLirLine(line), line);
+  for (const line of ['10 affiche 1', 'lance', '  defs', 'liste 10:20', '20 boucle: affiche $i', '10 # Saisie', '30 suite: # ici', 'affiche 1 # un'])
+    assert.ok(lir.isLirLine(line), line);
   for (const line of ['ok', 'Entrez un entier : 5', '? lance', 'nok : division par 0']) assert.ok(!lir.isLirLine(line), line);
 });
 

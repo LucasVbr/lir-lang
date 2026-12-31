@@ -27,6 +27,7 @@ Il contient aussi les petits programmes ci-dessous, que le playground propose
 ## Compte à rebours
 
 ```
+5 # Compte à rebours depuis un nombre saisi
 10 affiche "Partir de : "
 20 entre $n
 30 boucle: si $n <= 0 vaen fin
@@ -39,6 +40,7 @@ Il contient aussi les petits programmes ci-dessous, que le playground propose
 ## Le plus grand de deux nombres
 
 ```
+5 # Le plus grand de deux entiers
 10 affiche "Entrez un entier : "
 20 entre $premier
 30 affiche "Entrez un entier : "
@@ -55,6 +57,7 @@ Les chaînes grandissent avec `+`, jusqu’à 10 000 caractères ; `"\n"` termin
 chaque ligne :
 
 ```
+5 # Une étoile de plus à chaque ligne, dix lignes
 10 var $ligne = ""
 20 var $i = 0
 30 boucle: var $ligne = $ligne + "*"
@@ -70,6 +73,7 @@ chaque ligne :
 concaténation, et `*` passe avant `+` :
 
 ```
+5 # Calculs sur un entier saisi, et types des valeurs
 10 saisie: affiche "Entrez un entier : "
 20 entre $n
 30 si typede $n == "entier" vaen carre

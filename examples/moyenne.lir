@@ -1,3 +1,4 @@
+5 # Moyenne de trois notes
 10 affiche "Première note : "
 20 entre $a
 30 affiche "Deuxième note : "

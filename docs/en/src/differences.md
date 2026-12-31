@@ -27,6 +27,7 @@ other differences are fixes and rare inputs.
 | Arrays | none | `[12, 15.5]`, `$t[0]`, `@`, `@=`, `taille`, `dans` |
 | Line names | none | `20 boucle: affiche $i`, then `vaen boucle` |
 | Equal and different | `=` and `<>` | also `==` and `!=` |
+| Comments | none | `#` up to the end of the line |
 
 LIR 1 programs with integer variables no longer load: write their variables
 with `$`. Strings and the rest of the language read as before.

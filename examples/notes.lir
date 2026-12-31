@@ -1,3 +1,4 @@
+5 # Des notes dans un tableau, puis leur moyenne et la meilleure
 10 affiche "Combien de notes ? "
 20 entre $n
 30 var $notes = []
@@ -8,7 +9,7 @@
 80 var $notes @= [$note]
 90 var $i += 1
 100 vaen saisie
-110 calcul: var $somme = 0.0
+110 calcul: var $somme = 0.0 # la saisie est finie
 120 var $meilleure = $notes[0]
 130 var $i = 0
 140 boucle: var $somme += $notes[$i]

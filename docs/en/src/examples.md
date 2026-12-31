@@ -27,6 +27,7 @@ It also holds the short programs below, which the playground offers too:
 ## Countdown
 
 ```
+5 # Compte à rebours depuis un nombre saisi
 10 affiche "Partir de : "
 20 entre $n
 30 boucle: si $n <= 0 vaen fin
@@ -39,6 +40,7 @@ It also holds the short programs below, which the playground offers too:
 ## Largest of two numbers
 
 ```
+5 # Le plus grand de deux entiers
 10 affiche "Entrez un entier : "
 20 entre $premier
 30 affiche "Entrez un entier : "
@@ -54,6 +56,7 @@ It also holds the short programs below, which the playground offers too:
 Strings grow with `+`, up to 10,000 characters; `"\n"` ends each line:
 
 ```
+5 # Une étoile de plus à chaque ligne, dix lignes
 10 var $ligne = ""
 20 var $i = 0
 30 boucle: var $ligne = $ligne + "*"
@@ -69,6 +72,7 @@ Strings grow with `+`, up to 10,000 characters; `"\n"` ends each line:
 binds tighter than `+`:
 
 ```
+5 # Calculs sur un entier saisi, et types des valeurs
 10 saisie: affiche "Entrez un entier : "
 20 entre $n
 30 si typede $n == "entier" vaen carre

@@ -1,3 +1,4 @@
+5 # Une étoile de plus à chaque ligne, dix lignes
 10 var $ligne = ""
 20 var $i = 0
 30 boucle: var $ligne = $ligne + "*"

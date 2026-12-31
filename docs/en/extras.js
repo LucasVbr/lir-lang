@@ -36,6 +36,7 @@
     number: "hljs-number",
     boolean: "hljs-literal",
     operator: "hljs-operator",
+    comment: "hljs-comment",
   };
   if (lir) {
     document.querySelectorAll("pre > code").forEach(function (code) {

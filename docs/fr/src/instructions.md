@@ -175,3 +175,23 @@ stop
 ```
 
 Arrête l’exécution.
+
+## Commentaires
+
+```
+10 # Compter jusqu'à 3
+20 var $i = 0 # le compteur
+30 boucle: var $i += 1
+40 si $i < 3 vaen boucle # encore un tour
+50 affiche $i
+```
+
+`#` commence un commentaire, jusqu’à la fin de la ligne ; dans une chaîne,
+comme `"#1"`, il reste du texte. Un commentaire après une instruction reste
+avec sa ligne, et une ligne qui n’a qu’un commentaire ne fait rien quand
+elle s’exécute : `liste` et `sauve` réécrivent l’un et l’autre, et `charge`
+les relit.
+
+Tapé seul à l’invite, un commentaire ne fait rien. Dans un fichier, une
+ligne qui commence par `#` sans étiquette est ignorée ; elle n’appartient à
+aucune ligne, donc un `sauve` ensuite la perd.

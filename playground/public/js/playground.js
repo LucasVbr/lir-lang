@@ -172,6 +172,7 @@ document.getElementById('clear').addEventListener('click', () => {
 const highlight = document.getElementById('highlight');
 const CLASSES = {
   label: 'tok-label',
+  comment: 'tok-comment',
   keyword: 'tok-keyword',
   string: 'tok-string',
   escape: 'tok-escape',

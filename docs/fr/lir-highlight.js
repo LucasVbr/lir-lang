@@ -24,7 +24,7 @@
   var operator = /^(<=|>=|<>|==|!=|[=<>+\-*\/%:()@\[\],])/;
 
   /** The tokens of one line: {type, text}, where type is label, keyword,
-   * string, escape, variable, number, boolean, operator or text. A string comes in
+   * string, escape, variable, number, boolean, operator, comment or text. A string comes in
    * pieces, with its escapes (\n, \" and \\) apart. */
   function tokenizeLine(line) {
     var tokens = [];
@@ -68,6 +68,10 @@
         var end = Math.min(i + 1, rest.length);
         if (end > from) push('string', rest.slice(from, end));
         m = [rest.slice(0, end)];
+      } else if (c === '#') {
+        // A comment, up to the end of the line.
+        push('comment', rest);
+        m = [rest];
       } else if ((m = rest.match(variable))) {
         push('variable', m[0]);
       } else if ((first || /[\s=<>+\-*\/%:(@\[,]$/.test(line.slice(0, line.length - rest.length) || ' ')) && (m = rest.match(number))) {
@@ -111,8 +115,11 @@
    * without a label. */
   function isLirLine(line) {
     var tokens = tokenizeLine(line).filter(function (t) { return t.type !== 'text' || t.text.trim(); });
-    var i = tokens[0] && tokens[0].type === 'label' ? 1 : 0;
-    return Boolean(tokens[i] && tokens[i].type === 'keyword');
+    // A line number, then maybe a line name.
+    var i = 0;
+    while (tokens[i] && tokens[i].type === 'label') i += 1;
+    if (!tokens[i]) return false;
+    return tokens[i].type === 'keyword' || (i > 0 && tokens[i].type === 'comment');
   }
 
   globalThis.lirHighlight = {KEYWORDS: KEYWORDS, CONVERSIONS: CONVERSIONS, LOGIC: LOGIC, BOOLEANS: BOOLEANS, tokenizeLine: tokenizeLine, toHtml: toHtml, isLirLine: isLirLine};

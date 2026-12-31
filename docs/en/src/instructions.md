@@ -170,3 +170,22 @@ stop
 ```
 
 Ends the run.
+
+## Comments
+
+```
+10 # Compter jusqu'à 3
+20 var $i = 0 # le compteur
+30 boucle: var $i += 1
+40 si $i < 3 vaen boucle # encore un tour
+50 affiche $i
+```
+
+`#` starts a comment, up to the end of the line; inside a string, as in
+`"#1"`, it stays text. A comment after an instruction stays with its line,
+and a line with only a comment does nothing when it runs: `liste` and
+`sauve` write both back, and `charge` reads them.
+
+Typed alone at the prompt, a comment does nothing. In a file, a line that
+starts with `#` without a label is skipped; it belongs to no line, so a
+`sauve` afterwards drops it.
