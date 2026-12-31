@@ -20,7 +20,7 @@ use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, 
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
-use crate::program::{Label, Name, Target};
+use crate::program::{Label, Line, Name, Target};
 use crate::value::{parse_decimal, Identifier, Value};
 
 /// What a line typed at the prompt is.
@@ -28,8 +28,10 @@ use crate::value::{parse_decimal, Identifier, Value};
 pub enum Parsed {
     /// To run at once.
     Command(Command),
-    /// To add to the program, with the line's name if it has one.
-    Line(Label, Option<Name>, Instruction),
+    /// To add to the program.
+    Line(Label, Line),
+    /// A comment typed alone, which does nothing.
+    Comment,
 }
 
 type Spanned<'s> = (Token<'s>, Range<usize>);
@@ -47,9 +49,20 @@ const MAX_OPERATORS: usize = 500;
 
 /// Parses a line typed at the prompt.
 pub fn parse_line(line: &str) -> Result<Parsed, Error> {
-    let tokens = lex(line);
+    let mut tokens = lex(line);
+    // `#` comments up to the end of the line, so it is the last token.
+    let comment = match tokens.last() {
+        Some((Token::Comment(text), _)) => Some(java::trim(text).to_owned()),
+        _ => None,
+    };
+    if comment.is_some() {
+        tokens.pop();
+    }
     let Some((first, span)) = tokens.first() else {
-        return Err(Error::new("ligne vide"));
+        return match comment {
+            Some(_) => Ok(Parsed::Comment),
+            None => Err(Error::new("ligne vide")),
+        };
     };
     let starts_with_digit = match first {
         Token::Int(_) | Token::Float(_) => true,
@@ -63,23 +76,34 @@ pub fn parse_line(line: &str) -> Result<Parsed, Error> {
             [(Token::Ident(word), _), (Token::Colon, _), rest @ ..] => (Some(*word), rest),
             rest => (None, rest),
         };
-        let (keyword, arguments) = split_keyword(line, rest)?;
-        if !keyword.is_instruction() {
-            return Err(unknown_keyword());
-        }
-        let instruction = parse_instruction(keyword, line, arguments)?;
+        let instruction = if rest.is_empty() && comment.is_some() {
+            Instruction::Nothing
+        } else {
+            let (keyword, arguments) = split_keyword(line, rest)?;
+            if !keyword.is_instruction() {
+                return Err(unknown_keyword());
+            }
+            parse_instruction(keyword, line, arguments)?
+        };
         let label = Label::parse(label)?;
         let name = name.map(Name::parse).transpose()?;
-        return Ok(Parsed::Line(label, name, instruction));
+        let line = Line {
+            name,
+            instruction,
+            comment,
+        };
+        return Ok(Parsed::Line(label, line));
     }
     let (keyword, arguments) = split_keyword(line, &tokens)?;
     parse_command(keyword, line, arguments).map(Parsed::Command)
 }
 
 /// Parses a line of a program file: it must have a label.
-pub fn parse_program_line(line: &str) -> Result<(Label, Option<Name>, Instruction), Error> {
+/// `None` for a line with only a comment.
+pub fn parse_program_line(line: &str) -> Result<Option<(Label, Line)>, Error> {
     match parse_line(line)? {
-        Parsed::Line(label, name, instruction) => Ok((label, name, instruction)),
+        Parsed::Line(label, program_line) => Ok(Some((label, program_line))),
+        Parsed::Comment => Ok(None),
         Parsed::Command(_) => Err(Error::new(format!("{line} n'est pas une ligne valide"))),
     }
 }
@@ -735,10 +759,8 @@ mod tests {
     /// The parsed line printed back, or the error message.
     fn parse(line: &str) -> Result<String, String> {
         match parse_line(line) {
-            Ok(Parsed::Line(label, None, instruction)) => Ok(format!("{label} {instruction}")),
-            Ok(Parsed::Line(label, Some(name), instruction)) => {
-                Ok(format!("{label} {name}: {instruction}"))
-            }
+            Ok(Parsed::Line(label, line)) => Ok(line.text(label).trim_end().to_owned()),
+            Ok(Parsed::Comment) => Ok("Comment".to_owned()),
             Ok(Parsed::Command(Command::Instruction(instruction))) => Ok(instruction.to_string()),
             Ok(Parsed::Command(command)) => Ok(format!("{command:?}")),
             Err(error) => Err(error.message().to_owned()),
@@ -1005,6 +1027,22 @@ mod tests {
             error(&format!("affiche {huge}")),
             format!("« {huge} » dépasse les limites d'un réel")
         );
+    }
+
+    #[test]
+    fn comments() {
+        same("20 var $i = 1 # un tour");
+        same("10 # Saisie");
+        same("10 saisie: # Saisie");
+        same("20 affiche \"a # b\"");
+        assert_eq!(parse("# note"), Ok("Comment".to_owned()));
+        assert_eq!(parse("affiche 1 # x"), Ok("affiche 1".to_owned()));
+        assert_eq!(
+            parse("20 affiche 1   # x   "),
+            Ok("20 affiche 1 # x".to_owned())
+        );
+        assert_eq!(error("20 vaen # x"), "usage vaen <étiquette>");
+        assert_eq!(error("20"), "ligne vide");
     }
 
     #[test]

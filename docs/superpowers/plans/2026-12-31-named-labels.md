@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `==` and `!=` beside `=` and `<>`; line names (`20 boucle: affiche $i`, `vaen boucle`); then release v2.5.0.
+**Goal:** `==` and `!=` beside `=` and `<>`; line names (`20 boucle: affiche $i`, `vaen boucle`); comments with `#`; then release v2.5.0.
 
 **Architecture:**
 - **`==` and `!=`:** two new tokens, and two new `RelOperator` variants that evaluate like `Eq` and `Ne` but print as typed.
@@ -153,7 +153,64 @@
   - Both books build with no warnings; the highlight, VS Code and playground tests pass.
 - [ ] **Step 5: Commit** `docs: line names, == and !=`. Open PR **"docs: line names, == and !=, in the guide and the examples"**, wait for green CI, and merge.
 
-### Task 4: Release v2.5.0
+### Task 4: Comments
+
+**Files:**
+- Modify: `src/lexer.rs`, `src/program.rs`, `src/ast.rs`, `src/parser.rs` and `src/interpreter.rs`, with tests in each.
+- Create: `tests/sessions/comments.txt` and `.out`.
+
+**Interfaces:**
+- **Lexer:** `Token::Comment(&str)`, the text from `#` to the end of the line; `#` leaves the word class.
+- **`program.rs`:** `pub struct Line { pub name: Option<Name>, pub instruction: Instruction, pub comment: Option<String> }`; `Program::insert(&mut self, label: Label, line: Line)`.
+- **AST:** `Instruction::Nothing`, a line with only a comment; it prints as nothing.
+- **Parser:**
+  - `Parsed::Line(Label, Line)`, and `Parsed::Comment` for a comment typed alone;
+  - `parse_program_line` returns `Option<(Label, Line)>`, `None` for a comment line without a label.
+
+- [ ] **Step 1: Failing tests.**
+  - **`lexer.rs`, `lexes_comments`:**
+    - `affiche 1 # un` gives `Ident Int Comment("# un")`;
+    - `affiche "#1" # deux` keeps `Str("#1")`, then `Comment("# deux")`.
+  - **`parser.rs`, `comments`:**
+    - `20 var $i = 1 # un tour` prints back as typed;
+    - `10 # Saisie` and `10 saisie: # Saisie` print back as typed;
+    - `20 affiche "a # b"` keeps its string whole;
+    - `# note` parses as `Parsed::Comment`, and `affiche 1 # x` as the instruction alone;
+    - `20 affiche 1   # x   ` prints `20 affiche 1 # x`;
+    - `20 vaen # x` gives `usage vaen <étiquette>`.
+  - **`interpreter.rs`:**
+
+    | Test | Lines | Expected |
+    |---|---|---|
+    | `comments_run_as_nothing` | `10 # début`, `20 affiche 1 # un`, `30 # fin`, `lance` | `1` |
+    | `comments_at_the_prompt` | `# note`, `affiche 2 # deux` | no `ok` and no error for `# note`, then `2` |
+    | `comments_are_kept` | the lines above, `sauve c.lir`, `debut`, `charge c.lir`, `liste` | the lines as typed |
+    | `comment_lines_in_files` | `charge` of `# Titre\n10 affiche 1\n`, then `liste` | `10 affiche 1`; no error |
+    | `comments_jump_target` | `10 vaen suite`, `20 affiche "non"`, `30 suite: # ici`, `40 affiche "oui"`, `lance` | `oui` |
+
+- [ ] **Step 2: Run** `cargo test --lib`. Expected: the new tests fail.
+- [ ] **Step 3: Implement.** In `parse_line`, a trailing `Comment` token is cut off first. A label with nothing but a comment is `Instruction::Nothing`; a label with nothing at all stays `ligne vide`. The interpreter runs `Nothing` as nothing; `load` skips `None` lines.
+- [ ] **Step 4: Run** `cargo test`, clippy, and the reference test. Expected: they pass, with no case moved.
+- [ ] **Step 5: Session.** Write `tests/sessions/comments.txt` from the tests' scenarios. Bless it and review it.
+- [ ] **Step 6: Commit** `feat: comments with #`. Open PR **"feat: comments with #"**, wait for green CI, and merge.
+
+### Task 5: Comments in the guide, the highlighting and the examples
+
+**Files:**
+- Modify: `playground/public/js/lir-highlight.js` and its two copies, `playground/test/highlight.test.ts`, `playground/public/css/style.css`, `docs/{en,fr}/extras.js`.
+- Modify: `editors/vscode/syntaxes/lir.tmLanguage.json`, `editors/vscode/language-configuration.json` and `editors/vscode/test/sample.lir`.
+- Modify: `docs/{en,fr}/src/instructions.md`, `differences.md`; `README.md`; the examples written for LIR 2.
+
+- [ ] **Step 1: Highlighting.**
+  - A `comment` token, from `#` to the end of the line, outside strings: `.tok-comment` in grey italics in the playground, and `hljs-comment` in the guide.
+  - Test: `20 var $i += 1 # un "tour"` ends with `comment:# un "tour"`; `affiche "#1"` has no comment.
+  - **VS Code:** `comment.line.number-sign.lir`, and `"comments": {"lineComment": "#"}`. Add a matching line to `sample.lir`.
+- [ ] **Step 2: Guide (en, then fr).** A "Comments" section in Instructions, a row in Differences, and a README bullet. Run every example through `lir`.
+- [ ] **Step 3: Examples.** Add a comment line at the top of each example written for LIR 2, saying what it does, and a few comments where a part starts. Diff each example's output before and after, on the same inputs.
+- [ ] **Step 4: Verify.** Both books build with no warnings; the highlight, VS Code and playground tests pass.
+- [ ] **Step 5: Commit** `docs: comments with #`. Open PR **"docs: comments with #"**, wait for green CI, and merge.
+
+### Task 6: Release v2.5.0
 
 - [ ] **Step 1: Bump to 2.5.0**, as for v2.4.0. Write `.github/release-notes/v2.5.0.md` in the same format. Mention that v3 may refuse `=` in a comparison.
 - [ ] **Step 2: Open PR "chore: release v2.5.0"**, wait for green CI (the release builds included), and merge.
