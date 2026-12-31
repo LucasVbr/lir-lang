@@ -25,7 +25,7 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : usage var <identificateur> = <expression>
 ? nok : usage var <identificateur> = <expression>
 ? nok : $aaaaaaaaaaaaaaaaaaaaaaaaaa produit un résultat inattendu
-? nok : longueur maximale d'une chaîne dépassée
+? ok
 ? ok
 ? nok : division par 0
 ? 1

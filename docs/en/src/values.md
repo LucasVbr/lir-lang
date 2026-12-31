@@ -8,7 +8,7 @@ LIR has four types:
   wraps around on overflow (`2147483647 + 1` is `-2147483648`).
 - **decimals** (`reel`), 64-bit as in Java or Python: about 15 significant
   digits.
-- **strings** of at most 70 characters.
+- **strings** of at most 10,000 characters.
 - **booleans**: `vrai` (true) and `faux` (false).
 
 ## Literals
@@ -17,7 +17,7 @@ LIR has four types:
 - A decimal: digits, a point, then digits, with an optional sign: `3.5`,
   `-0.25`. `.5`, `5.` and `1e3` are not decimals, and `3,5` gives a message
   that suggests `3.5`.
-- A string: text between double quotes, `"Bonjour"`, `""`. The 70-character
+- A string: text between double quotes, `"Bonjour"`, `""`. The 10,000-character
   limit does not count the quotes, and counts an escape as one character.
 - A boolean: `vrai` or `faux`.
 
@@ -125,7 +125,7 @@ once:
 affiche "n = " + $n + "\n"
 ```
 
-The result must fit in 70 characters, or the error is `longueur maximale
+The result must fit in 10,000 characters, or the error is `longueur maximale
 d'une chaîne dépassée`. Since operators apply from left to right, `1 + 2 +
 "a"` is `"3a"`, but `"a" + 1 + 2` is `"a12"`: write `"a" + (1 + 2)` for
 `"a3"`.

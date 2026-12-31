@@ -112,6 +112,7 @@ LIR 2 changes the language on purpose:
   otherwise.
 - **Conversions:** `typede`, `entier` and `chaine` inspect or convert a value.
 - **Compound assignment:** `var $x += 1`, and `-=`, `*=`, `/=`, `%=`.
+- **Longer strings:** up to 10,000 characters, where LIR 1 stopped at 70.
 - **Decimals:** `3.5`, a fourth type; as in C, `7 / 2` stays `3` and
   `7.0 / 2` is `3.5`; `entier` cuts a decimal, `reel` converts to one, and
   `entre` reads them.
@@ -129,7 +130,7 @@ rely on are kept, odd ones included:
 
 - integers are 32-bit and wrap around on overflow; division truncates toward
   zero;
-- strings hold at most 70 characters and identifiers at most 25;
+- identifiers hold at most 25 characters;
 - letters, digits and blanks are those of Java's `Character` class: a label
   can be written `١٠`, and `ſi` works as `si`;
 - errors are printed on standard error as `nok : <message>`, with the
@@ -142,8 +143,7 @@ This port works on characters (UTF-8 text, lengths in characters), where the
 original works on UTF-16 code units, and it cuts expressions into tokens,
 where the original cuts strings by hand. This shows only in a few cases:
 
-- **Characters outside the BMP**, such as emojis, count for one, not two. A
-  string of 36 to 70 emojis is accepted here and refused by the original. Such
+- **Characters outside the BMP**, such as emojis, count for one, not two. Such
   letters (`𝐀`) and digits (`𝟏`) are letters and digits here, and never were
   in the original. When `si` compares strings, they sort after U+E000-U+FFFF
   here and before in the original.

@@ -51,7 +51,7 @@ It also holds the short programs below, which the playground offers too:
 
 ## Growing a string
 
-Strings grow with `+`, up to 70 characters; `"\n"` ends each line:
+Strings grow with `+`, up to 10,000 characters; `"\n"` ends each line:
 
 ```
 10 var $ligne = ""

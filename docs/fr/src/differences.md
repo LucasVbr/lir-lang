@@ -22,6 +22,7 @@ autres différences sont des corrections et des entrées rares.
 | Booléens | aucun | `vrai` et `faux`, avec `et`, `ou`, `non` |
 | Comparaisons | seulement dans `si` | des expressions : `var $m = $age >= 18`, `affiche $a = 3` |
 | `si` | une comparaison | toute expression booléenne, variable comprise |
+| Longueur des chaînes | 70 caractères au plus | 10 000 caractères au plus |
 | Réels | aucun | `3.5`, avec `reel` ; `7 / 2` reste `3`, `7.0 / 2` vaut `3.5` |
 
 Les programmes LIR 1 qui ont des variables entières ne se chargent plus :
@@ -51,8 +52,7 @@ lisent comme avant.
 
 - Les longueurs se comptent en caractères. L’original comptait en unités
   UTF-16, si bien qu’un caractère hors du plan multilingue de base, comme un
-  emoji, comptait pour deux : une chaîne de 36 à 70 emojis est acceptée ici
-  et refusée par l’original.
+  emoji, comptait pour deux.
 - Les lettres et chiffres hors de ce plan, comme `𝐀` ou `𝟏`, sont des
   lettres et des chiffres ici, et ne l’étaient pas dans l’original.
 - Quand `si` compare des chaînes, les caractères hors de ce plan sont rangés

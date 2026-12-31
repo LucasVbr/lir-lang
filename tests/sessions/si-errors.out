@@ -25,7 +25,7 @@ Entrez vos commandes et instructions après l’invite ?
 ? nok : la variable $x n'est pas définie
 ? nok : la variable $x n'est pas définie
 ? nok : la variable $s n'est pas définie
-? nok : longueur maximale d'une chaîne dépassée
+? nok : la variable $s n'est pas définie
 ? nok : valeur invalide pour une étiquette
 ? nok : valeur invalide pour une étiquette
 ? Au revoir, à bientôt !

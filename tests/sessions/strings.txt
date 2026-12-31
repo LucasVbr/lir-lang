@@ -4,7 +4,7 @@ affiche "il dit \"oui\""
 ## Any other backslash stays as it is.
 affiche "C:\dossier"
 affiche "a\\b"
-## The 70-character limit counts characters after unescaping.
+## divergence: strings hold 10,000 characters; how escapes count at the new limit is tested in src/interpreter.rs.
 var $s = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
 var $s = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
 ## liste, defs, sauve and charge write the escapes back.

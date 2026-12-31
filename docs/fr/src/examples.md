@@ -51,7 +51,7 @@ Il contient aussi les petits programmes ci-dessous, que le playground propose
 
 ## Faire grandir une chaîne
 
-Les chaînes grandissent avec `+`, jusqu’à 70 caractères ; `"\n"` termine
+Les chaînes grandissent avec `+`, jusqu’à 10 000 caractères ; `"\n"` termine
 chaque ligne :
 
 ```

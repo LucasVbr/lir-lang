@@ -36,7 +36,7 @@ adds.
 | `« <s> » ne peut pas être converti en entier` | `entier` on a text that is not an integer, or on a decimal outside the range of integers |
 | `« <s> » ne peut pas être converti en réel` | `reel` on a text that is not a number |
 | `résultat trop grand pour un réel` | a decimal result too large |
-| `longueur maximale d'une chaîne dépassée` | a string over 70 characters |
+| `longueur maximale d'une chaîne dépassée` | a string over 10,000 characters, typed with `entre` included |
 | `division par 0` | `/` or `%` by zero, integer or decimal |
 
 ## Instructions
@@ -45,7 +45,6 @@ adds.
 |---|---|
 | `usage var <identificateur> = <expression>` | `var` |
 | `usage entre <identificateur>` | `entre` without one variable after it |
-| `type saisi et type demandé incompatibles` | `entre`: a typed line over 70 characters |
 | `usage vaen <étiquette>` | `vaen` with nothing after it |
 | `vaen impossible car l'étiquette <n> ne correspond à aucune instruction` | jump to a missing line |
 | `usage si <expression_booléenne> vaen <étiquette>` | `si` without `vaen` |

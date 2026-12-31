@@ -22,6 +22,7 @@ other differences are fixes and rare inputs.
 | Booleans | none | `vrai` and `faux`, with `et`, `ou`, `non` |
 | Comparisons | only in `si` | expressions: `var $m = $age >= 18`, `affiche $a = 3` |
 | `si` | one comparison | any boolean expression, a variable included |
+| String length | 70 characters at most | 10,000 characters at most |
 | Decimals | none | `3.5`, with `reel`; `7 / 2` stays `3`, `7.0 / 2` is `3.5` |
 
 LIR 1 programs with integer variables no longer load: write their variables
@@ -50,7 +51,7 @@ with `$`. Strings and the rest of the language read as before.
 
 - Lengths are counted in characters. The original counted UTF-16 units, so
   a character outside the Basic Multilingual Plane, such as an emoji, counted
-  as two: a string of 36 to 70 emojis is accepted here and refused there.
+  as two.
 - Letters and digits outside that plane, such as `𝐀` or `𝟏`, are letters
   and digits here, and were not in the original.
 - When `si` compares strings, characters outside that plane sort after
