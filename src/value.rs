@@ -8,17 +8,34 @@ use crate::java;
 /// Longest string, in characters.
 pub const MAX_STRING_LENGTH: usize = 10_000;
 
+/// Most values an array holds, those of nested arrays included.
+pub const MAX_ARRAY_SIZE: usize = 10_000;
+
 /// Longest identifier, in characters, `$` not counted.
 pub const MAX_IDENTIFIER_LENGTH: usize = 25;
 
 /// A value: a 32-bit integer, a 64-bit decimal, a string of at most 10,000
-/// characters, or a boolean.
+/// characters, a boolean, or an array of values. Cloning an array copies
+/// it, so a variable never shares its array with another.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Int(i32),
     Float(f64),
     Str(String),
     Bool(bool),
+    Array(Vec<Value>),
+}
+
+/// How many values the cells hold, counted against [`MAX_ARRAY_SIZE`]: each
+/// cell, plus the values of each nested array.
+pub fn weight(cells: &[Value]) -> usize {
+    cells
+        .iter()
+        .map(|cell| match cell {
+            Value::Array(inner) => 1 + weight(inner),
+            _ => 1,
+        })
+        .sum()
 }
 
 /// A decimal as LIR writes it: the shortest digits that read back as the
@@ -68,6 +85,14 @@ impl Value {
         }
         Ok(Value::Str(value))
     }
+
+    /// An array value, checked against the size limit.
+    pub fn array(cells: Vec<Value>) -> Result<Value, Error> {
+        if weight(&cells) > MAX_ARRAY_SIZE {
+            return Err(Error::new("taille maximale d'un tableau dépassée"));
+        }
+        Ok(Value::Array(cells))
+    }
 }
 
 impl Value {
@@ -80,6 +105,10 @@ impl Value {
             Value::Int(n) => n.to_string(),
             Value::Float(x) => float_text(*x),
             Value::Bool(b) => bool_word(*b).to_string(),
+            Value::Array(cells) => {
+                let cells: Vec<String> = cells.iter().map(Value::literal).collect();
+                format!("[{}]", cells.join(", "))
+            }
             Value::Str(s) => {
                 let mut text = String::from("\"");
                 let mut chars = s.chars().peekable();
@@ -108,6 +137,7 @@ impl fmt::Display for Value {
             Value::Float(x) => f.write_str(&float_text(*x)),
             Value::Str(s) => f.write_str(s),
             Value::Bool(b) => f.write_str(bool_word(*b)),
+            Value::Array(_) => f.write_str(&self.literal()),
         }
     }
 }
@@ -188,6 +218,33 @@ mod tests {
 
     fn message<T: fmt::Debug>(result: Result<T, Error>) -> String {
         result.unwrap_err().message().to_owned()
+    }
+
+    #[test]
+    fn arrays_print_as_literals() {
+        let t = Value::Array(vec![
+            Value::Int(12),
+            Value::Float(15.5),
+            Value::Str("a\"b".into()),
+            Value::Bool(true),
+            Value::Array(vec![Value::Int(1)]),
+        ]);
+        assert_eq!(t.literal(), r#"[12, 15.5, "a\"b", vrai, [1]]"#);
+        assert_eq!(t.to_string(), r#"[12, 15.5, "a\"b", vrai, [1]]"#);
+        assert_eq!(Value::Array(vec![]).literal(), "[]");
+    }
+
+    #[test]
+    fn arrays_hold_10000_values() {
+        assert!(Value::array(vec![Value::Int(0); 10_000]).is_ok());
+        assert_eq!(
+            message(Value::array(vec![Value::Int(0); 10_001])),
+            "taille maximale d'un tableau dépassée"
+        );
+        let grid = |n| vec![Value::Array(vec![Value::Int(0); n]); 100];
+        assert_eq!(weight(&grid(99)), 10_000);
+        assert!(Value::array(grid(99)).is_ok());
+        assert!(Value::array(grid(100)).is_err());
     }
 
     #[test]

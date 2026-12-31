@@ -15,10 +15,19 @@ pub struct Context {
 impl Context {
     /// The value of a variable, which must have been set.
     pub fn get(&self, id: &Identifier) -> Result<Value, Error> {
+        self.lookup(id).cloned()
+    }
+
+    /// The value of a variable, without copying it.
+    pub fn lookup(&self, id: &Identifier) -> Result<&Value, Error> {
+        self.variables.get(id.name()).ok_or_else(|| undefined(id))
+    }
+
+    /// The value of a variable, to change it in place.
+    pub fn lookup_mut(&mut self, id: &Identifier) -> Result<&mut Value, Error> {
         self.variables
-            .get(id.name())
-            .cloned()
-            .ok_or_else(|| Error::new(format!("la variable {id} n'est pas définie")))
+            .get_mut(id.name())
+            .ok_or_else(|| undefined(id))
     }
 
     pub fn set(&mut self, id: &Identifier, value: Value) {
@@ -41,12 +50,16 @@ impl Context {
     }
 }
 
+fn undefined(id: &Identifier) -> Error {
+    Error::new(format!("la variable {id} n'est pas définie"))
+}
+
 /// A value as `defs` shows it: strings between quotes, as they are, but a
 /// line break written `\n`.
 fn shown(value: &Value) -> String {
     match value {
         Value::Int(n) => n.to_string(),
-        Value::Bool(_) | Value::Float(_) => value.literal(),
+        Value::Bool(_) | Value::Float(_) | Value::Array(_) => value.literal(),
         Value::Str(s) => format!("\"{}\"", s.replace('\n', "\\n")),
     }
 }
@@ -60,6 +73,14 @@ mod tests {
         let mut context = Context::default();
         context.set(&Identifier::new("$x").unwrap(), Value::Float(2.5));
         assert_eq!(context.listing(), "$x = 2.5\n");
+    }
+
+    #[test]
+    fn listing_shows_arrays() {
+        let mut context = Context::default();
+        let t = Value::Array(vec![Value::Int(1), Value::Str("a".into())]);
+        context.set(&Identifier::new("$t").unwrap(), t);
+        assert_eq!(context.listing(), "$t = [1, \"a\"]\n");
     }
 
     #[test]

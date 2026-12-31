@@ -1,0 +1,65 @@
+Interpréteur Langage IUT de Rodez, bienvenue !
+Entrez vos commandes et instructions après l’invite ? 
+
+? ok
+? [12, 15.5, 9]
+? 21
+? 3
+? tableau
+? ok
+? ok
+? [12, 14, 9, 17]
+? notes : [12, 14, 9, 17]
+? vrai
+? vrai
+? vrai
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? ok
+? moyenne : 13.0, meilleure : 17
+? 10 var $somme = 0.0
+20 var $max = $notes[0]
+30 var $i = 0
+40 var $somme += $notes[$i]
+50 si $notes[$i] <= $max vaen 70
+60 var $max = $notes[$i]
+70 var $i += 1
+80 si $i < taille $notes vaen 40
+90 affiche "moyenne : " + $somme / taille $notes + ", meilleure : " + $max
+? ok
+? ok
+? ok
+? [[1, 2], [3, 4]]
+? [[1, 2], [0, 4]]
+? 4
+? vrai
+? vrai
+? [vrai, "x"]
+? [2.0, "a\"b"]
+? $copie = [[1, 2], [0, 4]]
+$grille = [[1, 2], [3, 4]]
+$i = 4
+$max = 17
+$notes = [12, 14, 9, 17]
+$somme = 52.0
+? nok : indice 4 hors du tableau (taille 4)
+? nok : indice -1 hors du tableau (taille 4)
+? nok : un indice doit être un entier
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : opérande invalide ou type incompatible
+? nok : indice 9 hors du tableau (taille 4)
+? nok : virgule hors d'un tableau dans « 1, 2 »
+? nok : « 3,5 » n'est pas un opérande valide dans « 3,5 » (un réel s'écrit avec un point : 3.5)
+? nok : crochet fermant attendu dans « [1, 2 »
+? nok : opérande attendu après « , » dans « [1, ] »
+? nok : comparaisons enchaînées dans « 1 dans $notes = vrai » : reliez-les avec et
+? Au revoir, à bientôt !

@@ -77,6 +77,11 @@ pub enum Token<'a> {
     Percent,
     LParen,
     RParen,
+    LBracket,
+    RBracket,
+    Comma,
+    /// `@`, which puts two arrays end to end.
+    At,
     Eq,
     Ne,
     Lt,
@@ -113,6 +118,14 @@ enum Raw {
     LParen,
     #[token(")")]
     RParen,
+    #[token("[")]
+    LBracket,
+    #[token("]")]
+    RBracket,
+    #[token(",")]
+    Comma,
+    #[token("@")]
+    At,
     #[token("=")]
     Eq,
     #[token("<>")]
@@ -127,7 +140,7 @@ enum Raw {
     Ge,
     #[token(":")]
     Colon,
-    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()=<>:]+"#)]
+    #[regex(r#"[^\x00-\x20\u{1680}\u{2000}-\u{2006}\u{2008}-\u{200A}\u{2028}\u{2029}\u{205F}\u{3000}"+\-*/%()\[\],@=<>:]+"#)]
     Word,
 }
 
@@ -147,6 +160,10 @@ pub fn lex(line: &str) -> Vec<(Token<'_>, Range<usize>)> {
             Ok(Raw::Percent) => Token::Percent,
             Ok(Raw::LParen) => Token::LParen,
             Ok(Raw::RParen) => Token::RParen,
+            Ok(Raw::LBracket) => Token::LBracket,
+            Ok(Raw::RBracket) => Token::RBracket,
+            Ok(Raw::Comma) => Token::Comma,
+            Ok(Raw::At) => Token::At,
             Ok(Raw::Eq) => Token::Eq,
             Ok(Raw::Ne) => Token::Ne,
             Ok(Raw::Lt) => Token::Lt,
@@ -239,7 +256,7 @@ mod tests {
         assert_eq!(kinds("3.5 -0.25"), [Float("3.5"), Minus, Float("0.25")]);
         assert_eq!(kinds("1.5.3"), [Error("1.5.3")]);
         assert_eq!(kinds("3.5x"), [Error("3.5x")]);
-        assert_eq!(kinds("3,5"), [Error("3,5")]);
+        assert_eq!(kinds("3,5"), [Int("3"), Comma, Int("5")]);
         assert_eq!(kinds(".5"), [Error(".5")]);
     }
 
@@ -332,5 +349,23 @@ mod tests {
         let tokens = lex(line);
         assert_eq!(&line[tokens[0].1.clone()], "charge");
         assert_eq!(tokens[1].1.start, 8);
+    }
+
+    #[test]
+    fn lexes_brackets_and_commas() {
+        use Token::*;
+        assert_eq!(
+            kinds("$t[0]"),
+            [StrIdent("$t"), LBracket, Int("0"), RBracket]
+        );
+        assert_eq!(
+            kinds("[1,2]"),
+            [LBracket, Int("1"), Comma, Int("2"), RBracket]
+        );
+        assert_eq!(kinds(r#""a, [b]""#), [Str("a, [b]".into())]);
+        assert_eq!(
+            kinds("$t@[1]"),
+            [StrIdent("$t"), At, LBracket, Int("1"), RBracket]
+        );
     }
 }

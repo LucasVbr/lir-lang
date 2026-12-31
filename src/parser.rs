@@ -16,7 +16,7 @@ use chumsky::error::RichReason;
 use chumsky::pratt::{infix, left, none};
 use chumsky::prelude::*;
 
-use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, RelOperator};
+use crate::ast::{BinOp, Command, Conversion, Expr, Instruction, LogicOp, Place, RelOperator};
 use crate::error::Error;
 use crate::java;
 use crate::lexer::{keyword, lex, Keyword, Token};
@@ -168,10 +168,8 @@ fn parse_instruction(
         Keyword::Vaen => Label::parse(text).map(Instruction::Vaen),
         Keyword::Procedure if text.is_empty() => Err(Error::new("usage procedure <étiquette>")),
         Keyword::Procedure => Label::parse(text).map(Instruction::Procedure),
-        Keyword::Entre => match arguments {
-            [(Token::Ident(name) | Token::StrIdent(name), _)] => {
-                Identifier::new(name).map(Instruction::Entre)
-            }
+        Keyword::Entre => match parse_place(line, arguments) {
+            Some((place, used)) if used == arguments.len() => place.map(Instruction::Entre),
             _ => Err(Error::new("usage entre <identificateur>")),
         },
         Keyword::Si => parse_si(line, arguments),
@@ -189,18 +187,20 @@ fn parse_instruction(
 /// `var <identifier> = <expression>`.
 fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
     let usage = || Error::new("usage var <identificateur> = <expression>");
-    let (target, op, rest) = match arguments {
-        [(Token::Ident(name) | Token::StrIdent(name), _), (Token::Eq, _), rest @ ..] => {
-            (Identifier::new(name)?, None, rest)
-        }
+    let Some((target, used)) = parse_place(line, arguments) else {
+        return Err(usage());
+    };
+    let (op, rest) = match &arguments[used..] {
+        [(Token::Eq, _), rest @ ..] => (None, rest),
         // `+=` and the like, written together.
-        [(Token::Ident(name) | Token::StrIdent(name), _), (op, op_span), (Token::Eq, eq_span), rest @ ..]
+        [(op, op_span), (Token::Eq, eq_span), rest @ ..]
             if op_span.end == eq_span.start && compound(op).is_some() =>
         {
-            (Identifier::new(name)?, compound(op), rest)
+            (compound(op), rest)
         }
         _ => return Err(usage()),
     };
+    let target = target?;
     if rest.is_empty() {
         return Err(Error::new(EMPTY_EXPRESSION));
     }
@@ -211,6 +211,44 @@ fn parse_var(line: &str, arguments: &[Spanned]) -> Result<Instruction, Error> {
     })
 }
 
+/// The place that starts `arguments`, a variable then indices in brackets,
+/// with the number of tokens it takes; `None` when they do not start with
+/// one. An index that does not parse is an error.
+fn parse_place(line: &str, arguments: &[Spanned]) -> Option<(Result<Place, Error>, usize)> {
+    let [(Token::Ident(name) | Token::StrIdent(name), _), ..] = arguments else {
+        return None;
+    };
+    let mut groups = Vec::new();
+    let mut used = 1;
+    while let Some((Token::LBracket, _)) = arguments.get(used) {
+        let mut depth = 0usize;
+        let close = arguments[used..].iter().position(|(token, _)| {
+            match token {
+                Token::LBracket => depth += 1,
+                Token::RBracket => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        })? + used;
+        groups.push(&arguments[used + 1..close]);
+        used = close + 1;
+    }
+    let place = Identifier::new(name).and_then(|name| {
+        let indices = groups
+            .into_iter()
+            .map(|group| {
+                if group.is_empty() {
+                    Err(Error::new(EMPTY_EXPRESSION))
+                } else {
+                    expression(line, group)
+                }
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Place { name, indices })
+    });
+    Some((place, used))
+}
+
 /// The operator of a compound assignment, before its `=`.
 fn compound(token: &Token) -> Option<BinOp> {
     Some(match token {
@@ -219,6 +257,7 @@ fn compound(token: &Token) -> Option<BinOp> {
         Token::Star => BinOp::Mul,
         Token::Slash => BinOp::Div,
         Token::Percent => BinOp::Rem,
+        Token::At => BinOp::Concat,
         _ => return None,
     })
 }
@@ -344,8 +383,31 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
             id.map(Expr::Variable)
                 .map_err(|e| Rich::custom(span, e.message()))
         });
-        let parenthesised = expr.delimited_by(just(Token::LParen), just(Token::RParen));
-        let atom = choice((integer, decimal, string, boolean, variable, parenthesised));
+        let parenthesised = expr
+            .clone()
+            .delimited_by(just(Token::LParen), just(Token::RParen));
+        let array = expr
+            .clone()
+            .separated_by(just(Token::Comma))
+            .collect::<Vec<_>>()
+            .delimited_by(just(Token::LBracket), just(Token::RBracket))
+            .map(Expr::Array);
+        // Indexing is postfix, folded onto the atom: it binds tighter than
+        // every prefix operator, so `-$t[0]` is `-($t[0])`.
+        let index = expr.delimited_by(just(Token::LBracket), just(Token::RBracket));
+        let atom = choice((
+            integer,
+            decimal,
+            string,
+            boolean,
+            variable,
+            parenthesised,
+            array,
+        ))
+        .foldl(index.repeated(), |array, index| Expr::Index {
+            array: Box::new(array),
+            index: Box::new(index),
+        });
         let unary = recursive(|unary| {
             choice((
                 atom,
@@ -380,6 +442,9 @@ fn expr_parser<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], Expr, Extra<'t,
             infix(left(4), just(Token::Minus), |l, _, r, _| {
                 binary(BinOp::Sub, l, r)
             }),
+            infix(left(4), just(Token::At), |l, _, r, _| {
+                binary(BinOp::Concat, l, r)
+            }),
             infix(none(3), relation(), |l, op, r, _| Expr::Compare {
                 op,
                 left: Box::new(l),
@@ -413,7 +478,8 @@ fn logic(op: LogicOp, left: Expr, right: Expr) -> Expr {
 
 /// The words an expression keeps for itself: they are never variables.
 fn is_reserved(word: &str) -> bool {
-    matches!(word, "vrai" | "faux" | "et" | "ou" | "non") || Conversion::from_word(word).is_some()
+    matches!(word, "vrai" | "faux" | "et" | "ou" | "non" | "dans")
+        || Conversion::from_word(word).is_some()
 }
 
 fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra<'t, 's>> + Clone {
@@ -424,6 +490,7 @@ fn relation<'t, 's: 't>() -> impl Parser<'t, &'t [Token<'s>], RelOperator, Extra
         Token::Ge => RelOperator::Ge,
         Token::Eq => RelOperator::Eq,
         Token::Ne => RelOperator::Ne,
+        Token::Ident("dans") => RelOperator::In,
     }
 }
 
@@ -443,12 +510,14 @@ fn expression(line: &str, tokens: &[Spanned]) -> Result<Expr, Error> {
 /// enough to exhaust the stack, and chained comparisons.
 fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
     let text = raw(line, tokens);
-    let (mut depth, mut signs, mut operators) = (0usize, 0usize, 0usize);
-    // The comparisons met at each open parenthesis level since the last
-    // `et` or `ou`.
+    let (mut signs, mut operators) = (0usize, 0usize);
+    // The open parentheses and brackets, innermost last.
+    let mut openers: Vec<&Token> = Vec::new();
+    // The comparisons met at each open level since the last `et`, `ou` or
+    // comma.
     let mut comparisons = vec![0usize];
     let mut previous: Option<&Token> = None;
-    for (token, _) in tokens {
+    for (i, (token, span)) in tokens.iter().enumerate() {
         match token {
             Token::Error(word) if word.starts_with('"') => {
                 return Err(Error::new(format!(
@@ -462,17 +531,23 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
                     comma_hint(word)
                 )));
             }
-            Token::LParen => {
-                depth += 1;
+            Token::LParen | Token::LBracket => {
+                openers.push(token);
                 comparisons.push(0);
             }
-            Token::RParen => {
-                depth = depth.saturating_sub(1);
+            Token::RParen | Token::RBracket => {
+                openers.pop();
                 if comparisons.len() > 1 {
                     comparisons.pop();
                 }
             }
-            Token::Ident("et" | "ou") => *comparisons.last_mut().expect("never empty") = 0,
+            // A comma separates the cells of an array, and nothing else.
+            Token::Comma if openers.last() != Some(&&Token::LBracket) => {
+                return Err(comma_outside(line, text, tokens, i, span));
+            }
+            Token::Comma | Token::Ident("et" | "ou") => {
+                *comparisons.last_mut().expect("never empty") = 0
+            }
             // Right after an operator, as in `==`, the parser reports a
             // missing operand instead.
             token if is_relation(token) && !previous.is_some_and(is_operator) => {
@@ -488,7 +563,7 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
         }
         previous = Some(token);
         signs = if is_prefix(token) { signs + 1 } else { 0 };
-        if depth > MAX_DEPTH || signs > MAX_DEPTH {
+        if openers.len() > MAX_DEPTH || signs > MAX_DEPTH {
             return Err(Error::new(TOO_DEEP));
         }
         if is_relation(token)
@@ -499,6 +574,7 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
                     | Token::Star
                     | Token::Slash
                     | Token::Percent
+                    | Token::At
                     | Token::Ident("et" | "ou")
             )
         {
@@ -509,6 +585,35 @@ fn precheck(line: &str, tokens: &[Spanned]) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+/// The error of a comma outside an array. Between two numbers it touches,
+/// as in `3,5`, it is LIR 1's message, with a hint for a decimal.
+fn comma_outside(
+    line: &str,
+    text: &str,
+    tokens: &[Spanned],
+    i: usize,
+    span: &std::ops::Range<usize>,
+) -> Error {
+    let number = |token: &Token| matches!(token, Token::Int(_) | Token::Float(_));
+    if let (Some((before, before_span)), Some((after, after_span))) = (
+        i.checked_sub(1).and_then(|j| tokens.get(j)),
+        tokens.get(i + 1),
+    ) {
+        if number(before)
+            && number(after)
+            && before_span.end == span.start
+            && span.end == after_span.start
+        {
+            let word = &line[before_span.start..after_span.end];
+            return Error::new(format!(
+                "« {word} » n'est pas un opérande valide dans « {text} »{}",
+                comma_hint(word)
+            ));
+        }
+    }
+    Error::new(format!("virgule hors d'un tableau dans « {text} »"))
 }
 
 /// One readable message for the first error of the parser.
@@ -522,10 +627,14 @@ fn syntax_error(line: &str, tokens: &[Spanned], errors: &[Rich<Token>]) -> Error
     }
     let at = error.span().start;
     let token_text = |i: usize| &line[tokens[i].1.clone()];
-    let expects_paren = error.expected().any(
-        |pattern| matches!(pattern, chumsky::error::RichPattern::Token(t) if **t == Token::RParen),
-    );
+    let expects = |closer: Token| {
+        error.expected().any(
+            |pattern| matches!(pattern, chumsky::error::RichPattern::Token(t) if **t == closer),
+        )
+    };
+    let (expects_paren, expects_bracket) = (expects(Token::RParen), expects(Token::RBracket));
     match error.found() {
+        None if expects_bracket => Error::new(format!("crochet fermant attendu dans « {text} »")),
         None if expects_paren => {
             Error::new(format!("parenthèse fermante attendue dans « {text} »"))
         }
@@ -564,7 +673,10 @@ fn is_operator(token: &Token) -> bool {
                 | Token::Star
                 | Token::Slash
                 | Token::Percent
+                | Token::At
                 | Token::LParen
+                | Token::LBracket
+                | Token::Comma
                 | Token::Ident("et" | "ou")
         )
 }
@@ -572,7 +684,13 @@ fn is_operator(token: &Token) -> bool {
 fn is_relation(token: &Token) -> bool {
     matches!(
         token,
-        Token::Lt | Token::Le | Token::Gt | Token::Ge | Token::Eq | Token::Ne
+        Token::Lt
+            | Token::Le
+            | Token::Gt
+            | Token::Ge
+            | Token::Eq
+            | Token::Ne
+            | Token::Ident("dans")
     )
 }
 
@@ -896,6 +1014,125 @@ mod tests {
         assert_eq!(
             error("si vrai"),
             "usage si <expression_booléenne> vaen <étiquette>"
+        );
+    }
+
+    fn tree(line: &str) -> Expr {
+        match parse_line(line) {
+            Ok(Parsed::Command(Command::Instruction(Instruction::Affiche(Some(e))))) => e,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn arrays() {
+        same(r#"affiche [1, 2.5, "a, ]", vrai, []]"#);
+        assert_eq!(parse("affiche [3,5]"), Ok("affiche [3, 5]".into()));
+        same("affiche -$t[0] + taille $t[1][2]");
+        let index = |array: Expr, index: Expr| Expr::Index {
+            array: Box::new(array),
+            index: Box::new(index),
+        };
+        let t = || Expr::Variable(Identifier::new("$t").unwrap());
+        let int = |n| Expr::Literal(Value::Int(n));
+        assert_eq!(
+            tree("affiche -$t[0] + taille $t[1][2]"),
+            Expr::Binary {
+                op: BinOp::Add,
+                left: Box::new(Expr::Neg(Box::new(index(t(), int(0))))),
+                right: Box::new(Expr::Convert(
+                    Conversion::Size,
+                    Box::new(index(index(t(), int(1)), int(2)))
+                )),
+            }
+        );
+        same("affiche ($a + $b)[0]");
+        same("affiche [1, 2][0]");
+        same("var $g[1][$i + 1] = 0");
+        let Ok(Parsed::Command(Command::Instruction(Instruction::Var(place, value)))) =
+            parse_line("var $g[1][$i + 1] = 0")
+        else {
+            panic!("not a var");
+        };
+        assert_eq!(place.name, Identifier::new("$g").unwrap());
+        assert_eq!(place.indices.len(), 2);
+        assert_eq!(value, int(0));
+        same("var $t[0] += 1");
+        assert!(matches!(
+            parse_line("var $t[0] += 1"),
+            Ok(Parsed::Command(Command::Instruction(Instruction::Update(place, BinOp::Add, _))))
+                if place.indices == [int(0)]
+        ));
+        same("entre $t[2]");
+        assert!(matches!(
+            parse_line("entre $t[2]"),
+            Ok(Parsed::Command(Command::Instruction(Instruction::Entre(place))))
+                if place.indices == [int(2)]
+        ));
+        same("10 var $t = [\"a\", [1.0]]");
+        same("affiche $a @ [1] @ [2] + 3");
+        assert!(matches!(
+            tree("affiche $a @ [1] @ [2] + 3"),
+            Expr::Binary { op: BinOp::Add, left, .. }
+                if matches!(*left, Expr::Binary { op: BinOp::Concat, .. })
+        ));
+        same("affiche ($a @ $b)[0]");
+        same("var $t @= [$n]");
+        same("affiche non (3 dans $t)");
+        same("si $x dans [1, 2] vaen 10");
+        assert!(matches!(
+            tree("affiche 3 dans $t"),
+            Expr::Compare {
+                op: RelOperator::In,
+                ..
+            }
+        ));
+        assert_eq!(
+            error("affiche 1 dans $t = vrai"),
+            "comparaisons enchaînées dans « 1 dans $t = vrai » : reliez-les avec et"
+        );
+        assert!(matches!(
+            parse_line("var $t @= [$n]"),
+            Ok(Parsed::Command(Command::Instruction(Instruction::Update(place, BinOp::Concat, _))))
+                if place.indices.is_empty()
+        ));
+    }
+
+    #[test]
+    fn array_syntax_errors() {
+        assert_eq!(
+            error("affiche 3,5"),
+            "« 3,5 » n'est pas un opérande valide dans « 3,5 » (un réel s'écrit avec un point : 3.5)"
+        );
+        assert_eq!(
+            error("affiche 1, 2"),
+            "virgule hors d'un tableau dans « 1, 2 »"
+        );
+        assert_eq!(
+            error("affiche [(1, 2)]"),
+            "virgule hors d'un tableau dans « [(1, 2)] »"
+        );
+        assert_eq!(
+            error("affiche [1, 2"),
+            "crochet fermant attendu dans « [1, 2 »"
+        );
+        assert_eq!(
+            error("affiche [1, ]"),
+            "opérande attendu après « , » dans « [1, ] »"
+        );
+        assert!(error("affiche $t[]").contains("« $t[] »"));
+        assert!(error("affiche $t[1, 2]").contains("« $t[1, 2] »"));
+        assert_eq!(
+            error("var $t[0 = 5"),
+            "usage var <identificateur> = <expression>"
+        );
+        assert_eq!(error("entre $t["), "usage entre <identificateur>");
+        let deep = format!("affiche {}1{}", "[".repeat(201), "]".repeat(201));
+        assert_eq!(error(&deep), "expression trop imbriquée");
+        assert!(parse("affiche [1 < 2, 3 < 4]").is_ok());
+        assert_eq!(
+            error("affiche [1 < 2 < 3]"),
+            "comparaisons enchaînées dans « [1 < 2 < 3] » : reliez-les avec et"
         );
     }
 
