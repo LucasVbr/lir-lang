@@ -16,8 +16,11 @@ const fileOf = (path: string) => dist + path.slice(base.length) + (path.endsWith
 
 for (const page of pages) {
   const html = read(page);
-  for (const [, url] of html.matchAll(/\s(?:href|src)="((?:\/|#)[^"]*)"/g)) {
-    const [path, anchor] = url!.split('#');
+  for (const [, found] of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+    // Relative addresses, as in the pages that choose a language, from the page's own
+    if (/^(?:[a-z]+:|\/\/)/.test(found!)) continue;
+    const url = /^[/#]/.test(found!) ? found! : new URL(found!, `https://site${base}${page}`).pathname;
+    const [path, anchor] = url.split('#');
     if (path && !path.startsWith(base)) {
       problems.push(`${page}: ${url} is outside ${base}`);
       continue;
@@ -47,6 +50,8 @@ for (const [id, list] of Object.entries(anchors)) {
   const found = ids(read(file));
   for (const anchor of list.slice(1)) if (!found.has(anchor)) problems.push(`${file}: no id "${anchor}"`);
 }
+
+for (const page of ['index.html', 'playground/index.html']) if (!existsSync(dist + page)) problems.push(`${page} is missing`);
 
 if (problems.length > 0) {
   console.error(`The built site has problems:\n${[...new Set(problems)].join('\n')}`);

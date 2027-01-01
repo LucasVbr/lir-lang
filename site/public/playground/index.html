@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>LIR playground · Terrain de jeu LIR</title>
+<script>
+  // Go to the playground in the language of ?lang, or else in the browser's
+  // first known one, keeping the rest of the address: ?demo, and the
+  // program of a shared link.
+  var url = new URL(location.href);
+  var asked = url.searchParams.get("lang");
+  url.searchParams.delete("lang");
+  var known = [asked].concat(navigator.languages || [navigator.language]).map(function (l) {
+    return (/^(en|fr)\b/i.exec(l || "") || [""])[0].toLowerCase();
+  }).filter(Boolean);
+  location.replace("../" + (known[0] || "en") + "/playground/" + url.search + url.hash);
+</script>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 30em; margin: 4em auto; padding: 0 1em; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <p><a href="../en/playground/">LIR playground</a></p>
+  <p><a href="../fr/playground/" lang="fr">Terrain de jeu LIR</a></p>
+</body>
+</html>
