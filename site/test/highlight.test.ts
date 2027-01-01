@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import {test} from 'node:test';
 
 // A plain script, which defines globalThis.lirHighlight
-await import(new URL('../public/js/lir-highlight.js', import.meta.url).href);
+await import(new URL('../public/playground/js/lir-highlight.js', import.meta.url).href);
 const lir = (globalThis as any).lirHighlight;
 
 const kinds = (line: string) =>
@@ -232,9 +232,7 @@ test('tells LIR lines from the rest', () => {
   for (const line of ['ok', 'Entrez un entier : 5', '? lance', 'nok : division par 0']) assert.ok(!lir.isLirLine(line), line);
 });
 
-test('the guide uses the same script as the playground', () => {
-  const own = readFileSync(new URL('../public/js/lir-highlight.js', import.meta.url), 'utf8');
-  for (const language of ['en', 'fr']) {
-    assert.equal(readFileSync(new URL(`../../docs/${language}/lir-highlight.js`, import.meta.url), 'utf8'), own, language);
-  }
+test('no copy of the script is left in the guide', () => {
+  for (const language of ['en', 'fr'])
+    assert.equal(existsSync(new URL(`../../docs/${language}/lir-highlight.js`, import.meta.url)), false, language);
 });

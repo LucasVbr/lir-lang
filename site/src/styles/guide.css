@@ -1,0 +1,20 @@
+/* The ▶ link that follows a program: over the bottom right of its block */
+.sl-markdown-content .try-it {
+  position: relative;
+  float: right;
+  margin-top: -2.4rem;
+  margin-right: 0.5rem;
+  padding: 0 0.45em;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 4px;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text-accent);
+  font-size: 0.9em;
+  line-height: 1.6;
+  text-decoration: none;
+  opacity: 0.85;
+  z-index: 1;
+}
+.sl-markdown-content .try-it:hover { opacity: 1; }
+/* The float must not push the next paragraph */
+.sl-markdown-content .try-it + * { clear: right; }
