@@ -11,7 +11,7 @@ const site = mkdtempSync(join(tmpdir(), 'lir-site-'));
 after(() => rmSync(site, {recursive: true}));
 execFileSync('npx', ['astro', 'build', '--outDir', site], {cwd: new URL('..', import.meta.url), stdio: 'ignore'});
 const read = (path: string) => readFileSync(join(site, path), 'utf8');
-const allDemos = makeDemos((id) => readFileSync(new URL(`../../examples/${id}.lir`, import.meta.url), 'utf8'));
+const allDemos = makeDemos((id) => readFileSync(new URL(`../../../examples/${id}.lir`, import.meta.url), 'utf8'));
 const page = {en: read('en/playground/index.html'), fr: read('fr/playground/index.html')};
 
 test('every demo is a LIR program, with a label in each language', () => {
@@ -23,7 +23,7 @@ test('every demo is a LIR program, with a label in each language', () => {
 });
 
 test('the list holds every program of examples/, and nothing else', () => {
-  const files = readdirSync(new URL('../../examples/', import.meta.url)).filter((f) => f.endsWith('.lir'));
+  const files = readdirSync(new URL('../../../examples/', import.meta.url)).filter((f) => f.endsWith('.lir'));
   assert.deepEqual(allDemos.map(({id}) => `${id}.lir`).sort(), files.sort());
 });
 

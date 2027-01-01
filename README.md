@@ -33,24 +33,24 @@ The user guide, in English and French, is online at
 [projects.lucasvbr.dev/lir](https://projects.lucasvbr.dev/lir/).
 Its sources are in `docs/`: plain Markdown ([English](docs/en/src/SUMMARY.md),
 [French](docs/fr/src/SUMMARY.md)), in the order of each `SUMMARY.md`.
-`site/` turns them into a [Starlight](https://starlight.astro.build) site, with
+`apps/doc/` turns them into a [Starlight](https://starlight.astro.build) site, with
 the [Pastel](https://github.com/LucasVbr/pastel) theme, the
 [playground](#playground) as one of its pages, and LIR coloured by the grammar
 of the [VS Code extension](#vs-code):
 
 ```
-cd site
+cd apps/doc
 npm install
 npm run dev       # http://localhost:4321/lir/
 npm test          # and npm run build, which also checks every link
 ```
 
-`site/Dockerfile` builds the site and serves it with nginx under `/lir/`:
+`apps/doc/Dockerfile` builds the site and serves it with nginx under `/lir/`:
 
 ```
-docker build -f site/Dockerfile -t lir-docs .
+docker build -f apps/doc/Dockerfile -t lir-docs .
 docker run -p 8080:80 lir-docs     # http://localhost:8080/lir/
-sh site/test/image.sh http://localhost:8080
+sh apps/doc/test/image.sh http://localhost:8080
 ```
 
 ## Getting started
@@ -196,10 +196,10 @@ promise the same: for instance, at the end of its input it ends quietly.
 The playground runs the interpreter in a browser. `web/` compiles it to
 WebAssembly, and a page of the site, at `/lir/en/playground/` and
 `/lir/fr/playground/`, puts it behind a code editor and a console. Its scripts
-are in `site/public/playground/`, and its programs in `examples/`.
+are in `apps/doc/public/playground/`, and its programs in `examples/`.
 
 ```
-cd site
+cd apps/doc
 npm run wasm    # builds public/playground/lir.wasm (needs the wasm32-unknown-unknown target)
 npm run dev
 ```

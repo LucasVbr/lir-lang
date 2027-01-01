@@ -5,8 +5,8 @@ import {readFileSync} from 'node:fs';
 export type Language = 'en' | 'fr';
 export type Page = {file: string; title: string};
 
-/** docs/, next to site/ */
-export const docs = new URL('../../docs/', import.meta.url);
+/** docs/, at the root of the repository */
+export const docs = new URL('../../../docs/', import.meta.url);
 
 /** The pages that SUMMARY.md lists, in its order: the introduction first. */
 export const readSummary = (text: string): Page[] =>

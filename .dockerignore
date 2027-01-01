@@ -2,8 +2,8 @@ target
 reference
 .git
 web/target
-site/node_modules
-site/public/playground/lir.wasm
-site/dist
-site/.astro
+apps/doc/node_modules
+apps/doc/public/playground/lir.wasm
+apps/doc/dist
+apps/doc/.astro
 editors/vscode/node_modules

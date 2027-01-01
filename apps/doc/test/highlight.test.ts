@@ -234,5 +234,5 @@ test('tells LIR lines from the rest', () => {
 
 test('no copy of the script is left in the guide', () => {
   for (const language of ['en', 'fr'])
-    assert.equal(existsSync(new URL(`../../docs/${language}/lir-highlight.js`, import.meta.url)), false, language);
+    assert.equal(existsSync(new URL(`../../../docs/${language}/lir-highlight.js`, import.meta.url)), false, language);
 });

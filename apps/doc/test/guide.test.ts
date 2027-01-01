@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {describePage, mdbookId, pageId, readSummary, rewriteLinks} from '../src/guide.ts';
 
-const summary = (lang: string) => readFileSync(new URL(`../../docs/${lang}/src/SUMMARY.md`, import.meta.url), 'utf8');
+const summary = (lang: string) => readFileSync(new URL(`../../../docs/${lang}/src/SUMMARY.md`, import.meta.url), 'utf8');
 
 test('SUMMARY.md gives the pages of the guide, the introduction first', () => {
   const pages = readSummary(summary('en'));

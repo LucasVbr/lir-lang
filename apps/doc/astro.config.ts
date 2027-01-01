@@ -7,7 +7,7 @@ import {rehypeMdbookIds} from './src/headings.ts';
 import {remarkLir} from './src/lir.ts';
 
 // The grammar of the VS Code extension colours LIR in the guide
-const grammar = JSON.parse(readFileSync(new URL('../editors/vscode/syntaxes/lir.tmLanguage.json', import.meta.url), 'utf8'));
+const grammar = JSON.parse(readFileSync(new URL('../../editors/vscode/syntaxes/lir.tmLanguage.json', import.meta.url), 'utf8'));
 
 // Cross-origin isolation, for the playground's SharedArrayBuffer: nginx sets
 // the same headers online.

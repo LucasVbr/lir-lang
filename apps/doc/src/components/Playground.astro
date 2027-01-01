@@ -10,9 +10,9 @@ import {strings, type Language} from '../playground/i18n.ts';
 const {language} = Astro.props as {language: Language};
 const t = strings[language];
 // The programs of examples/, read when the site is built
-const files = import.meta.glob<string>('../../../examples/*.lir', {query: '?raw', import: 'default', eager: true});
+const files = import.meta.glob<string>('../../../../examples/*.lir', {query: '?raw', import: 'default', eager: true});
 const demos = makeDemos((id) => {
-  const text = files[`../../../examples/${id}.lir`];
+  const text = files[`../../../../examples/${id}.lir`];
   if (text === undefined) throw new Error(`examples/${id}.lir is missing`);
   return text;
 });
