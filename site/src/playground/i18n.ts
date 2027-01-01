@@ -1,4 +1,5 @@
-/** The languages of the playground: the guide's, English and French */
+/** The languages of the playground: the guide's, English and French. The
+    header, from Starlight, links to the guide and to the other language. */
 export const languages = ['en', 'fr'] as const;
 export type Language = (typeof languages)[number];
 
@@ -7,8 +8,6 @@ export const strings = {
     title: 'LIR playground',
     intro:
       'Pick a program or write your own, then run it. The console below shows what it prints, and asks for what it reads with entre.',
-    guide: 'User guide',
-    otherLanguage: 'Français',
     program: 'Program',
     mine: 'My program',
     examplesGroup: "The original's examples",
@@ -39,8 +38,6 @@ export const strings = {
     title: 'Terrain de jeu LIR',
     intro:
       'Choisissez un programme ou écrivez le vôtre, puis lancez-le. La console en dessous montre ce qu’il affiche, et demande ce qu’il lit avec entre.',
-    guide: 'Guide d’utilisation',
-    otherLanguage: 'English',
     program: 'Programme',
     mine: 'Mon programme',
     examplesGroup: 'Exemples de l’original',

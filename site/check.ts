@@ -24,7 +24,8 @@ for (const page of pages) {
     }
     const file = path ? fileOf(path) : dist + page;
     if (!existsSync(file)) problems.push(`${page}: ${url} leads to no file`);
-    else if (anchor && file.endsWith('.html') && !ids(readFileSync(file, 'utf8')).has(decodeURIComponent(anchor)))
+    // #program=… is data for the playground, not an id
+    else if (anchor && !anchor.includes('=') && file.endsWith('.html') && !ids(readFileSync(file, 'utf8')).has(decodeURIComponent(anchor)))
       problems.push(`${page}: ${url} leads to no id`);
   }
   // Scripts, styles, images and frames from another origin

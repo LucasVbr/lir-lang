@@ -1,5 +1,3 @@
-import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
 import type {Language} from './i18n.ts';
 
 export type Demo = {
@@ -8,8 +6,6 @@ export type Demo = {
   label: Record<Language, string>;
   code: string;
 };
-
-const root = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
 /** All are in the repository's examples/: the original's programs, rewritten in LIR 2 */
 const examples: [string, Record<Language, string>][] = [
@@ -32,15 +28,11 @@ const demos: [string, Record<Language, string>][] = [
   ['fiche', {en: 'A student’s record', fr: 'Une fiche d’élève'}],
 ];
 
-/** The repository's examples/, next to the playground */
-const examplesDir = root('../examples');
-
-const read = (id: string) =>
-  readFileSync(`${examplesDir}/${id}.lir`, 'utf8').replace(/\r\n?/g, '\n').trimEnd() + '\n';
-
-export const allDemos: Demo[] = [
-  ...demos.map(([id, label]): Demo => ({id, group: 'demos', label, code: read(id)})),
-  ...examples.map(([id, label]): Demo => ({id, group: 'examples', label, code: read(id)})),
-];
-
-export const defaultDemo = allDemos[0]!;
+/** The programs, from their text: the page reads examples/ at build time */
+export const makeDemos = (text: (id: string) => string): Demo[] => {
+  const read = (id: string) => text(id).replace(/\r\n?/g, '\n').trimEnd() + '\n';
+  return [
+    ...demos.map(([id, label]): Demo => ({id, group: 'demos', label, code: read(id)})),
+    ...examples.map(([id, label]): Demo => ({id, group: 'examples', label, code: read(id)})),
+  ];
+};

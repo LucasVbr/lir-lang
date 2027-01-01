@@ -1,0 +1,161 @@
+/* The playground, with the colours of Pastel, light and dark */
+
+.playground {
+  --field: var(--pastel-surface, var(--sl-color-bg));
+  display: grid;
+  gap: 1.5rem;
+}
+.playground .intro { margin: 0; color: var(--pastel-ink-muted); }
+.playground label { display: block; margin: 0 0 0.35rem; font-weight: 600; }
+.playground small { display: block; margin-top: 0.35rem; color: var(--pastel-ink-muted); font-size: 0.85rem; }
+.playground .notice { color: var(--sl-color-red); }
+
+.playground select {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pastel-border-strong);
+  border-radius: var(--pastel-radius-field);
+  background: var(--field);
+  color: var(--pastel-ink);
+  font: inherit;
+}
+
+/* The editor: a transparent textarea over its highlighted copy. Both must
+   lay the text out alike, to the pixel. */
+.editor { position: relative; }
+.editor #code,
+.editor #highlight {
+  box-sizing: border-box;
+  font-family: var(--sl-font-mono);
+  /* At least 16px, or iOS zooms in when the editor is touched */
+  font-size: max(16px, 0.95rem);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 4;
+  padding: 0.75rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--pastel-radius-card);
+  overflow-wrap: normal;
+}
+.editor #highlight {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--field);
+  color: var(--pastel-ink);
+  pointer-events: none;
+}
+.editor #code {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  resize: vertical;
+  background: transparent;
+  border-color: var(--pastel-border-strong);
+  color: transparent;
+  caret-color: var(--pastel-ink);
+}
+.editor #code:focus-visible { outline: 2px solid var(--pastel-accent); outline-offset: 2px; }
+.editor #code::selection { color: transparent; background: color-mix(in srgb, var(--pastel-accent) 25%, transparent); }
+/* Without the script, the textarea shows its own text */
+.editor:not(.highlighted) #code { color: var(--pastel-ink); }
+.editor:not(.highlighted) #highlight { display: none; }
+
+.tok-label { color: #8a6d00; }
+.tok-keyword { color: #a626a4; font-weight: 600; }
+.tok-string { color: #2a7f3f; }
+.tok-escape { color: #0b6e78; font-weight: 600; }
+.tok-variable { color: #1f5fa8; }
+.tok-number { color: #b0451e; }
+.tok-boolean { color: #b0451e; font-weight: 600; }
+.tok-operator { color: #6a737d; }
+.tok-comment { color: #6a737d; font-style: italic; }
+:root[data-theme='dark'] {
+  .tok-label { color: #e5c07b; }
+  .tok-keyword { color: #d58ce0; }
+  .tok-string { color: #98c379; }
+  .tok-escape { color: #56c8d4; }
+  .tok-variable { color: #7cb7f0; }
+  .tok-number { color: #f0a070; }
+  .tok-boolean { color: #f0a070; }
+  .tok-operator { color: #9aa4ae; }
+  .tok-comment { color: #9aa4ae; }
+}
+
+.playground button {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--pastel-accent);
+  border-radius: var(--pastel-radius-pill);
+  background: transparent;
+  color: var(--pastel-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.playground button.primary { background: var(--pastel-accent); color: var(--pastel-on-accent); }
+.playground button.secondary { border-color: var(--pastel-border-strong); background: var(--pastel-accent-soft); }
+.playground button.outline { border-color: var(--pastel-border-strong); }
+.playground button:hover:not(:disabled) { filter: brightness(0.95); }
+.playground button:disabled { opacity: 0.5; cursor: not-allowed; }
+.playground button:focus-visible { outline: 2px solid var(--pastel-accent); outline-offset: 2px; }
+
+.actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+/* On a narrow screen, the buttons share the width, a label wrapping if it
+   must, rather than pushing the page wider */
+.actions > button { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .actions > button { padding-inline: 0.5rem; font-size: 0.9rem; }
+}
+/* No keyboard shortcut to tell about on a touch screen */
+@media (hover: none) and (pointer: coarse) {
+  #code-hint { display: none; }
+}
+
+.console-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+.console-header h2 { margin: 0; font-size: 1.2rem; }
+.console-header #status { flex: 1; color: var(--pastel-ink-muted); font-size: 0.9rem; }
+.console-header button { padding: 0.25rem 0.9rem; }
+
+/* The console stays dark, as a terminal, in both themes */
+#screen {
+  height: 22rem;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  border-radius: var(--pastel-radius-card);
+  background: #1e1f22;
+  color: #e6e6e6;
+  font: 0.95rem/1.45 var(--sl-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+#output [data-kind='err'] { color: #ff8a80; }
+#output [data-kind='echo'] { color: #9ecbff; }
+#output [data-kind='note'] { color: #a0a0a0; font-style: italic; }
+
+/* The input has no outline of its own: the console shows the focus */
+#screen:focus-visible,
+#screen:focus-within { outline: 3px solid #9ecbff; outline-offset: 2px; }
+
+/* The line being typed, right after the prompt, as in a terminal */
+#screen #line {
+  display: inline;
+  width: 60%;
+  min-width: 10ch;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #9ecbff;
+  font: inherit;
+  font-size: max(16px, 1em);
+  /* A target of at least 24px, to tap */
+  min-height: 24px;
+}
+#screen #line:disabled { display: none; }

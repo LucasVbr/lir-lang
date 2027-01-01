@@ -21,7 +21,14 @@ const screen = document.getElementById('screen');
 const output = document.getElementById('output');
 const line = document.getElementById('line');
 const status = document.getElementById('status');
-const otherLanguage = document.getElementById('other-language');
+// The links to the other language: in the header, and in the menu on a
+// narrow screen
+const otherLanguage = document.querySelectorAll('a[hreflang]');
+
+/** Gives the links to the other language the query of this page. */
+function setOtherLanguage(search) {
+  for (const link of otherLanguage) link.search = search;
+}
 
 /** Changes the status, without repeating to screen readers what it says. */
 function setStatus(text) {
@@ -219,7 +226,7 @@ function showAddress(id) {
   if (id === 'mine') url.searchParams.delete('demo');
   else url.searchParams.set('demo', id);
   window.history.replaceState(null, '', url);
-  otherLanguage.search = url.search;
+  setOtherLanguage(url.search);
 }
 
 code.addEventListener('input', () => {
@@ -268,7 +275,7 @@ if (asked !== null && Object.hasOwn(demos, asked)) {
   select.value = asked;
   code.value = demos[asked];
   paint();
-  otherLanguage.search = `?demo=${asked}`;
+  setOtherLanguage(`?demo=${asked}`);
 }
 // or give a whole program, from a shared link or a "try it" link of the
 // guide.

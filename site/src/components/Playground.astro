@@ -1,0 +1,78 @@
+---
+// The playground: the markup its script reads, in a page of the site. The
+// script, its worker and the interpreter, built to WebAssembly, are in
+// public/playground/.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import '../styles/playground.css';
+import {makeDemos} from '../playground/demos.ts';
+import {strings, type Language} from '../playground/i18n.ts';
+
+const {language} = Astro.props as {language: Language};
+const t = strings[language];
+// The programs of examples/, read when the site is built
+const files = import.meta.glob<string>('../../../examples/*.lir', {query: '?raw', import: 'default', eager: true});
+const demos = makeDemos((id) => {
+  const text = files[`../../../examples/${id}.lir`];
+  if (text === undefined) throw new Error(`examples/${id}.lir is missing`);
+  return text;
+});
+const demo = demos[0]!;
+
+/** Data for the page's script, safe inside a script element */
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+const js = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/playground/js/${file}`;
+---
+
+<StarlightPage frontmatter={{title: t.title, description: t.intro, tableOfContents: false}}>
+  <div class="not-content playground">
+    <p class="intro">{t.intro}</p>
+
+    <noscript><p class="notice">{t.noscript}</p></noscript>
+
+    <section id="editor">
+      <label for="demo">{t.program}</label>
+      <select id="demo" name="demo">
+        <optgroup label={t.demosGroup}>
+          {demos.filter((d) => d.group === 'demos').map((d) => <option value={d.id} selected={d.id === demo.id}>{d.label[language]}</option>)}
+        </optgroup>
+        <optgroup label={t.examplesGroup}>
+          {demos.filter((d) => d.group === 'examples').map((d) => <option value={d.id} selected={d.id === demo.id}>{d.label[language]}</option>)}
+        </optgroup>
+        <option value="mine">{t.mine}</option>
+      </select>
+
+      <label for="code">{t.editor}</label>
+      <!-- The code is typed in the textarea, transparent, over the same code highlighted in a pre element -->
+      <div class="editor">
+        <pre id="highlight" aria-hidden="true"></pre>
+        <textarea id="code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="code-hint" aria-keyshortcuts="Control+Enter Meta+Enter">{demo.code}</textarea>
+      </div>
+      <small id="code-hint">{t.codeHint}</small>
+
+      <div class="actions" role="group">
+        <button id="run" type="button" class="primary" disabled>{t.run}</button>
+        <button id="stop" type="button" class="secondary" disabled>{t.stop}</button>
+        <button id="share" type="button" class="outline" disabled>{t.share}</button>
+      </div>
+    </section>
+
+    <section id="console">
+      <div class="console-header">
+        <h2 id="console-title">{t.console}</h2>
+        <span id="status" role="status"></span>
+        <button id="clear" type="button" class="outline">{t.clear}</button>
+      </div>
+      <!-- Focusable, so the console can be scrolled with the keyboard even when there is nothing to type -->
+      <div id="screen" role="region" aria-labelledby="console-title" tabindex="0">
+        <span id="output" role="log" aria-live="polite"></span>
+        <input id="line" type="text" aria-label={t.lineLabel} aria-describedby="console-hint" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" disabled />
+      </div>
+      <small id="console-hint">{t.consoleHint}</small>
+    </section>
+
+    <script id="strings" type="application/json" is:inline set:html={json(t)} />
+    <script id="demos" type="application/json" is:inline set:html={json(Object.fromEntries(demos.map((d) => [d.id, d.code])))} />
+    <script is:inline src={js('lir-highlight.js')} defer></script>
+    <script is:inline src={js('playground.js')} type="module"></script>
+  </div>
+</StarlightPage>
