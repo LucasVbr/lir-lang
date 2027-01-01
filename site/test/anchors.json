@@ -1,0 +1,190 @@
+{
+  "en": [
+    "introduction",
+    "at-a-glance",
+    "credits"
+  ],
+  "en/try-it": [
+    "try-it-online"
+  ],
+  "en/getting-started": [
+    "getting-started",
+    "download",
+    "install-with-cargo",
+    "build",
+    "run",
+    "a-first-program",
+    "running-a-file",
+    "editor",
+    "feeding-a-session"
+  ],
+  "en/sessions": [
+    "sessions-and-programs",
+    "the-prompt",
+    "feedback",
+    "running-a-program",
+    "jumps-typed-at-the-prompt",
+    "label-99999"
+  ],
+  "en/values": [
+    "values-and-expressions",
+    "types",
+    "literals",
+    "variables",
+    "expressions",
+    "precedence",
+    "on-integers",
+    "on-decimals",
+    "on-strings",
+    "types-and-conversions",
+    "comparisons",
+    "logic",
+    "arrays",
+    "objects",
+    "conditions"
+  ],
+  "en/instructions": [
+    "instructions",
+    "var",
+    "affiche",
+    "entre",
+    "line-names",
+    "vaen",
+    "si",
+    "procedure-and-retour",
+    "stop",
+    "comments"
+  ],
+  "en/commands": [
+    "commands",
+    "lance",
+    "liste",
+    "efface",
+    "defs",
+    "debut",
+    "charge-and-sauve",
+    "fin"
+  ],
+  "en/files": [
+    "program-files",
+    "format",
+    "sauve",
+    "charge"
+  ],
+  "en/errors": [
+    "error-messages",
+    "lines",
+    "values-and-expressions",
+    "instructions",
+    "commands"
+  ],
+  "en/examples": [
+    "examples",
+    "countdown",
+    "largest-of-two-numbers",
+    "growing-a-string",
+    "calculations-and-types"
+  ],
+  "en/differences": [
+    "differences-from-the-original",
+    "lir-2",
+    "fixed",
+    "added",
+    "kept",
+    "rare-inputs"
+  ],
+  "fr": [
+    "introduction",
+    "en-bref",
+    "crédits"
+  ],
+  "fr/try-it": [
+    "essayer-en-ligne"
+  ],
+  "fr/getting-started": [
+    "prise-en-main",
+    "télécharger",
+    "installer-avec-cargo",
+    "compiler",
+    "lancer",
+    "un-premier-programme",
+    "exécuter-un-fichier",
+    "éditeur",
+    "une-session-depuis-un-fichier"
+  ],
+  "fr/sessions": [
+    "sessions-et-programmes",
+    "linvite",
+    "retours-de-linterpréteur",
+    "exécuter-un-programme",
+    "sauts-tapés-à-linvite",
+    "létiquette-99999"
+  ],
+  "fr/values": [
+    "valeurs-et-expressions",
+    "types",
+    "constantes",
+    "variables",
+    "expressions",
+    "priorités",
+    "sur-les-entiers",
+    "sur-les-réels",
+    "sur-les-chaînes",
+    "types-et-conversions",
+    "comparaisons",
+    "logique",
+    "tableaux",
+    "objets",
+    "conditions"
+  ],
+  "fr/instructions": [
+    "instructions",
+    "var",
+    "affiche",
+    "entre",
+    "noms-de-lignes",
+    "vaen",
+    "si",
+    "procedure-et-retour",
+    "stop",
+    "commentaires"
+  ],
+  "fr/commands": [
+    "commandes",
+    "lance",
+    "liste",
+    "efface",
+    "defs",
+    "debut",
+    "charge-et-sauve",
+    "fin"
+  ],
+  "fr/files": [
+    "fichiers-de-programme",
+    "format",
+    "sauve",
+    "charge"
+  ],
+  "fr/errors": [
+    "messages-derreur",
+    "lignes",
+    "valeurs-et-expressions",
+    "instructions",
+    "commandes"
+  ],
+  "fr/examples": [
+    "exemples",
+    "compte-à-rebours",
+    "le-plus-grand-de-deux-nombres",
+    "faire-grandir-une-chaîne",
+    "calculs-et-types"
+  ],
+  "fr/differences": [
+    "différences-avec-loriginal",
+    "lir-2",
+    "corrigé",
+    "ajouté",
+    "conservé",
+    "entrées-rares"
+  ]
+}

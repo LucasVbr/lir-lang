@@ -1,0 +1,24 @@
+---
+// Pastel's link to the other language, which takes the locale out of the
+// address even when the address does not start with it, as on the 404 page:
+// there it led to /lir/fr4/. Here the 404 page leads to the other language's
+// index. To remove once Pastel does the same.
+import config from 'virtual:starlight/user-config';
+import Default from '@astrojs/starlight/components/LanguageSelect.astro';
+
+const {locale} = Astro.locals.starlightRoute;
+const others = Object.entries(config.isMultilingual ? config.locales : {}).filter(([code]) => code !== (locale ?? 'root'));
+const [code, other] = others.length === 1 ? others[0]! : [];
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.slice(base.length);
+const page = locale && path.startsWith(`/${locale}/`) ? path.slice(locale.length + 1) : '/';
+const href = `${base}${code === 'root' ? '' : `/${code}`}${page}`;
+---
+
+{other ? <a {href} lang={other.lang} hreflang={other.lang}>{other.label}</a> : <Default />}
+
+<style>
+  a { color: var(--pastel-ink-muted); text-decoration: none }
+  a:hover { color: var(--pastel-ink) }
+</style>
