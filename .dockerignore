@@ -1,9 +1,9 @@
 target
 reference
-docs/*/book
 .git
 web/target
-playground/node_modules
-playground/public/lir.wasm
-playground/dist
+site/node_modules
+site/public/playground/lir.wasm
+site/dist
+site/.astro
 editors/vscode/node_modules

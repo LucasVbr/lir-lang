@@ -32,13 +32,25 @@ Bonjour LIR, 42 ans
 The user guide, in English and French, is online at
 [projects.lucasvbr.dev/lir](https://projects.lucasvbr.dev/lir/).
 Its sources are in `docs/`: plain Markdown ([English](docs/en/src/SUMMARY.md),
-[French](docs/fr/src/SUMMARY.md)), laid out as two
-[mdBooks](https://rust-lang.github.io/mdBook/). `docs/Dockerfile` builds both,
-and the [playground](#playground), and serves them with nginx under `/lir/`:
+[French](docs/fr/src/SUMMARY.md)), in the order of each `SUMMARY.md`.
+`site/` turns them into a [Starlight](https://starlight.astro.build) site, with
+the [Pastel](https://github.com/LucasVbr/pastel) theme, the
+[playground](#playground) as one of its pages, and LIR coloured by the grammar
+of the [VS Code extension](#vs-code):
 
 ```
-docker build -f docs/Dockerfile -t lir-docs .
+cd site
+npm install
+npm run dev       # http://localhost:4321/lir/
+npm test          # and npm run build, which also checks every link
+```
+
+`site/Dockerfile` builds the site and serves it with nginx under `/lir/`:
+
+```
+docker build -f site/Dockerfile -t lir-docs .
 docker run -p 8080:80 lir-docs     # http://localhost:8080/lir/
+sh site/test/image.sh http://localhost:8080
 ```
 
 ## Getting started
@@ -182,19 +194,15 @@ promise the same: for instance, at the end of its input it ends quietly.
 ## Playground
 
 The playground runs the interpreter in a browser. `web/` compiles it to
-WebAssembly, and `playground/` puts it behind a code editor and a console.
-It is a static site: `npm run build` writes its pages, from Pug views and
-[Pico CSS](https://picocss.com), to `playground/dist`.
+WebAssembly, and a page of the site, at `/lir/en/playground/` and
+`/lir/fr/playground/`, puts it behind a code editor and a console. Its scripts
+are in `site/public/playground/`, and its programs in `examples/`.
 
 ```
-cd playground
-npm install
-npm run wasm    # builds public/lir.wasm (needs the wasm32-unknown-unknown target)
-npm run dev     # http://localhost:3000/
+cd site
+npm run wasm    # builds public/playground/lir.wasm (needs the wasm32-unknown-unknown target)
+npm run dev
 ```
-
-`docs/Dockerfile` builds both, to serve the playground next to the guide,
-under `/lir/playground/`.
 
 ## VS Code
 
