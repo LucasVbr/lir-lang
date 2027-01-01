@@ -1,0 +1,8 @@
+---
+// The page that nginx shows for an address that leads nowhere under /lir/en/
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage frontmatter={{title: 'Page not found', tableOfContents: false, pagefind: false}}>
+  <p>This page does not exist, or no longer does. Try the search, or start again from the <a href="/lir/en/">guide</a> or the <a href="/lir/en/playground/">playground</a>.</p>
+</StarlightPage>

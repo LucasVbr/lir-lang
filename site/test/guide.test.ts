@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {mdbookId, pageId, readSummary, rewriteLinks} from '../src/guide.ts';
+import {describePage, mdbookId, pageId, readSummary, rewriteLinks} from '../src/guide.ts';
 
 const summary = (lang: string) => readFileSync(new URL(`../../docs/${lang}/src/SUMMARY.md`, import.meta.url), 'utf8');
 
@@ -45,4 +45,12 @@ test('headings get the ids that mdBook gave them', () => {
   assert.equal(mdbookId('The `si` instruction'), 'the-si-instruction');
   assert.equal(mdbookId('Éditeur'), 'éditeur');
   assert.equal(mdbookId('Messages d’erreur'), 'messages-derreur');
+});
+
+test('a page is described by its whole first paragraph, as plain text', () => {
+  assert.equal(
+    describePage('\nReady-made executables are on the\n[releases page](x.md), for `Linux`.\n\n## Next\n\nMore.'),
+    'Ready-made executables are on the releases page, for Linux.',
+  );
+  assert.equal(describePage('```\n10 affiche 1\n```\n\nText after a block.'), 'Text after a block.');
 });

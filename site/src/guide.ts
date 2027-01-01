@@ -54,3 +54,19 @@ export const mdbookId = (text: string): string =>
   [...text]
     .map((ch) => (/[\p{L}\p{N}_-]/u.test(ch) ? ch.toLowerCase() : /\s/u.test(ch) ? '-' : ''))
     .join('');
+
+/**
+ * The description of a page, for search results and link previews: its first
+ * paragraph of text, whole, without Markdown.
+ */
+export function describePage(body: string): string | undefined {
+  const paragraph = body
+    .replace(/^```[\s\S]*?^```/gm, '')
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .find((block) => block && !/^[<#`|>-]/.test(block));
+  return paragraph
+    ?.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*`]/g, '')
+    .replace(/\s+/g, ' ');
+}

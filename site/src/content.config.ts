@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {docsSchema} from '@astrojs/starlight/schema';
 import {defineCollection} from 'astro:content';
 import type {Loader} from 'astro/loaders';
-import {docs, pageId, rewriteLinks, summary, type Language} from './guide.ts';
+import {describePage, docs, pageId, rewriteLinks, summary, type Language} from './guide.ts';
 
 const languages: Language[] = ['en', 'fr'];
 
@@ -11,7 +11,7 @@ function adapt(text: string, lang: Language, base: string) {
   const title = /^# (.+)$/m.exec(text)?.[1]?.trim();
   if (!title) throw new Error(`docs/${lang}/src: a page has no # title`);
   const body = rewriteLinks(text.replace(/^# .+\n/m, ''), lang, base);
-  const description = /^(?![<#`\s|>-])(.+)$/m.exec(body)?.[1]?.replace(/[*`]|\[|\]\([^)]*\)/g, '');
+  const description = describePage(body);
   return {title, description, body};
 }
 

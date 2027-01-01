@@ -14,7 +14,7 @@ header() { curl -s -o /dev/null -D - "$site/$1" | tr -d '\r' | grep -qi "^$2"; }
 
 curl -s -o /dev/null --retry 10 --retry-connrefused --retry-all-errors "$site/en/"
 
-for path in '' en/ fr/ en/values/ fr/values/ en/playground/ fr/playground/ playground/ playground/lir.wasm 404.html; do
+for path in '' en/ en/index.html fr/ en/values/ fr/values/ en/playground/ fr/playground/ playground/ playground/lir.wasm 404.html; do
   [ "$(status "$path")" = 200 ] || fail "/lir/$path: $(status "$path"), not 200"
 done
 [ "$(status en/nothing/)" = 404 ] || fail "/lir/en/nothing/: $(status en/nothing/), not 404"
@@ -30,6 +30,20 @@ redirect 'fr/errors.html?x=1' '/lir/fr/errors/?x=1'
 redirect playground/en/ /lir/en/playground/
 redirect 'playground/fr/?demo=notes' '/lir/fr/playground/?demo=notes'
 redirect playground/fr /lir/fr/playground/
+
+redirect en/print.html /lir/en/
+redirect fr/toc.html /lir/fr/
+
+# A French reader who gets lost gets a French page
+curl -s "$site/fr/nothing/" | grep -q '<html lang="fr"' || fail "/lir/fr/nothing/: not a French page"
+curl -s "$site/en/nothing/" | grep -q '<html lang="en"' || fail "/lir/en/nothing/: not an English page"
+[ "$(status fr/nothing/)" = 404 ] || fail "/lir/fr/nothing/: $(status fr/nothing/), not 404"
+
+# Pages are checked at each visit, so that none outlives a deploy and the
+# styles it names
+for path in en/ fr/values/ playground/; do
+  header "$path" 'cache-control: no-cache' || fail "/lir/$path: no Cache-Control: no-cache"
+done
 
 for path in en/playground/ fr/playground/ playground/ playground/js/worker.js playground/js/playground.js playground/lir.wasm; do
   header "$path" 'cross-origin-opener-policy: same-origin' || fail "/lir/$path: no Cross-Origin-Opener-Policy"
