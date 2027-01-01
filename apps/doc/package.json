@@ -13,7 +13,7 @@
     "wasm": "cargo build --release --locked --manifest-path ../../web/Cargo.toml --target wasm32-unknown-unknown && cp ../../web/target/wasm32-unknown-unknown/release/lir_web.wasm public/playground/lir.wasm",
     "build": "astro build && node check.ts",
     "preview": "astro preview",
-    "check": "tsc",
+    "check": "astro sync && tsc",
     "test": "node --test"
   },
   "dependencies": {
