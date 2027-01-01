@@ -1,0 +1,31 @@
+{
+  "name": "lir-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The LIR user guide and playground, with Starlight and the Pastel theme",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "wasm": "cargo build --release --locked --manifest-path ../../web/Cargo.toml --target wasm32-unknown-unknown && cp ../../web/target/wasm32-unknown-unknown/release/lir_web.wasm public/playground/lir.wasm",
+    "build": "astro build && node check.ts",
+    "preview": "astro preview",
+    "check": "astro sync && tsc",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "^0.43.4",
+    "@lucasvbr/pastel-starlight": "^0.1.1",
+    "astro": "^7.5.8"
+  },
+  "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}
